@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="JavaScript University logo">
+<rect width="128" height="128" rx="28" fill="#263329"/>
+<path d="M24 31h80v66H24z" fill="none" stroke="#d9edb9" stroke-width="5" rx="10"/>
+<path d="M42 48v28c0 9-4 14-13 14" fill="none" stroke="#d9edb9" stroke-width="8" stroke-linecap="round"/>
+<path d="M74 51c-4-4-9-5-14-2-7 4-4 12 4 15l8 4c8 4 8 13 1 18-6 4-15 3-21-2" fill="none" stroke="#c9ee79" stroke-width="7" stroke-linecap="round"/>
+<circle cx="94" cy="82" r="5" fill="#c9ee79"/>
+</svg>
