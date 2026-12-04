@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 015: JavaScript errors, try/catch/finally, throw, defensive programming, debugging, browser DevTools and an error-resistant calculator.">
+<title>Lesson 015 — Error Handling & Debugging | JavaScript University</title>
+<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-015.css"><link rel="stylesheet" href="design-system.css"><link rel="stylesheet" href="lesson-platform.css">
+<link rel="icon" type="image/png" href="./javascript-logo.png?v=20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-015.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-014.html">Lesson 014</a><a href="practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 015</p><h1>ERROR HANDLING & DEBUGGING: <em>HOW TO STOP JAVASCRIPT FROM EXPLODING EVERY TIME SOMETHING GOES WRONG 💥</em></h1><p class="subtitle">JavaScript + Logic + Problem-Solving + Mathematics · Find bugs, handle failures and build resilient applications</p><div class="meta"><span>ERROR HANDLING</span><span>DEBUGGING</span><span>PRACTICAL PROJECT</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 015 OF 015</b><a href="lesson-014.html">← Previous lesson</a><a href="index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#error-types">Three error types</a><a href="#messages">Error messages</a><a href="#try-catch">try / catch / finally</a><a href="#throw">Throwing errors</a><a href="#defensive">Defensive code</a><a href="#debug">Debugging tools</a><a href="#project">Calculator project</a><a href="#exam">Exam</a></nav>
+<section class="chapter"><p class="label">WELCOME BACK, PROGRAMMER</p><h2>Your code will make mistakes. <em>That is normal.</em></h2><p>You will forget a bracket, divide by zero, read a property from <code>null</code>, or calculate a bill with the wrong formula. The goal is not to write code that never fails. The goal is to understand failures, find their causes and respond safely.</p><pre><code>const consultationFee = 500;
+const medicineFee = 300;
+const total = consultationFee + medicineFee;
+console.log(total); // 800</code></pre><p>If you accidentally subtract instead, JavaScript may happily return <code>200</code>. The program ran; your logic was wrong. Not every bug produces a red error message.</p></section>
+<section class="chapter" id="error-types"><p class="label">PART 01</p><h2>The three major types of errors</h2>
+<h3>1. Syntax errors — the grammar is broken</h3><p>JavaScript cannot parse the instruction.</p><pre><code>console.log("Hello"; // missing closing parenthesis</code></pre><p>Other examples include malformed declarations, unmatched braces and invalid function syntax. Fix the syntax before the program can execute normally.</p>
+<h3>2. Runtime errors — the program crashes while running</h3><pre><code>const patient = null;
+console.log(patient.name); // TypeError</code></pre><p>JavaScript cannot read <code>name</code> from <code>null</code>. Calling an undeclared function can produce a <code>ReferenceError</code>; using a number outside an allowed range may produce a <code>RangeError</code>.</p>
+<h3>3. Logical errors — the program runs but the answer is wrong</h3><pre><code>const price = 1000;
+const discountPercent = 20;
+const wrongTotal = price + discountPercent; // 1020 — nonsense</code></pre><p>Correct calculation:</p><math-placeholder></math-placeholder><pre><code>const discount = price * discountPercent / 100;
+const finalPrice = price - discount;
+console.log(finalPrice); // 800</code></pre>
+<div class="concept-grid"><article><b>Syntax</b><p>Code is written incorrectly.</p></article><article><b>Runtime</b><p>Execution hits an operation it cannot perform.</p></article><article><b>Logical</b><p>Code runs, but the result violates the intended rule.</p></article></div></section>
+<section class="chapter" id="messages"><p class="label">PART 02</p><h2>Read the error message like a detective</h2><pre><code>const patient = null;
+console.log(patient.name);</code></pre><p>A browser may show an error similar to:</p><pre class="error-code"><code>TypeError: Cannot read properties of null (reading 'name')</code></pre><div class="table-wrap"><table><thead><tr><th>Part</th><th>Meaning</th></tr></thead><tbody><tr><td><code>TypeError</code></td><td>A value was used in an invalid way.</td></tr><tr><td><code>Cannot read properties</code></td><td>JavaScript attempted property access.</td></tr><tr><td><code>of null</code></td><td>The value was null.</td></tr><tr><td><code>reading 'name'</code></td><td>The requested property was name.</td></tr></tbody></table></div>
+<h3>What is a stack trace?</h3><p>A stack trace shows the chain of function calls that led to an error. For example, <code>calculateTotal()</code> calls <code>calculateMedicineFee()</code>, which then fails while reading a property. Start with the error type and the first relevant line in your own code. Change one thing at a time.</p></section>
+<section class="chapter" id="try-catch"><p class="label">PART 03</p><h2><code>try</code> and <code>catch</code> — handle thrown errors</h2><pre><code>try {
+  const patient = null;
+  console.log(patient.name);
+  console.log("This line is skipped.");
+} catch (error) {
+  console.log("Something went wrong!");
+  console.log(error.name);
+  console.log(error.message);
+}</code></pre><p>JavaScript enters <code>try</code>. If an exception is thrown, it skips the remaining statements in that block and enters <code>catch</code>. The caught error object provides useful details.</p><div class="note"><b>Important distinction:</b> <code>100 / 0</code> evaluates to <code>Infinity</code> in ordinary JavaScript number arithmetic. It does not automatically throw an exception, so <code>catch</code> does not run.</div>
+<h3><code>finally</code> — cleanup either way</h3><pre><code>try {
+  console.log("Loading patient record...");
+  throw new Error("Record service unavailable");
+} catch (error) {
+  console.log("Unable to load patient record:", error.message);
+} finally {
+  console.log("Operation finished.");
+}</code></pre><p><code>finally</code> normally runs whether the try operation succeeds or throws. It is useful for cleanup, releasing resources and stopping loading indicators.</p></section>
+<section class="chapter" id="throw"><p class="label">PART 04</p><h2><code>throw</code> — create an error deliberately</h2><p>JavaScript accepts negative numbers, but your application may forbid a negative patient age. Turn the business rule into a clear error.</p><pre><code>function validateAge(age) {
+  if (typeof age !== "number" || !Number.isFinite(age)) {
+    throw new TypeError("Age must be a finite number.");
+  }
+  if (!Number.isInteger(age) || age < 0 || age > 120) {
+    throw new RangeError("Age must be a whole number from 0 to 120.");
+  }
+  return true;
+}
+
+try {
+  validateAge(-45);
+  console.log("Registration successful.");
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}</code></pre><p><code>new Error(message)</code> creates an error object. Useful properties include <code>name</code>, <code>message</code> and <code>stack</code>. Use <code>TypeError</code> for the wrong kind of value and <code>RangeError</code> when a value is outside an allowed range.</p></section>
+<section class="chapter" id="defensive"><p class="label">PART 05</p><h2>Defensive programming — check your assumptions</h2><p>Defensive programming means validating inputs and assumptions before relying on them. The rules must match the real task: 2.5 may be a valid medicine weight but not a count of individual tablets.</p><pre><code>function calculateBill(price, quantity) {
+  if (typeof price !== "number" || !Number.isFinite(price)) {
+    throw new TypeError("Price must be a finite number.");
+  }
+  if (typeof quantity !== "number" || !Number.isFinite(quantity)) {
+    throw new TypeError("Quantity must be a finite number.");
+  }
+  if (price < 0) throw new RangeError("Price cannot be negative.");
+  if (quantity <= 0) throw new RangeError("Quantity must be positive.");
+  return price * quantity;
+}
+
+console.log(calculateBill(100, 5)); // 500</code></pre><p>For whole tablets, add <code>Number.isInteger(quantity)</code>. For measured liquids or weights, use suitable decimal precision and units. Validation is not one-size-fits-all.</p></section>
+<section class="chapter" id="debug"><p class="label">PART 06</p><h2>Become a code detective 🕵️</h2>
+<h3>Method 1 — <code>console.log()</code></h3><pre><code>const price = 250;
+const quantity = 4;
+console.log("Price:", price);
+console.log("Quantity:", quantity);
+const total = price + quantity; // bug: should multiply
+console.log("Total:", total);</code></pre><p>Inspect intermediate values. Here the inputs are correct; the formula is not.</p>
+<h3>Method 2 — <code>console.table()</code></h3><pre><code>const patients = [
+  { name: "Amit", age: 25 },
+  { name: "Riya", age: 32 },
+  { name: "Karan", age: 41 }
+];
+console.table(patients);</code></pre><h3>Method 3 — <code>console.error()</code> and <code>console.warn()</code></h3><pre><code>console.error("Patient record failed to load.");
+console.warn("Age is outside the usual review range.");</code></pre><p>Useful during development. Never put real patient details or other sensitive information into production logs without an approved, secure logging process.</p>
+<h3>Browser DevTools and breakpoints</h3><p>In Chrome or Edge, press <kbd>F12</kbd> or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd>, then open the Console or Sources panel. A breakpoint pauses execution at a chosen line so you can inspect variables and follow the program one step at a time.</p><div class="table-wrap"><table><thead><tr><th>Debugger control</th><th>What it does</th></tr></thead><tbody><tr><td>Resume</td><td>Continue execution.</td></tr><tr><td>Step over</td><td>Run the current line without entering called functions.</td></tr><tr><td>Step into</td><td>Enter a function call.</td></tr><tr><td>Step out</td><td>Finish the current function and return to its caller.</td></tr><tr><td>Watch</td><td>Monitor a variable or expression.</td></tr></tbody></table></div></section>
+<section class="chapter" id="project"><p class="label">PART 07 · PRACTICAL PROJECT</p><h2>Build an error-resistant calculator 🧮</h2><p>This calculator rejects blank inputs, invalid numbers, unsupported operations and division by zero. Try breaking it. That's the assignment.</p>
+<div class="calculator-card"><div class="calculator-grid"><label>First number<input id="calcFirst" type="number" step="any" placeholder="e.g. 20"></label><label>Operation<select id="calcOperator"><option value="+">Addition (+)</option><option value="-">Subtraction (−)</option><option value="*">Multiplication (×)</option><option value="/">Division (÷)</option></select></label><label>Second number<input id="calcSecond" type="number" step="any" placeholder="e.g. 5"></label></div><button class="primary" id="runCalculator" type="button">Calculate safely</button><p id="calcResult" class="output" aria-live="polite">Enter values and calculate.</p></div>
+<h3>Understand the engine</h3><pre><code>function calculate(firstNumber, secondNumber, operator) {
+  if (!Number.isFinite(firstNumber)) {
+    throw new TypeError("First value must be a valid number.");
+  }
+  if (!Number.isFinite(secondNumber)) {
+    throw new TypeError("Second value must be a valid number.");
+  }
+  switch (operator) {
+    case "+": return firstNumber + secondNumber;
+    case "-": return firstNumber - secondNumber;
+    case "*": return firstNumber * secondNumber;
+    case "/":
+      if (secondNumber === 0) {
+        throw new RangeError("Cannot divide by zero.");
+      }
+      return firstNumber / secondNumber;
+    default: throw new Error("Unknown mathematical operator.");
+  }
+}</code></pre><p><code>Number.isFinite()</code> rejects <code>NaN</code>, <code>Infinity</code> and <code>-Infinity</code>. <code>typeof value === "number"</code> alone is not enough because <code>typeof NaN</code> is also <code>"number"</code>.</p>
+<p>The webpage separates responsibilities: HTML builds the interface, JavaScript reads values, validation checks inputs, the calculation function performs mathematics, <code>try/catch</code> handles errors, and <code>textContent</code> displays the result.</p></section>
+<section class="chapter"><p class="label">PART 08 · MATHEMATICS FOR DEBUGGING</p><h2>Check the formula, not just the code</h2><p>Suppose a sample bill contains consultation ₹500, medicine ₹300 and laboratory ₹200, with a 10% discount.</p><pre><code>const subtotal = 500 + 300 + 200; // 1000
+const discount = subtotal * 10 / 100; // 100
+const finalAmount = subtotal - discount; // 900
+console.log(finalAmount);</code></pre><p>If your program shows ₹1,100, inspect the formula. You may have added the discount instead of subtracting it. A debugger reveals what the program did; mathematical reasoning tells you what it should have done.</p><div class="note"><b>Real-world safety:</b> This is a learning demo with fake values, not hospital software. Production systems need server-side validation, access controls, privacy protections, auditability and appropriate database safeguards.</div></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>Lesson 015 exam — find the bugs</h2><p>8 questions · Pass mark: 70%</p><form id="examForm" class="exam-form">
+<div class="question" data-answer="a"><b>1. A missing closing parenthesis usually causes which error?</b><label><input type="radio" name="q1" value="a"> SyntaxError</label><label><input type="radio" name="q1" value="b"> Logical error</label><label><input type="radio" name="q1" value="c"> Network error</label><p class="explanation">Syntax errors prevent JavaScript from parsing the code correctly.</p></div>
+<div class="question" data-answer="b"><b>2. What does try/catch help you do?</b><label><input type="radio" name="q2" value="a"> Make code run faster</label><label><input type="radio" name="q2" value="b"> Handle thrown errors</label><label><input type="radio" name="q2" value="c"> Automatically fix every bug</label><p class="explanation">Catch handles exceptions thrown inside the associated try block.</p></div>
+<div class="question" data-answer="b"><b>3. What does 10 / 0 return in ordinary JavaScript number arithmetic?</b><label><input type="radio" name="q3" value="a"> It automatically throws RangeError</label><label><input type="radio" name="q3" value="b"> Infinity</label><label><input type="radio" name="q3" value="c"> null</label><p class="explanation">Division by zero produces Infinity; explicitly validate it if your app forbids it.</p></div>
+<div class="question" data-answer="c"><b>4. Which statement deliberately throws an error?</b><label><input type="radio" name="q4" value="a"> catch</label><label><input type="radio" name="q4" value="b"> finally</label><label><input type="radio" name="q4" value="c"> throw</label><p class="explanation">The throw statement raises an exception.</p></div>
+<div class="question" data-answer="b"><b>5. The program calculates 5 + 5 when you wanted 5 × 5. What kind of error?</b><label><input type="radio" name="q5" value="a"> Syntax error</label><label><input type="radio" name="q5" value="b"> Logical error</label><label><input type="radio" name="q5" value="c"> ReferenceError</label><p class="explanation">The code runs, but the formula does not match the intended logic.</p></div>
+<div class="question" data-answer="b"><b>6. What does Number.isFinite(NaN) return?</b><label><input type="radio" name="q6" value="a"> true</label><label><input type="radio" name="q6" value="b"> false</label><label><input type="radio" name="q6" value="c"> undefined</label><p class="explanation">NaN is not a finite number.</p></div>
+<div class="question" data-answer="a"><b>7. Which block normally runs whether try succeeds or throws?</b><label><input type="radio" name="q7" value="a"> finally</label><label><input type="radio" name="q7" value="b"> switch</label><label><input type="radio" name="q7" value="c"> return</label><p class="explanation">Finally is used for cleanup that should happen either way.</p></div>
+<div class="question" data-answer="b"><b>8. What is a breakpoint?</b><label><input type="radio" name="q8" value="a"> A mathematical operator</label><label><input type="radio" name="q8" value="b"> A point where the debugger pauses execution</label><label><input type="radio" name="q8" value="c"> A way to delete a function</label><p class="explanation">Breakpoints let you pause and inspect program state.</p></div>
+<button class="primary" type="submit">Check my answers</button><button class="secondary" id="retryExam" type="button">Try again</button><p id="examResult" class="exam-result" aria-live="polite">0/8 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">YOUR MISSIONS</p><h2>Homework — debugging boot camp</h2><ol><li>Identify the syntax error in <code>if (age &gt; 18 { console.log("Adult"); }</code>.</li><li>Use try/catch while attempting to read <code>name</code> from <code>null</code>.</li><li>Write <code>registerPatient(name, age)</code> that rejects blank names, non-numeric ages, non-positive ages and non-integer ages with useful errors.</li><li>Fix the billing code: <code>subtotal = price + quantity</code> and <code>tax = subtotal + taxPercentage</code>. Calculate the correct 5% tax and total for price ₹250, quantity 4.</li><li>Extend the calculator with empty-input validation, invalid-number checks and friendly error messages.</li></ol><h3>Completion checklist</h3><p>Syntax, runtime and logical errors · messages and stack traces · try/catch/finally · throw and Error objects · defensive validation · console tools · DevTools · breakpoints · error-resistant calculator.</p></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 016</span><h2>NUMBERS & THE MATH OBJECT — MAKE JAVASCRIPT CALCULATE WITHOUT DESTROYING YOUR BILLING SYSTEM 🧮</h2><p>Integers, decimals, floating-point precision, rounding, powers, square roots, random numbers, percentages, tax, discounts and money-safe calculations.</p><a class="primary" href="index.html#curriculum">Continue the learning path ↗</a></section>
+</main><footer class="lesson-footer"><a href="lesson-014.html">← Previous: Lesson 014</a><a href="index.html">JavaScript University home</a><span>LESSON 015 · ERROR HANDLING & DEBUGGING</span></footer><script src="lesson-campus-nav.js" defer></script></body></html>
