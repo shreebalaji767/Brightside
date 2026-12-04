@@ -1,1 +1,27 @@
-const toggle=document.getElementById("menuToggle");const nav=document.getElementById("mainNav");if(toggle&&nav){toggle.addEventListener("click",()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open));toggle.textContent=open?"×":"☰"});nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");toggle.setAttribute("aria-expanded","false");toggle.textContent="☰"}));}const year=document.getElementById("year");if(year)year.textContent=new Date().getFullYear();
+(function () {
+  // Prevent duplicate initialization if this script is loaded more than once.
+  if (window.__jsUniversityPlatformInitialized) return;
+  window.__jsUniversityPlatformInitialized = true;
+
+  const menuButton = document.getElementById("menuToggle");
+  const navigation = document.getElementById("mainNav");
+
+  if (menuButton && navigation) {
+    menuButton.addEventListener("click", function () {
+      const isOpen = navigation.classList.toggle("open");
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+      menuButton.textContent = isOpen ? "×" : "☰";
+    });
+
+    navigation.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        navigation.classList.remove("open");
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.textContent = "☰";
+      });
+    });
+  }
+
+  const yearElement = document.getElementById("year");
+  if (yearElement) yearElement.textContent = new Date().getFullYear();
+})();
