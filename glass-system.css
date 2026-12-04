@@ -76,6 +76,7 @@ footer{background:rgba(255,255,255,.32)!important;border-color:rgba(255,255,255,
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 @media(max-width:700px){
   header nav{background:rgba(249,253,250,.9)!important;backdrop-filter:blur(22px)}
+  header nav.open,header nav.mobile-open{display:flex}
   .toc{position:static}
   .lesson-card{border-radius:16px!important}
 }
