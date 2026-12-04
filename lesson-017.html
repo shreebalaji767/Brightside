@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 017: JavaScript strings, indexing, Unicode, template literals, text methods, searching, splitting, joining and a patient registration input processor.">
+<title>Lesson 017 — Strings & Text Processing | JavaScript University</title>
+<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-017.css"><link rel="stylesheet" href="design-system.css"><link rel="stylesheet" href="lesson-platform.css">
+<link rel="icon" type="image/png" href="./javascript-logo.png?v=20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-017.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-016.html">Lesson 016</a><a href="practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Toggle lesson menu" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 017</p><h1>STRINGS & TEXT PROCESSING: <em>TEACHING JAVASCRIPT TO READ, CUT, SEARCH AND MANIPULATE WORDS 📝</em></h1><p class="subtitle">JavaScript + Logic + Text Processing + Practical Applications</p><div class="meta"><span>STRING METHODS</span><span>UNICODE</span><span>REGISTRATION PROJECT</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 017 OF 017</b><a href="lesson-016.html">← Previous lesson</a><a href="index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#strings">Strings</a><a href="#indexing">Indexing & length</a><a href="#immutable">Immutability</a><a href="#case-trim">Case & whitespace</a><a href="#templates">Template literals</a><a href="#extract">Extract & replace</a><a href="#search">Search text</a><a href="#split-join">Split & join</a><a href="#unicode">Unicode</a><a href="#format">Format names</a><a href="#registration">Registration app</a><a href="#lab">String lab</a><a href="#exam">Exam</a></nav>
+<section class="chapter"><p class="label">WELCOME BACK, PROGRAMMER</p><h2>Today, JavaScript learns to deal with words. <em>Human spelling remains a separate unsolved problem.</em></h2><p>Applications handle patient names, addresses, phone numbers, email addresses, search queries, messages and product descriptions. If someone enters <code>" aMiT sInGh "</code>, we may want to trim unnecessary outer spaces and display a consistently formatted value.</p><pre><code>const patientName = "     aMiT sInGh     ";
+console.log(patientName.trim().toLowerCase());
+// "amit sInGh" — trimming is not name formatting!</code></pre><p>We will learn what each tool actually does, then combine them into a practical registration input processor.</p></section>
+<section class="chapter" id="strings"><p class="label">PART 01</p><h2>What is a string?</h2><p>A <strong>string</strong> is a sequence of text. JavaScript lets you create strings with single quotes, double quotes or backticks.</p><pre><code>const first = 'Amit';
+const second = "Shree Balaji Hospital";
+const third = \`Welcome to JavaScript!\`;
+
+console.log(typeof first); // "string"</code></pre><p>All three quote styles create strings. Backticks also support interpolation and multiline text, which we will use soon.</p><div class="note"><b>Remember:</b> <code>25</code> is a number, while <code>"25"</code> is a string. They may look similar to humans; JavaScript treats them as different types.</div></section>
+<section class="chapter" id="indexing"><p class="label">PART 02</p><h2>Strings are sequences: indexing and length</h2><p>Each UTF-16 code unit has a zero-based index. The first position is <code>0</code>, not <code>1</code>.</p><pre><code>const word = "JAVASCRIPT";
+// Index:    0123456789
+
+console.log(word[0]); // "J"
+console.log(word[4]); // "S"
+console.log(word[word.length - 1]); // "T"
+console.log(word[100]); // undefined</code></pre><p><code>length</code> counts UTF-16 code units. For ordinary English letters this usually matches what you expect. The last index is <code>length - 1</code>.</p><div class="formula">Last index = string.length − 1</div><h3>Not every visible character has length 1</h3><pre><code>console.log("😀".length); // 2 UTF-16 code units
+console.log(Array.from("😀").length); // 1 Unicode code point</code></pre><p>For user-perceived characters (grapheme clusters), such as emoji made from multiple code points, use <code>Intl.Segmenter</code> when available.</p><pre><code>const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+const visibleCharacters = [...segmenter.segment("😀")];
+console.log(visibleCharacters.length); // 1</code></pre></section>
+<section class="chapter" id="immutable"><p class="label">PART 03</p><h2>Strings are immutable</h2><p>Immutable means a string cannot be changed in place. You cannot overwrite one character by assigning to its index.</p><pre><code>let name = "Amit";
+name[0] = "R";
+console.log(name); // "Amit" — unchanged!
+
+name = "R" + name.slice(1);
+console.log(name); // "Rmit" — a new string was assigned</code></pre><p>String methods return new strings. Save the returned value if you want to use it.</p></section>
+<section class="chapter" id="case-trim"><p class="label">PART 04</p><h2>Change letter case and clean whitespace</h2><h3><code>toUpperCase()</code> and <code>toLowerCase()</code></h3><pre><code>const name = "Amit Singh";
+console.log(name.toUpperCase()); // "AMIT SINGH"
+console.log(name.toLowerCase()); // "amit singh"
+console.log(name); // "Amit Singh" — original unchanged</code></pre><h3><code>trim()</code>, <code>trimStart()</code>, <code>trimEnd()</code></h3><pre><code>const input = "     Amit Singh     ";
+console.log(input.trim()); // "Amit Singh"
+console.log(input.trimStart()); // "Amit Singh     "
+console.log(input.trimEnd()); // "     Amit Singh"</code></pre><p><code>trim()</code> removes whitespace at the beginning and end. It does not collapse repeated spaces in the middle.</p><pre><code>console.log("Amit     Singh".trim());
+// "Amit     Singh" — middle spaces remain</code></pre><p>To collapse whitespace runs into one space, a common pattern is <code>replace(/\\s+/g, " ")</code>.</p></section>
+<section class="chapter" id="templates"><p class="label">PART 05</p><h2>Template literals: stop gluing strings together</h2><p>Template literals use backticks and allow expressions inside <code>\${ }</code>.</p><pre><code>const name = "Amit";
+const age = 25;
+const oldWay = "Patient " + name + " is " + age + " years old.";
+const message = \`Patient \${name} is \${age} years old.\`;
+
+console.log(message);</code></pre><p>Expressions can include calculations, function calls and conditional expressions.</p><pre><code>const price = 500;
+const quantity = 3;
+console.log(\`Total: ₹\${price * quantity}\`); // Total: ₹1500
+
+const minor = 17;
+console.log(\`Status: \${minor >= 18 ? "adult" : "minor"}\`);</code></pre><p>Backticks also preserve line breaks:</p><pre><code>const notice = \`Welcome to the hospital.
+Please proceed to reception.
+Thank you.\`;</code></pre></section>
+<section class="chapter" id="extract"><p class="label">PART 06</p><h2>Extracting and replacing text</h2><h3><code>slice(start, end)</code></h3><p>The start index is included; the end index is excluded. Negative indexes count backward from the end.</p><pre><code>const word = "JAVASCRIPT";
+console.log(word.slice(0, 4)); // "JAVA"
+console.log(word.slice(4, 10)); // "SCRIPT"
+console.log(word.slice(-6)); // "SCRIPT"
+console.log("9876543210".slice(-4)); // "3210"</code></pre><h3><code>substring(start, end)</code></h3><p>For non-negative indexes it is similar to <code>slice()</code>, but negative values are treated as zero and reversed arguments are swapped.</p><pre><code>const word = "JAVASCRIPT";
+console.log(word.slice(-6)); // "SCRIPT"
+console.log(word.substring(-6)); // "JAVASCRIPT"
+console.log(word.substring(4, 0)); // "JAVA"</code></pre><div class="table-wrap"><table><thead><tr><th>Behaviour</th><th>slice()</th><th>substring()</th></tr></thead><tbody><tr><td>Negative indexes</td><td>Count from end</td><td>Treated as 0</td></tr><tr><td>Start greater than end</td><td>Empty string</td><td>Swaps positions</td></tr><tr><td>End index</td><td>Excluded</td><td>Excluded</td></tr></tbody></table></div><h3><code>replace()</code> and <code>replaceAll()</code></h3><pre><code>const text = "apple apple apple";
+console.log(text.replace("apple", "banana"));
+// "banana apple apple"
+console.log(text.replaceAll("apple", "banana"));
+// "banana banana banana"
+console.log(text.replace(/apple/g, "banana"));
+// "banana banana banana"</code></pre><p><code>replace()</code> with a string search replaces the first match. Use <code>replaceAll()</code> or a global regular expression to replace every match. All return a new string.</p></section>
+<section class="chapter" id="search"><p class="label">PART 07</p><h2>Search strings</h2><pre><code>const email = "patient@example.com";
+console.log(email.includes("@")); // true
+
+const file = "patient-record.pdf";
+console.log(file.startsWith("patient")); // true
+console.log(file.endsWith(".pdf")); // true</code></pre><p><code>includes()</code>, <code>startsWith()</code> and <code>endsWith()</code> are case-sensitive.</p><pre><code>const message = "JavaScript";
+console.log(message.includes("java")); // false
+console.log(message.toLowerCase().includes("java")); // true</code></pre><p>Normalize the case first when a case-insensitive search is appropriate. Do not confuse a quick string check with complete validation: checking for <code>@</code> does not prove an email address exists.</p></section>
+<section class="chapter" id="split-join"><p class="label">PART 08</p><h2>Split strings into arrays, then join them again</h2><p><code>split(separator)</code> divides a string into an array. <code>join(separator)</code> combines array items into a string.</p><pre><code>const fullName = "Amit Singh";
+const parts = fullName.split(" ");
+console.log(parts); // ["Amit", "Singh"]
+console.log(Array.isArray(parts)); // true
+
+console.log(parts.join(" ")); // "Amit Singh"
+console.log(["2026", "12", "04"].join("-")); // "2026-12-04"</code></pre><p>Split can also use a comma or an empty string:</p><pre><code>console.log("Amit,25,Hansi".split(","));
+// ["Amit", "25", "Hansi"]
+console.log("HELLO".split(""));
+// ["H", "E", "L", "L", "O"]</code></pre><p>For Unicode text with emoji or complex scripts, <code>split("")</code> can break surrogate pairs. Prefer <code>Array.from()</code> or <code>Intl.Segmenter</code> when you need Unicode-aware segmentation.</p><h3><code>repeat()</code> and <code>concat()</code></h3><pre><code>console.log("HA".repeat(5)); // "HAHAHAHAHA"
+const heading = "HOSPITAL BILL";
+console.log(heading + "\\n" + "=".repeat(heading.length));
+
+console.log("Hello".concat(" ", "World")); // "Hello World"</code></pre><p>Use a non-negative integer for <code>repeat()</code>. Very large repetition counts can throw a <code>RangeError</code>. Template literals and the <code>+</code> operator are often clearer than <code>concat()</code>.</p></section>
+<section class="chapter" id="unicode"><p class="label">PART 09</p><h2>Character codes and Unicode</h2><p>JavaScript strings are sequences of UTF-16 code units. <code>charCodeAt()</code> reads one code unit; <code>codePointAt()</code> reads a Unicode code point at an index.</p><pre><code>console.log("A".charCodeAt(0)); // 65
+console.log("a".charCodeAt(0)); // 97
+console.log("0".charCodeAt(0)); // 48
+
+console.log("A".codePointAt(0)); // 65
+console.log(String.fromCodePoint(65)); // "A"</code></pre><p>The character <code>"0"</code> is a string; the value <code>0</code> is a number. Encodings give characters numeric representations, but do not make text and numbers the same type.</p></section>
+<section class="chapter" id="format"><p class="label">PART 10</p><h2>Format a simple patient name</h2><p>We can combine trimming, lowercasing, splitting, mapping and joining. This is a teaching example, not a universal name formatter: real names have many scripts, capitalization conventions, apostrophes, hyphens and particles.</p><pre><code>function formatName(name) {
+  const cleaned = name.trim().toLowerCase();
+  if (!cleaned) return "";
+
+  return cleaned
+    .split(/\\s+/)
+    .map(word => word[0].toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+console.log(formatName("      aMiT       sInGh       "));
+// "Amit Singh"</code></pre><p><code>\\s</code> matches whitespace and <code>+</code> means one or more. The function collapses whitespace between words, then capitalizes each word's first code unit.</p></section>
+<section class="chapter" id="registration"><p class="label">PART 11 · PRACTICAL PROJECT</p><h2>Build a patient registration input processor</h2><p>This small browser project cleans a name, normalizes an email and checks a basic email-like structure. It is a learning demo, not a complete identity or email verification system.</p><div class="lab-card"><h3>Patient registration demo</h3><form id="patientForm" class="form-grid" novalidate><label>Patient name<input id="patientName" type="text" placeholder="  aMiT   sInGh  " autocomplete="name"></label><label>Email address<input id="patientEmail" type="text" placeholder=" PATIENT@EXAMPLE.COM " autocomplete="email"></label><div class="form-actions"><button class="primary" type="submit">Process registration</button><button class="secondary" type="reset" id="resetRegistration">Clear</button></div></form><pre id="registrationResult" class="output" aria-live="polite">No registration submitted.</pre></div><h3>What is happening?</h3><ol><li><code>trim()</code> and <code>replace(/\\s+/g, " ")</code> clean the name's whitespace.</li><li><code>trim().toLowerCase()</code> normalizes the email display value.</li><li>Validation checks required fields and a basic email pattern.</li><li><code>textContent</code> displays the result as text, not HTML.</li></ol><div class="note"><b>Security habit:</b> Do not insert untrusted user input with <code>innerHTML</code>. Use <code>textContent</code> when you intend to display plain text. Browser-side validation can be bypassed; important validation belongs on the server too. An email pattern cannot prove ownership or deliverability.</div><pre><code>// Core functions used by the demo
+function cleanName(name) {
+  return name.trim().replace(/\\s+/g, " ");
+}
+function normalizeEmail(email) {
+  return email.trim().toLowerCase();
+}
+const basicEmailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;</code></pre></section>
+<section class="chapter" id="lab"><p class="label">PART 12 · INTERACTIVE PRACTICE</p><h2>String laboratory</h2><p>Enter text, choose a method and see the returned value. Experiment with spaces, mixed case, separators and search terms.</p><div class="lab-card"><label for="stringInput">Your text</label><textarea id="stringInput" rows="3" placeholder="  JavaScript Is Awesome  ">  JavaScript Is Awesome  </textarea><div class="form-grid"><label for="stringMethod">Choose a method<select id="stringMethod"><option value="trim">trim()</option><option value="trimStart">trimStart()</option><option value="trimEnd">trimEnd()</option><option value="upper">toUpperCase()</option><option value="lower">toLowerCase()</option><option value="slice">slice(0, 5)</option><option value="replace">replace("JavaScript", "JS")</option><option value="replaceAll">replaceAll("a", "@")</option><option value="split">split(" ")</option><option value="length">length</option><option value="repeat">repeat(2)</option></select></label><label for="searchInput">Search term (for search mode)</label><input id="searchInput" type="text" value="java"></div><button class="primary" type="button" id="runStringLab">Run string method</button><h3>Result</h3><pre class="output" id="stringResult" aria-live="polite">JavaScript Is Awesome</pre><p class="hint" id="stringHint">Result updates when you run the selected method.</p></div></section>
+<section class="chapter" id="exam"><p class="label">PART 13 · KNOWLEDGE CHECK</p><h2>Lesson 017 examination</h2><p>Ten questions. Choose one answer for each, submit and review your score.</p><form id="examForm" class="exam-form">
+<div class="question" data-answer="a"><b>1. What is a string?</b><label><input type="radio" name="q1" value="a"> A sequence of text characters</label><label><input type="radio" name="q1" value="b"> A mathematical operator</label><label><input type="radio" name="q1" value="c"> A loop</label></div>
+<div class="question" data-answer="b"><b>2. What is the first index of a JavaScript string?</b><label><input type="radio" name="q2" value="a"> 1</label><label><input type="radio" name="q2" value="b"> 0</label><label><input type="radio" name="q2" value="c"> -1</label></div>
+<div class="question" data-answer="c"><b>3. What does "Amit".toUpperCase() return?</b><label><input type="radio" name="q3" value="a"> amit</label><label><input type="radio" name="q3" value="b"> Amit</label><label><input type="radio" name="q3" value="c"> AMIT</label></div>
+<div class="question" data-answer="b"><b>4. What does trim() remove?</b><label><input type="radio" name="q4" value="a"> Every space in the string</label><label><input type="radio" name="q4" value="b"> Whitespace at the beginning and end</label><label><input type="radio" name="q4" value="c"> Only numbers</label></div>
+<div class="question" data-answer="c"><b>5. Which syntax creates a template literal?</b><label><input type="radio" name="q5" value="a"> Single quotes</label><label><input type="radio" name="q5" value="b"> Double quotes</label><label><input type="radio" name="q5" value="c"> Backticks</label></div>
+<div class="question" data-answer="a"><b>6. What does "JavaScript".slice(0, 4) return?</b><label><input type="radio" name="q6" value="a"> Java</label><label><input type="radio" name="q6" value="b"> JavaS</label><label><input type="radio" name="q6" value="c"> Script</label></div>
+<div class="question" data-answer="b"><b>7. What does split(" ") return?</b><label><input type="radio" name="q7" value="a"> A number</label><label><input type="radio" name="q7" value="b"> An array</label><label><input type="radio" name="q7" value="c"> A boolean</label></div>
+<div class="question" data-answer="a"><b>8. Which method joins an array into a string?</b><label><input type="radio" name="q8" value="a"> join()</label><label><input type="radio" name="q8" value="b"> split()</label><label><input type="radio" name="q8" value="c"> slice()</label></div>
+<div class="question" data-answer="b"><b>9. Does replace() change the original string?</b><label><input type="radio" name="q9" value="a"> Yes, always</label><label><input type="radio" name="q9" value="b"> No, strings are immutable</label><label><input type="radio" name="q9" value="c"> Only if using let</label></div>
+<div class="question" data-answer="a"><b>10. What does includes("@") return?</b><label><input type="radio" name="q10" value="a"> A boolean</label><label><input type="radio" name="q10" value="b"> An array</label><label><input type="radio" name="q10" value="c"> A number</label></div>
+<div class="exam-actions"><button class="primary" type="submit">Submit answers</button><button class="secondary" type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered</p></form></section>
+<section class="chapter"><p class="label">PART 14 · HOMEWORK</p><h2>The text-processing challenge</h2><ol><li><b>Name cleaner:</b> turn <code>" rAhUl sHaRmA "</code> into <code>"Rahul Sharma"</code>. Handle repeated whitespace.</li><li><b>Email normalizer:</b> convert <code>" PATIENT@EXAMPLE.COM "</code> to <code>"patient@example.com"</code> using <code>trim()</code> and <code>toLowerCase()</code>.</li><li><b>Word counter:</b> count the words in <code>"JavaScript is ridiculously powerful"</code>. Normalize whitespace before splitting.</li><li><b>Phone display:</b> show only the last four digits as <code>******3210</code>. Do not log or expose full phone numbers unnecessarily.</li><li><b>Search function:</b> write <code>searchPatient(patientName, searchTerm)</code> that trims both values, ignores case and returns a boolean.</li><li><b>Registration validator:</b> check for a non-empty name, an email containing <code>@</code>, no spaces and a plausible suffix. Explain why this still does not prove an email exists.</li></ol></section>
+<section class="chapter"><p class="label">LESSON 017 · SUMMARY</p><h2>What you now know</h2><div class="table-wrap"><table><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody><tr><td>Strings and indexing</td><td>Store text and access positions</td></tr><tr><td>length</td><td>Count UTF-16 code units</td></tr><tr><td>toUpperCase() / toLowerCase()</td><td>Change letter case</td></tr><tr><td>trim() family</td><td>Remove outer whitespace</td></tr><tr><td>Template literals</td><td>Insert expressions into text</td></tr><tr><td>slice() / substring()</td><td>Extract text</td></tr><tr><td>replace() / replaceAll()</td><td>Replace matching text</td></tr><tr><td>includes() / startsWith() / endsWith()</td><td>Search and check boundaries</td></tr><tr><td>split() / join()</td><td>Convert between strings and arrays</td></tr><tr><td>repeat() / concat()</td><td>Repeat and combine text</td></tr><tr><td>charCodeAt() / codePointAt()</td><td>Inspect character codes</td></tr><tr><td>textContent</td><td>Display user input as plain text</td></tr></tbody></table></div></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 018</span><h2>SCOPE, HOISTING & THE TEMPORAL DEAD ZONE: WHY JAVASCRIPT SOMETIMES SAYS YOUR VARIABLE DOESN'T EXIST 👻</h2><p>Global, function and block scope · let, const and var · shadowing · lexical scope · hoisting · Temporal Dead Zone · scope chains · practical debugging.</p><a class="primary" href="index.html#curriculum">Continue the learning path ↗</a></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-016.html">← Previous: Lesson 016</a><a href="index.html">JavaScript University home</a><span>LESSON 017 · STRINGS & TEXT PROCESSING</span></footer><script src="lesson-campus-nav.js" defer></script></body></html>
