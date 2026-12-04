@@ -1,6 +1,6 @@
 /* Unified JavaScript University design system */
 :root{--ink:#1c241d;--muted:#687267;--paper:#f6f7f1;--green:#dce9ce;--lime:#c9ee79;--line:#dfe4d8;--white:#fffdf8;--deep:#263329;--accent:#789454;--radius:14px;--content:1240px}
-.brand-logo{display:block;width:42px;height:42px;flex:0 0 42px;object-fit:contain;border-radius:10px}
+.brand-logo{display:block;width:42px;height:42px;flex:0 0 42px;object-fit:contain;background:transparent;border:0;box-shadow:none;border-radius:0}
 .brand{min-width:0}
 .pwa-install-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #aab99c;border-radius:9px;background:#edf3e7;color:#30452f;padding:10px 13px;font:700 .75rem/1.2 'DM Sans',Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .pwa-install-button:hover{background:#dce9ce}.pwa-install-button:focus-visible,.mobile-menu-toggle:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #92b968;outline-offset:3px}
@@ -44,5 +44,5 @@ button,input,textarea,select{font:inherit}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
-.brand{display:flex;align-items:center;gap:11px;text-decoration:none;line-height:1.15}.brand>span{min-width:0}.brand-logo{border-radius:11px}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;line-height:1.15}.brand>span{min-width:0}.brand-logo{background:transparent;border:0;box-shadow:none;border-radius:0}
 @media(max-width:700px){.brand{max-width:calc(100% - 150px)}}
