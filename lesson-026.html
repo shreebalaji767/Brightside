@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 026: Learn JavaScript object-oriented programming with classes, constructors, this, static members, inheritance, encapsulation, polymorphism, abstraction and composition.">
+<title>Lesson 026 — Object-Oriented Programming | JavaScript University</title>
+<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-026.css"><link rel="stylesheet" href="design-system.css"><link rel="stylesheet" href="lesson-platform.css"><link rel="stylesheet" href="glass-system.css?v=1">
+<link rel="icon" type="image/png" href="./javascript-logo.png?v=logo-20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-026.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script></head>
+<body>
+<header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-025.html">Lesson 025</a><a href="practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 026</p><h1>OBJECT-ORIENTED PROGRAMMING: <em>BUILD OBJECTS THAT KNOW HOW TO DO THINGS 🚀</em></h1><p class="subtitle">Classes · Objects · Constructors · Inheritance · Encapsulation · Polymorphism · JavaScript application development</p><div class="meta"><span>CLASSES & OBJECTS</span><span>INHERITANCE</span><span>ENCAPSULATION</span><span>HOSPITAL APPLICATION</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 026 OF 026</b><a href="lesson-025.html">← Previous lesson</a><a href="index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#oop">What is OOP?</a><a href="#classes">Classes & constructors</a><a href="#new">The new keyword</a><a href="#this">The this keyword</a><a href="#methods">Methods & instances</a><a href="#static">Static members</a><a href="#inheritance">Inheritance & super</a><a href="#override">Method overriding</a><a href="#encapsulation">Encapsulation</a><a href="#accessors">Getters & setters</a><a href="#polymorphism">Polymorphism</a><a href="#composition">Composition</a><a href="#abstraction">Abstraction</a><a href="#project">Hospital project</a><a href="#math">Mathematics lab</a><a href="#mistakes">Common mistakes</a><a href="#exam">Exam</a><a href="#homework">Homework</a></nav>
+
+<section class="chapter" id="oop"><p class="label">WELCOME BACK, PROGRAMMER · PART 01</p><h2>What the hell is OOP?</h2><p>Object-Oriented Programming (OOP) is a way of organizing software around objects that combine data and behavior. Imagine a hospital system: patients have names, IDs and ages; appointments have dates and statuses; bills have charges and calculation behavior.</p><pre><code>const patient = {
+  id: 101,
+  name: "Rahul Sharma",
+  age: 32,
+  introduce() {
+    console.log(`My name is ${this.name}`);
+  },
+  updateAge(newAge) {
+    this.age = newAge;
+  }
+};
+
+patient.introduce(); // My name is Rahul Sharma
+patient.updateAge(33);
+console.log(patient.age); // 33</code></pre><table class="lesson-table"><thead><tr><th>Object part</th><th>Example</th><th>Purpose</th></tr></thead><tbody><tr><td>Data / properties</td><td><code>name</code>, <code>age</code>, <code>id</code></td><td>Stores information</td></tr><tr><td>Behavior / methods</td><td><code>introduce()</code>, <code>updateAge()</code></td><td>Performs actions</td></tr></tbody></table><p>One patient object is fine. Ten thousand separately hand-written patient objects? That is how a programmer becomes a professional copy-paste potato. We need reusable blueprints.</p></section>
+
+<section class="chapter" id="classes"><p class="label">PART 02 · BLUEPRINTS</p><h2>Classes: the biscuit mould of JavaScript.</h2><p>A class is a blueprint for creating objects. The class is the mould; each object made from it is an individual biscuit. The biscuit is real. The mould is not a biscuit. Please do not eat your laptop.</p><pre><code>class Patient {
+  constructor(name, age) {
+    this.name = name;
+    this.age = age;
+  }
+}
+
+const patient1 = new Patient("Rahul", 32);
+console.log(patient1); // Patient { name: "Rahul", age: 32 }</code></pre><h3>What is a constructor?</h3><p><code>constructor()</code> is a special method that runs when a new instance is created with <code>new</code>. It initializes the instance's properties. A class can have only one constructor method.</p><pre><code>class Patient {
+  constructor(id, name, age) {
+    this.id = id;
+    this.name = name;
+    this.age = age;
+  }
+}
+
+const patient1 = new Patient(101, "Rahul", 32);
+const patient2 = new Patient(102, "Priya", 27);
+
+console.log(patient1.name); // Rahul
+console.log(patient2.name); // Priya</code></pre><p>The class describes the common structure. Each instance has its own property values.</p></section>
+
+<section class="chapter" id="new"><p class="label">PART 03</p><h2>The <code>new</code> keyword: manufacture an instance.</h2><p>When you call a class with <code>new</code>, JavaScript creates a fresh object, links it to the class's prototype, runs the constructor with that object as <code>this</code>, and returns the object (unless the constructor explicitly returns another object).</p><pre><code>const patient = new Patient(101, "Rahul", 32);</code></pre><p>Classes must be called with <code>new</code>. Calling <code>Patient(...)</code> like an ordinary function throws a <code>TypeError</code>.</p><pre><code>// Wrong: class constructor cannot be invoked without new
+const patient = Patient(101, "Rahul", 32);
+
+// Correct
+const patient = new Patient(101, "Rahul", 32);</code></pre><p>Check an instance with <code>instanceof</code>:</p><pre><code>console.log(patient instanceof Patient); // true</code></pre><p><code>instanceof</code> checks whether a constructor's prototype appears in an object's prototype chain. It is not a universal test of an object's data shape.</p></section>
+
+<section class="chapter" id="this"><p class="label">PART 04 · THE INFAMOUS KEYWORD</p><h2>What does <code>this</code> mean?</h2><p>Inside a constructor, <code>this</code> refers to the newly created instance. The parameter <code>name</code> is a temporary local input; <code>this.name</code> is a property stored on the object.</p><pre><code>class Patient {
+  constructor(name, age) {
+    this.name = name; // save parameter on this instance
+    this.age = age;
+  }
+  introduce() {
+    console.log(`Hello, I am ${this.name}`);
+  }
+}
+
+const rahul = new Patient("Rahul", 32);
+const priya = new Patient("Priya", 27);
+rahul.introduce(); // Hello, I am Rahul
+priya.introduce(); // Hello, I am Priya</code></pre><h3>The detached-method disaster</h3><pre><code>const method = rahul.introduce;
+method(); // TypeError: this is undefined in a class method</code></pre><p>Class methods execute in strict mode. A detached ordinary method call has no original receiver, so <code>this</code> is <code>undefined</code>. Bind it when you need to preserve the receiver:</p><pre><code>const safeMethod = rahul.introduce.bind(rahul);
+safeMethod(); // Hello, I am Rahul</code></pre><p><code>bind()</code> returns a new function with a fixed <code>this</code> value. Arrow functions behave differently: they capture <code>this</code> lexically rather than receiving it from the call site.</p></section>
+
+<section class="chapter" id="methods"><p class="label">PART 05</p><h2>Methods: give your objects useful abilities.</h2><pre><code>class Patient {
+  constructor(name, age, department) {
+    this.name = name;
+    this.age = age;
+    this.department = department;
+  }
+  introduce() {
+    return `Patient: ${this.name}`;
+  }
+  updateAge(newAge) {
+    this.age = newAge;
+  }
+  changeDepartment(newDepartment) {
+    this.department = newDepartment;
+  }
+  getDetails() {
+    return { name: this.name, age: this.age, department: this.department };
+  }
+}
+
+const patient = new Patient("Rahul", 32, "General Medicine");
+patient.updateAge(33);
+patient.changeDepartment("Cardiology");
+console.log(patient.getDetails());</code></pre><p>A property stores a value (<code>patient.name</code>). A method is a function called through an object (<code>patient.introduce()</code>). In class syntax, ordinary instance methods are placed on the class prototype and shared by instances rather than recreated as own function properties on every instance.</p><p>To create many instances from data:</p><pre><code>const records = [
+  { id: 101, name: "Rahul", age: 32 },
+  { id: 102, name: "Priya", age: 27 },
+  { id: 103, name: "Amit", age: 45 }
+];
+
+const patients = records.map(
+  data => new Patient(data.name, data.age, "General Medicine")
+);
+
+console.log(patients[0] instanceof Patient); // true</code></pre></section>
+
+<section class="chapter" id="static"><p class="label">PART 06</p><h2>Static methods and properties: tools belonging to the class.</h2><p>Instance methods operate on an instance. Static methods and fields belong to the class constructor itself.</p><pre><code>class Patient {
+  static nextId = 100;
+  static hospitalType = "General Hospital";
+
+  constructor(name, age) {
+    this.id = Patient.nextId++;
+    this.name = name;
+    this.age = age;
+  }
+  display() {
+    console.log(this.id, this.name, this.age);
+  }
+  static getHospitalType() {
+    return Patient.hospitalType;
+  }
+}
+
+const first = new Patient("Rahul", 32);
+const second = new Patient("Priya", 27);
+first.display();  // 100 Rahul 32
+second.display(); // 101 Priya 27
+console.log(Patient.getHospitalType()); // General Hospital</code></pre><p><code>Patient.getHospitalType()</code> works. <code>first.getHospitalType()</code> does not: static members are not automatically instance members. This static counter is a teaching example, not a reliable unique-ID system across tabs, servers or databases.</p><table class="lesson-table"><thead><tr><th>Static</th><th>Instance</th></tr></thead><tbody><tr><td><code>Patient.getHospitalType()</code></td><td><code>patient.display()</code></td></tr><tr><td>Belongs to the class</td><td>Operates on an instance</td></tr><tr><td>No instance required</td><td>Called on a created object</td></tr></tbody></table></section>
+
+<section class="chapter" id="inheritance"><p class="label">PART 07 · REUSE</p><h2>Inheritance: one class specializes another.</h2><p>Doctors, nurses and receptionists are all hospital employees. Shared employee details can live in a parent class; specialized classes can add their own behavior.</p><pre><code>class Employee {
+  constructor(name, employeeId, department) {
+    this.name = name;
+    this.employeeId = employeeId;
+    this.department = department;
+  }
+  introduce() {
+    return `I am ${this.name}`;
+  }
+}
+
+class Doctor extends Employee {
+  diagnose() {
+    return `${this.name} is examining a patient`;
+  }
+}
+
+class Nurse extends Employee {
+  monitor() {
+    return `${this.name} is recording observations`;
+  }
+}
+
+const doctor = new Doctor("Dr. Sharma", "D101", "Cardiology");
+console.log(doctor.introduce());
+console.log(doctor.diagnose());</code></pre><p><code>extends</code> establishes inheritance. The child class inherits accessible methods from the parent prototype chain. It can also add new properties and methods of its own.</p></section>
+
+<section class="chapter" id="super"><p class="label">PART 08</p><h2><code>super()</code>: initialize the parent part first.</h2><pre><code>class Employee {
+  constructor(name, employeeId) {
+    this.name = name;
+    this.employeeId = employeeId;
+  }
+}
+
+class Doctor extends Employee {
+  constructor(name, employeeId, specialization) {
+    super(name, employeeId);
+    this.specialization = specialization;
+  }
+}
+
+const doctor = new Doctor("Dr. Sharma", "D101", "Cardiology");
+console.log(doctor);</code></pre><p>In a derived class constructor, call <code>super()</code> before accessing <code>this</code>. The parent constructor initializes the inherited instance portion. Forgetting this call causes a <code>ReferenceError</code> when the derived constructor tries to use <code>this</code>.</p></section>
+
+<section class="chapter" id="override"><p class="label">PART 09</p><h2>Method overriding: the child provides its own version.</h2><pre><code>class Employee {
+  constructor(name) { this.name = name; }
+  work() { console.log(`${this.name} is working`); }
+}
+
+class Doctor extends Employee {
+  work() {
+    console.log(`${this.name} is treating patients`);
+  }
+}
+
+const staff = new Employee("Rahul");
+const doctor = new Doctor("Dr. Sharma");
+staff.work();  // Rahul is working
+doctor.work(); // Dr. Sharma is treating patients</code></pre><p>Property lookup finds the child prototype's <code>work()</code> before reaching the parent prototype. To also run the parent implementation, use <code>super.work()</code> inside the overriding method.</p><pre><code>class Doctor extends Employee {
+  work() {
+    super.work();
+    console.log(`${this.name} is treating patients`);
+  }
+}</code></pre></section>
+
+<section class="chapter" id="encapsulation"><p class="label">PART 10 · PROTECT THE STATE</p><h2>Encapsulation and private fields.</h2><p>Encapsulation means controlling how an object's internal state is read or changed, exposing a clear public interface instead of allowing every caller to mutate everything.</p><pre><code>class BankAccount {
+  #balance = 0;
+
+  constructor(owner, initialBalance) {
+    if (!Number.isFinite(initialBalance) || initialBalance < 0) {
+      throw new Error("Invalid initial balance");
+    }
+    this.owner = owner;
+    this.#balance = initialBalance;
+  }
+
+  deposit(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("Deposit must be positive");
+    }
+    this.#balance += amount;
+  }
+
+  withdraw(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("Withdrawal must be positive");
+    }
+    if (amount > this.#balance) throw new Error("Insufficient funds");
+    this.#balance -= amount;
+  }
+
+  get balance() {
+    return this.#balance;
+  }
+}
+
+const account = new BankAccount("Rahul", 5000);
+account.deposit(1000);
+account.withdraw(2000);
+console.log(account.balance); // 4000</code></pre><p><code>#balance</code> is a JavaScript private field. Code outside the class cannot read or write it directly. <code>account.#balance</code> outside the class is a syntax error. Writing <code>account.balance = -500000</code> does not change <code>#balance</code>; without a setter it creates a separate ordinary property. Private fields enforce language-level access rules, not server authorization or secure financial infrastructure.</p></section>
+
+<section class="chapter" id="accessors"><p class="label">PART 11</p><h2>Getters and setters: property syntax with rules.</h2><p>A getter runs when a property is read. A setter runs when a value is assigned to that property.</p><pre><code>class Patient {
+  #age;
+
+  constructor(name, age) {
+    this.name = name;
+    this.age = age; // calls the setter
+  }
+
+  get age() {
+    return this.#age;
+  }
+
+  set age(value) {
+    if (!Number.isInteger(value) || value < 0 || value > 130) {
+      throw new Error("Invalid patient age");
+    }
+    this.#age = value;
+  }
+}
+
+const patient = new Patient("Rahul", 32);
+patient.age = 33;
+console.log(patient.age); // 33
+// patient.age = -10; // Error: Invalid patient age</code></pre><table class="lesson-table"><thead><tr><th>Getter</th><th>Setter</th></tr></thead><tbody><tr><td>Reads a value</td><td>Validates or changes a value</td></tr><tr><td><code>get age()</code></td><td><code>set age(value)</code></td></tr><tr><td><code>patient.age</code></td><td><code>patient.age = 33</code></td></tr></tbody></table></section>
+
+<section class="chapter" id="polymorphism"><p class="label">PART 12 · ONE INTERFACE, DIFFERENT BEHAVIOR</p><h2>Polymorphism: same call, different response.</h2><pre><code>class Employee {
+  work() { console.log("Employee is working"); }
+}
+class Doctor extends Employee {
+  work() { console.log("Doctor is treating patients"); }
+}
+class Nurse extends Employee {
+  work() { console.log("Nurse is caring for patients"); }
+}
+class Receptionist extends Employee {
+  work() { console.log("Receptionist is managing registrations"); }
+}
+
+const employees = [new Doctor(), new Nurse(), new Receptionist()];
+for (const employee of employees) {
+  employee.work();
+}</code></pre><p>The loop sends the same message — <code>work()</code> — to different objects. Each object's implementation determines the behavior. This is polymorphism: different types can be used through a shared interface.</p></section>
+
+<section class="chapter" id="composition"><p class="label">PART 13 · BUILD WITH SMALLER PARTS</p><h2>Composition versus inheritance.</h2><p>Inheritance models an “is-a” relationship: a doctor is an employee. Composition models a “has-a” relationship: a doctor has access to a scheduler or notification service.</p><pre><code>class NotificationService {
+  send(message) {
+    console.log("Notification:", message);
+  }
+}
+
+class AppointmentScheduler {
+  schedule(appointment) {
+    console.log("Scheduled:", appointment);
+  }
+}
+
+class Doctor {
+  constructor(name) {
+    this.name = name;
+    this.notifications = new NotificationService();
+    this.scheduler = new AppointmentScheduler();
+  }
+
+  bookAppointment(appointment) {
+    this.scheduler.schedule(appointment);
+    this.notifications.send(`Appointment booked for ${this.name}`);
+  }
+}
+
+const doctor = new Doctor("Dr. Sharma");
+doctor.bookAppointment("Monday, 10 AM");</code></pre><p>Composition combines capabilities without forcing them into a giant inheritance tree. Prefer it when the relationship is “has a” or when you simply need to assemble behavior from reusable parts. Inheritance is useful, but it is not a compulsory life sentence.</p></section>
+
+<section class="chapter" id="abstraction"><p class="label">PART 14</p><h2>Abstraction: hide the machinery, expose the useful controls.</h2><p>A car driver uses the steering wheel and pedals without managing combustion, sensors and every mechanical detail. Software abstraction similarly exposes a useful interface while hiding internal steps.</p><pre><code>class PaymentProcessor {
+  processPayment(amount) {
+    if (!this.isValidAmount(amount)) {
+      throw new Error("Invalid payment amount");
+    }
+    return this.executePayment(amount);
+  }
+
+  isValidAmount(amount) {
+    return Number.isFinite(amount) && amount > 0;
+  }
+
+  executePayment(amount) {
+    console.log(`Processing payment of ₹${amount}`);
+    return { success: true, amount };
+  }
+}
+
+const processor = new PaymentProcessor();
+console.log(processor.processPayment(1500));</code></pre><p>The caller uses <code>processPayment()</code> without coordinating every internal step. JavaScript has no built-in <code>abstract class</code> keyword; abstract-like designs can be built with conventions, base classes and explicit validation.</p><div class="concept-grid"><div><b>ENCAPSULATION</b><p>Control access to internal state.</p></div><div><b>INHERITANCE</b><p>Specialize a parent class.</p></div><div><b>POLYMORPHISM</b><p>Same operation, different behavior.</p></div><div><b>ABSTRACTION</b><p>Expose essentials, hide details.</p></div></div></section>
+
+<section class="chapter" id="project"><p class="label">PART 15 · BUILD A REAL MINI PROJECT</p><h2>Mini hospital management system using OOP.</h2><p>We will combine classes with the ES modules from Lesson 024. Create this project structure:</p><pre><code>oop-hospital/
+├── index.html
+├── style.css
+└── src/
+    ├── main.js
+    ├── Employee.js
+    ├── Doctor.js
+    ├── Patient.js
+    ├── Appointment.js
+    └── Billing.js</code></pre><h3><code>Employee.js</code></h3><pre><code>export class Employee {
+  constructor(name, employeeId, department) {
+    this.name = name;
+    this.employeeId = employeeId;
+    this.department = department;
+  }
+  introduce() { return `${this.name} (${this.employeeId})`; }
+  getDetails() {
+    return { name: this.name, employeeId: this.employeeId, department: this.department };
+  }
+}</code></pre><h3><code>Doctor.js</code></h3><pre><code>import { Employee } from "./Employee.js";
+
+export class Doctor extends Employee {
+  constructor(name, employeeId, department, specialization) {
+    super(name, employeeId, department);
+    this.specialization = specialization;
+  }
+  diagnose(patientName) {
+    return `${this.name} is examining ${patientName}`;
+  }
+  getDetails() {
+    return { ...super.getDetails(), specialization: this.specialization };
+  }
+}</code></pre><h3><code>Patient.js</code></h3><pre><code>export class Patient {
+  #age;
+  constructor(id, name, age) {
+    if (!Number.isInteger(age) || age < 0 || age > 130) {
+      throw new Error("Invalid patient age");
+    }
+    this.id = id;
+    this.name = name;
+    this.#age = age;
+  }
+  get age() { return this.#age; }
+  set age(value) {
+    if (!Number.isInteger(value) || value < 0 || value > 130) {
+      throw new Error("Invalid patient age");
+    }
+    this.#age = value;
+  }
+  getDetails() { return { id: this.id, name: this.name, age: this.#age }; }
+}</code></pre><h3><code>Appointment.js</code></h3><pre><code>export class Appointment {
+  constructor(id, patient, doctor, date) {
+    this.id = id;
+    this.patient = patient;
+    this.doctor = doctor;
+    this.date = date;
+    this.status = "Scheduled";
+  }
+  cancel() {
+    if (this.status !== "Scheduled") {
+      throw new Error("Only scheduled appointments can be cancelled");
+    }
+    this.status = "Cancelled";
+  }
+  complete() {
+    if (this.status !== "Scheduled") {
+      throw new Error("Only scheduled appointments can be completed");
+    }
+    this.status = "Completed";
+  }
+  getDetails() {
+    return {
+      id: this.id, patient: this.patient.name, doctor: this.doctor.name,
+      date: this.date, status: this.status
+    };
+  }
+}</code></pre><h3><code>Billing.js</code></h3><pre><code>export class Billing {
+  #consultation;
+  #medicines;
+  constructor(patient, consultation, medicines) {
+    if (![consultation, medicines].every(value => Number.isFinite(value) && value >= 0)) {
+      throw new Error("Invalid billing charges");
+    }
+    this.patient = patient;
+    this.#consultation = consultation;
+    this.#medicines = medicines;
+  }
+  calculateSubtotal() { return this.#consultation + this.#medicines; }
+  calculateDiscount(percent) {
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+      throw new Error("Invalid discount percentage");
+    }
+    return this.calculateSubtotal() * percent / 100;
+  }
+  calculateFinalBill(percent = 0) {
+    const subtotal = this.calculateSubtotal();
+    const discount = this.calculateDiscount(percent);
+    return { patient: this.patient.name, subtotal, discount, total: subtotal - discount };
+  }
+}</code></pre><h3><code>main.js</code></h3><pre><code>import { Doctor } from "./Doctor.js";
+import { Patient } from "./Patient.js";
+import { Appointment } from "./Appointment.js";
+import { Billing } from "./Billing.js";
+
+export function runHospitalDemo() {
+  const doctor = new Doctor("Dr. Sharma", "D101", "Cardiology", "Cardiologist");
+  const patient = new Patient(101, "Rahul Sharma", 32);
+  const appointment = new Appointment(501, patient, doctor, "2026-12-10 10:00");
+  const bill = new Billing(patient, 500, 1000);
+
+  console.log("DOCTOR", doctor.getDetails());
+  console.log("PATIENT", patient.getDetails());
+  console.log("APPOINTMENT", appointment.getDetails());
+  console.log("BILL", bill.calculateFinalBill(10));
+
+  appointment.complete();
+  console.log("UPDATED APPOINTMENT", appointment.getDetails());
+}
+
+runHospitalDemo();</code></pre><p>Expected bill: consultation ₹500 + medicines ₹1,000 = subtotal ₹1,500. A 10% discount is ₹150, so the final amount is ₹1,350.</p><div class="note"><b>Important application note:</b> this is a learning model, not production hospital software. Real patient records require access controls, audit logs, secure storage, privacy safeguards and server-side validation. Do not put real patient data in this demo.</div><h3>Connect the module to HTML</h3><pre><code>&lt;script type="module" src="./src/main.js"&gt;&lt;/script&gt;</code></pre><p>Use a local development server for ES modules. Opening the HTML file directly with a <code>file://</code> URL can cause browser module-loading restrictions.</p></section>
+
+<section class="chapter" id="math"><p class="label">PART 16 · MATHEMATICS LAB</p><h2>OOP and hospital billing mathematics.</h2><p>Consultation = ₹800; medicines = ₹1,200; discount = 12%.</p><div class="formula">Subtotal = 800 + 1,200 = ₹2,000</div><div class="formula">Discount = 2,000 × (12 ÷ 100) = ₹240</div><div class="formula">Final bill = 2,000 − 240 = ₹1,760</div><pre><code>const bill = new Billing(patient, 800, 1200);
+console.log(bill.calculateFinalBill(12));
+// { patient: "Rahul Sharma", subtotal: 2000, discount: 240, total: 1760 }</code></pre><p>The object keeps related charges and calculation behavior together. For real financial systems, represent money in integer minor units (such as paise) or use a decimal-money library and apply explicit rounding rules; binary floating-point can produce precision surprises.</p></section>
+
+<section class="chapter" id="mistakes"><p class="label">PART 17</p><h2>Five OOP mistakes that summon the debugging potato.</h2><ol><li><b>Forgetting <code>new</code>:</b> call <code>new Patient(...)</code> to instantiate a class.</li><li><b>Using <code>this</code> before <code>super()</code>:</b> call the parent constructor first in a derived constructor.</li><li><b>Accessing private fields externally:</b> expose a deliberate getter or method instead of reaching for <code>#balance</code>.</li><li><b>Confusing static and instance methods:</b> call static methods on the class and instance methods on objects.</li><li><b>Using inheritance for everything:</b> use composition for capabilities an object has rather than types it is.</li></ol></section>
+
+<section class="chapter" id="exam"><p class="label">LESSON 026 EXAMINATION</p><h2>Test your OOP knowledge.</h2><p>Eight questions. Six correct answers to pass. The potato invigilator is watching.</p><form id="examForm" class="exam-form">
+<div class="question" data-answer="b"><b>1. What is a class?</b><label><input type="radio" name="q1" value="a"> An actual patient record</label><label><input type="radio" name="q1" value="b"> A blueprint for creating objects</label><label><input type="radio" name="q1" value="c"> A loop</label><label><input type="radio" name="q1" value="d"> A database</label></div>
+<div class="question" data-answer="b"><b>2. What does <code>new</code> do?</b><label><input type="radio" name="q2" value="a"> Deletes an object</label><label><input type="radio" name="q2" value="b"> Creates an instance using a constructor</label><label><input type="radio" name="q2" value="c"> Exports a class</label><label><input type="radio" name="q2" value="d"> Makes a method static</label></div>
+<div class="question" data-answer="a"><b>3. What is a constructor used for?</b><label><input type="radio" name="q3" value="a"> Initialize a new instance</label><label><input type="radio" name="q3" value="b"> Delete a class</label><label><input type="radio" name="q3" value="c"> Import a module</label><label><input type="radio" name="q3" value="d"> Catch errors</label></div>
+<div class="question" data-answer="b"><b>4. What does <code>extends</code> mean?</b><label><input type="radio" name="q4" value="a"> Import a file</label><label><input type="radio" name="q4" value="b"> Create inheritance</label><label><input type="radio" name="q4" value="c"> Create an array</label><label><input type="radio" name="q4" value="d"> Make a private field</label></div>
+<div class="question" data-answer="a"><b>5. What does <code>super()</code> do in a derived constructor?</b><label><input type="radio" name="q5" value="a"> Calls the parent constructor</label><label><input type="radio" name="q5" value="b"> Deletes the parent</label><label><input type="radio" name="q5" value="c"> Makes the method static</label><label><input type="radio" name="q5" value="d"> Exports the object</label></div>
+<div class="question" data-answer="b"><b>6. What does <code>#balance</code> represent?</b><label><input type="radio" name="q6" value="a"> A global variable</label><label><input type="radio" name="q6" value="b"> A private class field</label><label><input type="radio" name="q6" value="c"> A static method</label><label><input type="radio" name="q6" value="d"> A getter</label></div>
+<div class="question" data-answer="b"><b>7. What is polymorphism?</b><label><input type="radio" name="q7" value="a"> Every object must be identical</label><label><input type="radio" name="q7" value="b"> Different objects respond differently to the same operation</label><label><input type="radio" name="q7" value="c"> Deleting objects</label><label><input type="radio" name="q7" value="d"> Changing a variable type</label></div>
+<div class="question" data-answer="b"><b>8. Which is an example of composition?</b><label><input type="radio" name="q8" value="a"> Doctor extends Employee</label><label><input type="radio" name="q8" value="b"> Doctor has a NotificationService</label><label><input type="radio" name="q8" value="c"> Doctor overrides work()</label><label><input type="radio" name="q8" value="d"> Doctor calls super()</label></div>
+<div class="exam-actions"><button type="submit">Check answers</button><button type="button" id="retryExam">Try again</button></div><p id="examResult" class="exam-result" aria-live="polite">0/8 answered</p></form></section>
+
+<section class="chapter" id="homework"><p class="label">PART 18 · HOMEWORK</p><h2>Build your own potato hospital.</h2><p>Create <code>potato-hospital/</code> and complete these tasks:</p><ol><li>Create a <code>Patient</code> class with ID, name, age, department, <code>introduce()</code>, <code>updateAge()</code> and <code>getDetails()</code>.</li><li>Create an <code>Employee</code> class with name, employee ID, department, <code>introduce()</code> and <code>getDetails()</code>.</li><li>Create <code>Doctor extends Employee</code>, add specialization and <code>diagnose()</code>, and override <code>getDetails()</code>.</li><li>Create an <code>Appointment</code> class with ID, patient, doctor, date and status; add <code>cancel()</code>, <code>complete()</code> and <code>getDetails()</code>.</li><li>Create a <code>Billing</code> class with consultation and medicine charges, a private field for internal state, and subtotal, discount and final-bill methods.</li><li><b>Advanced:</b> create a <code>Hospital</code> class with private patient and employee arrays, plus <code>registerPatient()</code>, <code>addEmployee()</code>, <code>findPatientById()</code> and <code>getAllPatients()</code>. Return copies where appropriate so callers cannot directly mutate the internal arrays.</li></ol><pre><code>class Hospital {
+  #patients = [];
+  #employees = [];
+
+  registerPatient(patient) {
+    this.#patients.push(patient);
+  }
+
+  addEmployee(employee) {
+    this.#employees.push(employee);
+  }
+
+  findPatientById(id) {
+    return this.#patients.find(patient => patient.id === id) ?? null;
+  }
+
+  getAllPatients() {
+    return [...this.#patients];
+  }
+}</code></pre><div class="note"><b>Design challenge:</b> decide what should happen if an ID is duplicated, if someone registers a non-Patient object, or if an appointment is cancelled twice. Good OOP design makes invalid states difficult to create.</div></section>
+
+<section class="chapter completion"><p class="label">LESSON 026 · COMPLETED</p><h2>You have learned to organize code around objects.</h2><div class="concept-grid"><div><b>CLASSES & INSTANCES</b><p>Blueprints, constructors, new and this.</p></div><div><b>STATIC MEMBERS</b><p>Class-level methods and properties.</p></div><div><b>INHERITANCE</b><p>extends, super and overriding.</p></div><div><b>ENCAPSULATION</b><p>Private fields, getters and setters.</p></div><div><b>POLYMORPHISM</b><p>Shared operations, specialized behavior.</p></div><div><b>COMPOSITION & ABSTRACTION</b><p>Combine capabilities and expose clear interfaces.</p></div></div><h3>Next lesson · 027</h3><p><b>Prototypes & the Prototype Chain:</b> discover how JavaScript objects inherit features, how <code>prototype</code> differs from <code>__proto__</code>, how <code>Object.create()</code> works and how class syntax connects to prototypes.</p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-025.html">← Lesson 025</a><a href="index.html#curriculum">Back to curriculum ↑</a><span>JAVASCRIPT UNIVERSITY · KEEP BUILDING</span></footer>
+</body></html>
