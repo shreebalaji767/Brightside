@@ -129,16 +129,14 @@
   });
 
   // Bubbling demo: listeners on child and parent containers.
-  $("bubbleOuter").addEventListener("click", event => {
-    if (event.target.closest("#bubbleButton")) return;
-    $("bubbleOutput").textContent = "Outer parent received a click.";
-  });
-  $("bubbleInner").addEventListener("click", event => {
-    if (event.target.closest("#bubbleButton")) return;
-    $("bubbleOutput").textContent = "Inner child received a click, then it bubbles to the outer parent.";
-  });
   $("bubbleButton").addEventListener("click", () => {
-    $("bubbleOutput").textContent = "Button listener → Inner child listener → Outer parent listener (bubbling).";
+    $("bubbleOutput").textContent = "Button listener";
+  });
+  $("bubbleInner").addEventListener("click", () => {
+    $("bubbleOutput").textContent += " → Inner child listener";
+  });
+  $("bubbleOuter").addEventListener("click", () => {
+    $("bubbleOutput").textContent += " → Outer parent listener";
   });
 
   // Ten-question exam.
