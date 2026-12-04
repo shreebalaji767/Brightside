@@ -20,7 +20,7 @@
       widget.className = "lesson-progress-widget";
       widget.innerHTML = '<div><span class="academy-kicker">YOUR COURSE PROGRESS</span><b id="lessonProgressState"></b><small>Pass the lesson exam with at least 70%, or mark this lesson complete after studying it.</small></div><button type="button" id="markLessonDone">Mark lesson complete ✓</button>';
       hero.insertAdjacentElement("afterend", widget);
-      const update = () => { const done = read().lessons[id]?.done; widget.classList.toggle("completed", !!done); widget.querySelector("#lessonProgressState").textContent = done ? "Lesson ' + id + ' completed" : "Lesson ' + id + ' in progress"; widget.querySelector("button").textContent = done ? "Completed ✓" : "Mark lesson complete ✓"; };
+      const update = () => { const done = read().lessons[id]?.done; widget.classList.toggle("completed", !!done); widget.querySelector("#lessonProgressState").textContent = done ? "Lesson " + id + " completed" : "Lesson " + id + " in progress"; widget.querySelector("button").textContent = done ? "Completed ✓" : "Mark lesson complete ✓"; };
       widget.querySelector("button").addEventListener("click", () => { const current = read(); current.lessons[id] = { done: true, at: new Date().toISOString(), source: "manual" }; write(current); update(); });
       update();
     }
