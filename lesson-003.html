@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="JavaScript University Lesson 003: numbers, strings, booleans, objects, arrays, type conversion and an interactive data-type detective."><title>Lesson 003 — Data Types | JavaScript University</title><link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="lesson-003.css"><script src="lesson-003.js" defer></script></head>
+<body>
+<header class="lesson-header"><a class="brand" href="index.html">🥔 JAVASCRIPT UNIVERSITY</a><nav><a href="index.html">Home</a><a href="lesson-002.html">Lesson 002</a><a href="#chapters">Chapters</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 003</p><h1>DATA TYPES: WHY JAVASCRIPT THINKS YOUR NUMBER IS A <em>POTATO</em> 🥔</h1><p class="subtitle">JavaScript + Mathematics · Chaos mode, responsibly supervised</p><div class="meta"><span>🥔 ZERO TO INTERMEDIATE</span><span>HOSPITAL EXAMPLES</span><span>INTERACTIVE LABS</span></div></section>
+<aside class="teaching-note"><b>Welcome back, programmer.</b><p>Last lesson, we gave JavaScript little storage boxes called variables. Today we learn that the values inside those boxes are not all the same kind of thing. A number is not a name, a name is not a yes/no answer, and a potato is definitely not a valid date of birth.</p></aside>
+<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#ch1">01 · What is a data type?</a><a href="#ch2">02 · Numbers</a><a href="#ch3">03 · Strings</a><a href="#ch4">04 · Booleans</a><a href="#ch5">05 · Undefined & null</a><a href="#ch6">06 · Objects</a><a href="#ch7">07 · Arrays</a><a href="#ch8">08 · typeof</a><a href="#ch9">09 · Conversion</a><a href="#ch10">10 · Floating point</a><a href="#ch11">11 · BigInt & Symbol</a><a href="#detective">12 · Data type detective</a><a href="#project">13 · Bill calculator</a><a href="#mistakes">14 · Common mistakes</a><a href="#exam">15 · Final exam</a><a href="#homework">16 · Homework</a></aside>
+<article id="chapters">
+<section class="chapter" id="ch1"><p class="label">PART 01</p><h2>What is a data type?</h2><p>A <b>data type</b> tells JavaScript what kind of value it is handling. A hospital record might contain a patient's age, name, admission status and other related details. Those values have different types.</p><div class="type-grid"><div><strong>123</strong><b>Number</b><small>Numbers and decimals</small></div><div><strong>"Hi"</strong><b>String</b><small>Text and characters</small></div><div><strong>true</strong><b>Boolean</b><small>True or false</small></div><div><strong>undefined</strong><b>Undefined</b><small>Not assigned yet</small></div><div><strong>null</strong><b>Null</b><small>Intentionally absent</small></div><div><strong>123n</strong><b>BigInt</b><small>Very large integers</small></div><div><strong>Symbol()</strong><b>Symbol</b><small>Unique identifiers</small></div><div><strong>{ }</strong><b>Object</b><small>Structured collections</small></div></div><div class="definition"><b>Two broad groups:</b> primitive values (such as numbers, strings and booleans) and objects (including ordinary objects, arrays and functions). JavaScript is dynamically typed: a variable can be assigned values of different types over time.</div><p>Example patient data:</p><pre><code>let age = 28;                 // number
+let patientName = "Ravi";     // string
+let admitted = true;          // boolean
+let dischargeDate;            // undefined
+let middleName = null;        // null
+let patient = { name: "Ravi", age: 28 }; // object</code></pre></section>
+<section class="chapter" id="ch2"><p class="label">PART 02</p><h2>Number: the mathematical beast</h2><p>JavaScript's <code>number</code> type represents ordinary whole numbers, decimals, negative numbers and zero. It does not use separate everyday integer and decimal types.</p><pre><code>let age = 28;
+let price = 250;
+let temperature = 36.5;
+let balance = -500;
+let quantity = 0;
+
+console.log(typeof age);         // "number"
+console.log(typeof temperature); // "number"</code></pre><h3>Mathematics alongside JavaScript</h3><div class="table-wrap"><table><tr><th>Operation</th><th>Symbol</th><th>JavaScript</th><th>Example result</th></tr><tr><td>Addition</td><td>+</td><td><code>10 + 5</code></td><td>15</td></tr><tr><td>Subtraction</td><td>−</td><td><code>10 - 5</code></td><td>5</td></tr><tr><td>Multiplication</td><td>×</td><td><code>10 * 5</code></td><td>50</td></tr><tr><td>Division</td><td>÷</td><td><code>10 / 5</code></td><td>2</td></tr><tr><td>Remainder</td><td>%</td><td><code>10 % 3</code></td><td>1</td></tr><tr><td>Power</td><td>Exponent</td><td><code>10 ** 2</code></td><td>100</td></tr></table></div><pre><code>console.log(100 + 50); // 150
+console.log(100 - 20); // 80
+console.log(10 * 5);   // 50
+console.log(100 / 4); // 25
+console.log(10 % 3);  // 1
+console.log(5 ** 2);  // 25</code></pre><h3>What the hell is %?</h3><p>The remainder operator returns the remainder after division. Since 10 divided by 3 is 3 remainder 1, <code>10 % 3</code> is <code>1</code>. For positive whole numbers, a remainder of zero when dividing by 2 means even; a remainder of one means odd.</p><pre><code>console.log(17 % 2); // 1 — odd
+console.log(24 % 2); // 0 — even</code></pre></section>
+<section class="chapter" id="ch3"><p class="label">PART 03</p><h2>Strings: when numbers put on a disguise</h2><p>A <b>string</b> is text. Strings can use single quotes, double quotes or backticks.</p><pre><code>let name = "Ravi";
+let city = 'Hansi';
+let greeting = `Hello`;
+
+console.log(typeof 100);   // "number"
+console.log(typeof "100"); // "string"</code></pre><h3>The famous JavaScript potato incident</h3><pre><code>console.log(100 + 50);    // 150
+console.log("100" + 50);  // "10050"</code></pre><p>With two strings (or a string and another value), <code>+</code> can concatenate: it joins text instead of performing numerical addition. That is why this works:</p><pre><code>let firstName = "Ravi";
+let lastName = "Kumar";
+let fullName = firstName + " " + lastName;
+console.log(fullName); // Ravi Kumar</code></pre><h3>Why does subtraction behave differently?</h3><pre><code>console.log("100" - 50); // 50
+console.log("100" * 2);  // 200</code></pre><p>For numeric operators such as subtraction and multiplication, JavaScript attempts numeric conversion. The <code>+</code> operator has both addition and concatenation behaviour. This automatic conversion is called <b>type coercion</b>; we will examine it more deeply in later lessons.</p></section>
+<section class="chapter" id="ch4"><p class="label">PART 04</p><h2>Boolean: the two-answer universe</h2><p>A Boolean has exactly two possible values: <code>true</code> and <code>false</code>. They are values, not strings, so they do not need quotation marks.</p><pre><code>let patientAdmitted = true;
+let paymentDone = false;
+let reportReady = true;
+
+console.log(typeof true);   // "boolean"
+console.log(typeof "true"); // "string"</code></pre><p>Hospital software can use Boolean values to represent states: payment completed, patient admitted, report ready, doctor available. Later, conditions will let a program make decisions based on these values.</p></section>
+<section class="chapter" id="ch5"><p class="label">PART 05</p><h2>Undefined and null: two different types of nothing</h2><h3>Undefined</h3><p>A declared variable that has not been assigned a value evaluates to <code>undefined</code>.</p><pre><code>let dischargeDate;
+console.log(dischargeDate);        // undefined
+console.log(typeof dischargeDate); // "undefined"</code></pre><h3>Null</h3><p><code>null</code> represents an intentional absence of a value. For example, a patient may not currently have an assigned doctor.</p><pre><code>let assignedDoctor = null;
+console.log(assignedDoctor); // null</code></pre><div class="table-wrap"><table><tr><th>Feature</th><th>undefined</th><th>null</th></tr><tr><td>Meaning</td><td>Value not assigned</td><td>Intentionally absent</td></tr><tr><td>Example</td><td><code>let x;</code></td><td><code>let x = null;</code></td></tr><tr><td>typeof</td><td><code>"undefined"</code></td><td><code>"object"</code> (historical quirk)</td></tr></table></div><p>JavaScript's famous historical comedy:</p><pre><code>console.log(typeof undefined); // "undefined"
+console.log(typeof null);      // "object"</code></pre><p><b>Important:</b> null is a primitive value, not an ordinary object. The <code>typeof null</code> result is a long-standing language quirk.</p></section>
+<section class="chapter" id="ch6"><p class="label">PART 06</p><h2>Objects: one box containing an entire hospital file</h2><p>An object groups related information into <b>key-value pairs</b>. Keys are property names; values can have different data types.</p><pre><code>const patient = {
+  name: "Ravi",
+  age: 28,
+  city: "Hansi",
+  admitted: true
+};
+
+console.log(patient);</code></pre><h3>Accessing properties</h3><pre><code>console.log(patient.name);      // Ravi
+console.log(patient.age);       // 28
+console.log(patient["city"]);   // Hansi
+console.log(patient.admitted);  // true</code></pre><h3>Changing a property</h3><pre><code>patient.age = 29;
+console.log(patient.age); // 29</code></pre><p>Connection to Lesson 002: <code>const</code> prevents reassignment of the variable binding, but it does not automatically freeze an object.</p><pre><code>const record = { name: "Ravi" };
+record.name = "Amit"; // allowed
+// record = { name: "Amit" }; // TypeError: reassignment</code></pre></section>
+<section class="chapter" id="ch7"><p class="label">PART 07</p><h2>Arrays: a list of many things</h2><p>An array stores an ordered list of values. Instead of creating a separate variable for every patient name, make one list.</p><pre><code>const patients = ["Ravi", "Amit", "Priya", "Neha", "Karan"];
+
+console.log(patients[0]); // Ravi
+console.log(patients[1]); // Amit
+console.log(patients[2]); // Priya
+console.log(patients.length); // 5</code></pre><div class="index-demo"><div><b>INDEX 0</b><strong>Ravi</strong></div><div><b>INDEX 1</b><strong>Amit</strong></div><div><b>INDEX 2</b><strong>Priya</strong></div><div><b>INDEX 3</b><strong>Neha</strong></div><div><b>INDEX 4</b><strong>Karan</strong></div></div><p><b>JavaScript arrays start counting at zero.</b> Index 0 is the first element. The <code>.length</code> property tells you the number of elements. Arrays are objects in JavaScript, so <code>typeof patients</code> returns <code>"object"</code>.</p><pre><code>console.log(typeof patients); // "object"
+console.log(Array.isArray(patients)); // true
+console.log(Array.isArray({}));       // false</code></pre></section>
+<section class="chapter" id="ch8"><p class="label">PART 08</p><h2>typeof: the data-type detector</h2><p>The <code>typeof</code> operator reports a string describing the type of a value.</p><pre><code>console.log(typeof 25);         // "number"
+console.log(typeof "Hello");    // "string"
+console.log(typeof true);       // "boolean"
+console.log(typeof undefined);  // "undefined"
+console.log(typeof {});         // "object"
+console.log(typeof []);         // "object"
+console.log(typeof null);       // "object" — historical quirk</code></pre><p>Use <code>Array.isArray(value)</code> when you specifically need to determine whether a value is an array.</p></section>
+<section class="chapter" id="ch9"><p class="label">PART 09</p><h2>Type conversion: turning a potato into a number</h2><p>Text entered into a web form usually arrives as a string. If the user types <code>500</code>, the value may be <code>"500"</code>. To calculate with it, convert and validate it.</p><h3>Number()</h3><pre><code>console.log(Number("250")); // 250
+console.log(Number("10.5")); // 10.5
+console.log(Number("abc")); // NaN
+console.log(Number(""));    // 0</code></pre><p><code>NaN</code> means “Not-a-Number”. It is the result of an invalid numeric conversion or calculation. Oddly, <code>typeof NaN</code> is <code>"number"</code>. Use <code>Number.isNaN(value)</code> to test for NaN.</p><h3>String()</h3><pre><code>console.log(String(28));    // "28"
+console.log(String(true));  // "true"
+console.log(String(null));  // "null"</code></pre><h3>Boolean()</h3><pre><code>console.log(Boolean(1));       // true
+console.log(Boolean(0));       // false
+console.log(Boolean(""));      // false
+console.log(Boolean("Hello")); // true
+console.log(Boolean("false")); // true
+console.log(Boolean("0"));     // true</code></pre><p>Boolean conversion does not interpret the English meaning of text. A non-empty string is truthy, even when its characters spell “false” or “0”.</p><h3>The main falsy values</h3><ul><li><code>false</code></li><li><code>0</code>, <code>-0</code> and <code>0n</code></li><li>Empty string <code>""</code></li><li><code>null</code> and <code>undefined</code></li><li><code>NaN</code></li></ul><p>Most other values are truthy, including <code>"false"</code>, <code>"0"</code>, <code>[]</code> and <code>{}</code>. This becomes important when we learn conditions.</p></section>
+<section class="chapter" id="ch10"><p class="label">PART 10</p><h2>Why 0.1 + 0.2 is not exactly 0.3</h2><p>Try it:</p><pre><code>console.log(0.1 + 0.2);
+// 0.30000000000000004</code></pre><p>JavaScript's ordinary <code>number</code> type uses IEEE 754 double-precision binary floating-point representation. Many decimal fractions cannot be represented exactly in binary. It is a little like writing one-third as a finite decimal: the exact expansion continues forever.</p><h3>Why this matters for billing</h3><p>For simple currency calculations, one practical approach is to store the smallest currency unit as an integer (for rupees, paise) and apply clear rounding rules.</p><pre><code>let consultationPaise = 10010; // ₹100.10
+let medicinePaise = 20020;     // ₹200.20
+let totalPaise = consultationPaise + medicinePaise;
+
+console.log(totalPaise);       // 30030
+console.log(totalPaise / 100); // 300.3</code></pre><p>For real financial applications, choose a deliberate money representation and rounding policy. Integer paise is useful for many simple cases, but production systems also need validation and careful handling of rates, taxes and fractional calculations.</p></section>
+<section class="chapter" id="ch11"><p class="label">PART 11</p><h2>Bonus: BigInt and Symbol</h2><h3>BigInt</h3><p><code>BigInt</code> represents integers larger than the safe range of ordinary JavaScript numbers. Add an <code>n</code> suffix to an integer literal.</p><pre><code>let hugeNumber = 123456789012345678901234567890n;
+console.log(typeof hugeNumber); // "bigint"
+console.log(10n + 20n);          // 30n
+// 10n + 20 is not allowed: do not mix BigInt and Number arithmetic</code></pre><h3>Symbol</h3><p>A Symbol creates a unique primitive value, often useful as a unique property key.</p><pre><code>let id1 = Symbol("patient");
+let id2 = Symbol("patient");
+console.log(id1 === id2); // false</code></pre><p>Both descriptions say “patient”, but the symbols themselves are distinct.</p></section>
+<section class="chapter" id="detective"><p class="label">PART 12 · INTERACTIVE LAB</p><h2>Data type detective</h2><p>Enter text and choose how JavaScript should convert it. This lab intentionally treats the input as text first, just like a form field.</p><div class="interactive detective"><h3>🥔 DATA TYPE DETECTIVE</h3><p>Try values such as <code>500</code>, <code>potato</code>, <code>false</code>, <code>0</code> or an empty input.</p><div class="lab-fields"><label for="detectiveInput">Enter your value<input id="detectiveInput" type="text" value="100" placeholder="Type anything"></label><label for="conversionMode">Convert it to<select id="conversionMode"><option value="string">String — text</option><option value="number">Number — mathematics</option><option value="boolean">Boolean — true or false</option></select></label></div><div class="detective-output" aria-live="polite"><small>JAVASCRIPT RESULT</small><strong id="detectiveResult">100</strong><span>Data type: <b id="detectiveType">string</b></span><p id="detectiveNote">Original form input is text.</p></div><div class="quick-tests"><button type="button" class="secondary" data-test="0">Test 0</button><button type="button" class="secondary" data-test="false">Test "false"</button><button type="button" class="secondary" data-test="potato">Test potato</button><button type="button" class="secondary" data-test="">Test empty</button></div></div></section>
+<section class="chapter" id="project"><p class="label">PART 13 · MINI PROJECT</p><h2>Hospital bill calculator</h2><p>This small demo converts text inputs into numbers, validates them and adds the fees. It does not save patient records or process real payments.</p><div class="interactive"><h3>Potato Hospital · Bill calculator</h3><div class="lab-fields"><label for="consultationFee">Consultation fee (₹)<input id="consultationFee" type="number" min="0" step="0.01" value="500"></label><label for="medicineCharge">Medicine charge (₹)<input id="medicineCharge" type="number" min="0" step="0.01" value="250"></label></div><div class="detective-output" aria-live="polite"><small>CALCULATED TOTAL</small><strong id="billTotal">₹750.00</strong><span id="billStatus">Both values are valid numbers.</span></div><p class="lab-warning" id="billWarning" role="status"></p><button type="button" class="secondary" id="resetBill">Reset example</button></div><pre><code>const consultation = Number(consultationFee);
+const medicine = Number(medicineCharge);
+const total = consultation + medicine;</code></pre><p>A production app must validate inputs, handle rounding, protect sensitive data and use a secure backend. This is only a learning calculator.</p></section>
+<section class="chapter" id="mistakes"><p class="label">PART 14</p><h2>Common beginner mistakes</h2><div class="table-wrap"><table><tr><th>Code / situation</th><th>What happens</th></tr><tr><td><code>let age = "28"</code></td><td>Stores a string, not a number.</td></tr><tr><td><code>let active = "true"</code></td><td>Stores text, not a Boolean.</td></tr><tr><td><code>Number("hello")</code></td><td>Produces <code>NaN</code>.</td></tr><tr><td><code>Boolean("false")</code></td><td>Produces <code>true</code> because it is non-empty text.</td></tr><tr><td><code>typeof null</code></td><td>Returns <code>"object"</code> because of a historical quirk.</td></tr><tr><td><code>typeof []</code></td><td>Returns <code>"object"</code>; use <code>Array.isArray()</code>.</td></tr><tr><td><code>patients[1]</code></td><td>Gets the second element, not the first.</td></tr></table></div></section>
+<section class="chapter" id="exam"><p class="label">PART 15 · FINAL EXAM</p><h2>Data type boss battle</h2><p>10 questions · 10 marks. Select one answer for each question, then submit to see your score and explanations.</p><form id="examForm"><div class="question" data-answer="b" data-explain="An unquoted numeric literal such as 100 has the number type."><b>1. What is the data type of 100?</b><label><input type="radio" name="q1" value="a"> string</label><label><input type="radio" name="q1" value="b"> number</label><label><input type="radio" name="q1" value="c"> boolean</label><p class="explanation"></p></div><div class="question" data-answer="b" data-explain="Quotation marks make 100 a string."><b>2. What is the data type of "100"?</b><label><input type="radio" name="q2" value="a"> number</label><label><input type="radio" name="q2" value="b"> string</label><label><input type="radio" name="q2" value="c"> object</label><p class="explanation"></p></div><div class="question" data-answer="b" data-explain="The + operator concatenates when a string is involved, producing the text 10050."><b>3. What is the result of "100" + 50?</b><label><input type="radio" name="q3" value="a"> 150</label><label><input type="radio" name="q3" value="b"> 10050</label><label><input type="radio" name="q3" value="c"> Error</label><p class="explanation"></p></div><div class="question" data-answer="a" data-explain="Subtraction triggers numeric conversion: 100 minus 50 is 50."><b>4. What is the result of "100" - 50?</b><label><input type="radio" name="q4" value="a"> 50</label><label><input type="radio" name="q4" value="b"> 10050</label><label><input type="radio" name="q4" value="c"> NaN</label><p class="explanation"></p></div><div class="question" data-answer="c" data-explain="typeof true returns the string boolean."><b>5. What does typeof true return?</b><label><input type="radio" name="q5" value="a"> string</label><label><input type="radio" name="q5" value="b"> number</label><label><input type="radio" name="q5" value="c"> boolean</label><p class="explanation"></p></div><div class="question" data-answer="c" data-explain="The word potato cannot be converted to a valid number, so the result is NaN."><b>6. What is Number("potato")?</b><label><input type="radio" name="q6" value="a"> 0</label><label><input type="radio" name="q6" value="b"> undefined</label><label><input type="radio" name="q6" value="c"> NaN</label><p class="explanation"></p></div><div class="question" data-answer="b" data-explain="A non-empty string is truthy, even when its characters spell false."><b>7. What does Boolean("false") return?</b><label><input type="radio" name="q7" value="a"> false</label><label><input type="radio" name="q7" value="b"> true</label><label><input type="radio" name="q7" value="c"> NaN</label><p class="explanation"></p></div><div class="question" data-answer="c" data-explain="typeof null returns object due to a historical JavaScript quirk, although null is a primitive."><b>8. What does typeof null return?</b><label><input type="radio" name="q8" value="a"> null</label><label><input type="radio" name="q8" value="b"> undefined</label><label><input type="radio" name="q8" value="c"> object</label><p class="explanation"></p></div><div class="question" data-answer="a" data-explain="JavaScript arrays are zero-indexed: the first element is at index 0."><b>9. What is the first index of an array?</b><label><input type="radio" name="q9" value="a"> 0</label><label><input type="radio" name="q9" value="b"> 1</label><label><input type="radio" name="q9" value="c"> -1</label><p class="explanation"></p></div><div class="question" data-answer="b" data-explain="Binary floating-point representation makes this common result slightly greater than 0.3."><b>10. What is 0.1 + 0.2 approximately equal to?</b><label><input type="radio" name="q10" value="a"> 0.3 exactly</label><label><input type="radio" name="q10" value="b"> 0.30000000000000004</label><label><input type="radio" name="q10" value="c"> 0.12</label><p class="explanation"></p></div><button class="primary" type="submit">Submit final examination</button><button class="secondary" type="button" id="retryExam">Try again</button><div class="exam-result" id="examResult" role="status" aria-live="polite"></div></form></section>
+<section class="chapter" id="homework"><p class="label">PART 16 · HOMEWORK</p><h2>Programmer training</h2><p>Complete these without looking up the answers first.</p><h3>Task 1 — Identify the types</h3><pre><code>let a = 50;
+let b = "50";
+let c = true;
+let d;
+let e = null;
+let f = [10, 20, 30];</code></pre><p>Write down the type of each value. Remember the <code>typeof null</code> quirk and the array check.</p><h3>Task 2 — Predict the output</h3><pre><code>console.log(10 + 20);
+console.log("10" + 20);
+console.log("10" - 20);
+console.log(Number("50") + 25);
+console.log(Boolean(""));
+console.log(Boolean("0"));</code></pre><h3>Task 3 — Build a patient object</h3><p>Create an object named <code>patient</code> with name <code>"Amit"</code>, age <code>35</code>, city <code>"Hansi"</code>, admitted <code>true</code> and bill <code>2500</code>. Print each property separately.</p><h3>Task 4 — Build a patient list</h3><p>Create an array containing Amit, Ravi, Priya and Neha. Print the first patient, third patient and total number of patients.</p></section>
+</article></div>
+<section class="next"><small>LESSON 003 COMPLETE · NEXT UP</small><h2>LESSON 004 — OPERATORS</h2><p>How to make JavaScript calculate, compare and think. We will explore arithmetic, assignment, comparison and logical operators, precedence, mathematical expressions and build an interactive calculator.</p><span>LEARN · PRACTISE · BUILD 🥔</span><p><a href="lesson-004.html">Lesson 004 will appear here when it is published →</a> · <a href="lesson-002.html">← Revisit Lesson 002</a></p></section>
+</main><footer><span>🥔 JAVASCRIPT UNIVERSITY</span><span>LESSON 003 · DATA TYPES</span><a href="index.html">Back to Brightside ↑</a></footer>
+</body></html>
