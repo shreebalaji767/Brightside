@@ -268,10 +268,10 @@ export function showPatient(patient, element) {
 
 export function renderBill(bill, element) {
   element.textContent =
-    "Subtotal: " + formatCurrency(bill.subtotal) + "\\n" +
-    "Discount: " + formatCurrency(bill.discount) + "\\n" +
-    "Taxable amount: " + formatCurrency(bill.taxableAmount) + "\\n" +
-    "Tax: " + formatCurrency(bill.tax) + "\\n" +
+    "Subtotal: " + formatCurrency(bill.subtotal) + "\n" +
+    "Discount: " + formatCurrency(bill.discount) + "\n" +
+    "Taxable amount: " + formatCurrency(bill.taxableAmount) + "\n" +
+    "Tax: " + formatCurrency(bill.tax) + "\n" +
     "Final total: " + formatCurrency(bill.total);
 }
 
