@@ -1,4 +1,4 @@
-const CACHE="js-university-v6";
+const CACHE="js-university-v7";
 const CORE=["./","./index.html","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./academy.css","./academy.js","./design-system.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest","./lesson-001.html","./lesson-002.html","./lesson-003.html","./lesson-004.html","./lesson-005.html","./lesson-002.css","./lesson-003.css","./lesson-004.css","./lesson-005.css","./lesson-002.js","./lesson-003.js","./lesson-004.js","./lesson-005.js","./lesson.js"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE).catch(()=>{})).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
