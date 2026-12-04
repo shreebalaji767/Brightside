@@ -2,8 +2,8 @@
   const KEY = "jsu_academy_v1";
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { lessons: {}, challenges: {}, saved: [] }; } catch { return { lessons: {}, challenges: {}, saved: [] }; } };
   const write = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
-  const lessonNames = ["Programming basics", "Variables", "Data types", "Operators", "Conditionals", "Loops", "Functions", "Arrays", "Objects", "DOM", "Events", "Strings", "Numbers & Math"];
-  const lessonFiles = ["lesson-001.html", "lesson-002.html", "lesson-003.html", "lesson-004.html", "lesson-005.html", "lesson-006.html", "lesson-007.html", "lesson-008.html", "lesson-009.html", "lesson-010.html", "lesson-011.html", "lesson-012.html", "lesson-013.html"];
+  const lessonNames = ["Programming basics", "Variables", "Data types", "Operators", "Conditionals", "Loops", "Functions", "Arrays", "Objects", "DOM", "Events", "Strings", "Numbers & Math", "Type Conversion & Coercion"];
+  const lessonFiles = ["lesson-001.html", "lesson-002.html", "lesson-003.html", "lesson-004.html", "lesson-005.html", "lesson-006.html", "lesson-007.html", "lesson-008.html", "lesson-009.html", "lesson-010.html", "lesson-011.html", "lesson-012.html", "lesson-013.html", "lesson-014.html"];
   const data = read();
   const doneCount = lessonFiles.filter((_, i) => data.lessons[String(i + 1)]?.done).length;
   const challengeCount = Object.values(data.challenges || {}).filter(Boolean).length;
