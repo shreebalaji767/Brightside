@@ -24,7 +24,7 @@ console.log(total); // 800</code></pre><p>If you accidentally subtract instead, 
 console.log(patient.name); // TypeError</code></pre><p>JavaScript cannot read <code>name</code> from <code>null</code>. Calling an undeclared function can produce a <code>ReferenceError</code>; using a number outside an allowed range may produce a <code>RangeError</code>.</p>
 <h3>3. Logical errors — the program runs but the answer is wrong</h3><pre><code>const price = 1000;
 const discountPercent = 20;
-const wrongTotal = price + discountPercent; // 1020 — nonsense</code></pre><p>Correct calculation:</p><math-placeholder></math-placeholder><pre><code>const discount = price * discountPercent / 100;
+const wrongTotal = price + discountPercent; // 1020 — nonsense</code></pre><p>Correct calculation:</p><p><strong>Discount = price × discount percentage ÷ 100.</strong></p><pre><code>const discount = price * discountPercent / 100;
 const finalPrice = price - discount;
 console.log(finalPrice); // 800</code></pre>
 <div class="concept-grid"><article><b>Syntax</b><p>Code is written incorrectly.</p></article><article><b>Runtime</b><p>Execution hits an operation it cannot perform.</p></article><article><b>Logical</b><p>Code runs, but the result violates the intended rule.</p></article></div></section>
