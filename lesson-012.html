@@ -54,11 +54,11 @@ console.log(words.join(" ")); // JavaScript is powerful
 console.log(words.join(" - ")); // JavaScript - is - powerful</code></pre><p><code>split()</code> turns a string into an array; <code>join()</code> turns an array into a string. For n items, join usually inserts n − 1 separators. Real CSV files need a proper parser because quoted fields can contain commas.</p></section>
 <section class="chapter" id="ch10"><p class="label">PART 10</p><h2>Template literals — backtick magic</h2><p>Template literals use backticks and a dollar sign followed by curly braces to insert an expression.</p><pre><code>const name = "Ramesh";
 const age = 25;
-const message = &#96;Patient name and age are inserted here&#96;;
+const message = &#96;Patient &#36;&#123;name&#125; is &#36;&#123;age&#125; years old.&#96;;
 
 const price = 500;
 const quantity = 3;
-const bill = &#96;Total bill with a calculated amount&#96;;</code></pre><p>Inside the curly braces you can put a variable, calculation or function call. Template literals also support multiline text without manually adding <code>\n</code>.</p></section>
+const bill = &#96;Total bill: ₹&#36;&#123;price * quantity&#125;&#96;;</code></pre><p>Inside the curly braces you can put a variable, calculation or function call. Template literals also support multiline text without manually adding <code>\n</code>.</p></section>
 <section class="chapter" id="ch11"><p class="label">PART 11</p><h2>Regular expressions — describe a text pattern</h2><p>A regular expression (RegEx) describes a pattern. It can search or test text, but a simple pattern is not a complete real-world validation system.</p><pre><code>const pattern = /hello/;
 console.log(pattern.test("hello world")); // true
 console.log(/[0-9]/.test("Patient 123")); // true
