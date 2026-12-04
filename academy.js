@@ -1,0 +1,46 @@
+(() => {
+  const KEY = "jsu_academy_v1";
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { lessons: {}, challenges: {}, saved: [] }; } catch { return { lessons: {}, challenges: {}, saved: [] }; } };
+  const write = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+  const lessonNames = ["Programming basics", "Variables", "Data types", "Operators"];
+  const lessonFiles = ["lesson-001.html", "lesson-002.html", "lesson-003.html", "lesson-004.html"];
+  const data = read();
+  const doneCount = lessonFiles.filter((_, i) => data.lessons[String(i + 1)]?.done).length;
+  const challengeCount = Object.values(data.challenges || {}).filter(Boolean).length;
+  const percent = Math.round(doneCount / lessonFiles.length * 100);
+  const dashboard = document.querySelector("[data-academy-dashboard]");
+  const progressMarkup = () => '<div class="academy-progress-card"><div class="academy-progress-head"><div><span class="academy-kicker">YOUR LEARNING RECORD</span><h2>Progress that sticks.</h2><p>Lessons and coding challenges completed on this browser.</p></div><strong class="academy-percent">' + percent + '%</strong></div><div class="academy-track"><span style="width:' + percent + '%"></span></div><div class="academy-progress-stats"><span><b>' + doneCount + '</b> / 4 lessons</span><span><b>' + challengeCount + '</b> / 5 challenges</span><span>Saved exercises: <b>' + (data.saved || []).length + '</b></span></div><div class="academy-lesson-status">' + lessonNames.map((name, i) => '<a href="' + lessonFiles[i] + '" class="' + (data.lessons[String(i + 1)]?.done ? 'is-done' : '') + '"><span>' + (data.lessons[String(i + 1)]?.done ? '✓' : '0' + (i + 1)) + '</span>' + name + '</a>').join('') + '</div></div>';
+  if (dashboard) dashboard.innerHTML = progressMarkup();
+  const match = location.pathname.match(/lesson-00([1-4])\.html$/);
+  if (match) {
+    const id = match[1];
+    const hero = document.querySelector("main .hero");
+    if (hero && !document.querySelector(".lesson-progress-widget")) {
+      const widget = document.createElement("section");
+      widget.className = "lesson-progress-widget";
+      widget.innerHTML = '<div><span class="academy-kicker">YOUR COURSE PROGRESS</span><b id="lessonProgressState"></b><small>Pass the lesson exam with at least 70%, or mark this lesson complete after studying it.</small></div><button type="button" id="markLessonDone">Mark lesson complete ✓</button>';
+      hero.insertAdjacentElement("afterend", widget);
+      const update = () => { const done = read().lessons[id]?.done; widget.classList.toggle("completed", !!done); widget.querySelector("#lessonProgressState").textContent = done ? "Lesson ' + id + ' completed" : "Lesson ' + id + ' in progress"; widget.querySelector("button").textContent = done ? "Completed ✓" : "Mark lesson complete ✓"; };
+      widget.querySelector("button").addEventListener("click", () => { const current = read(); current.lessons[id] = { done: true, at: new Date().toISOString(), source: "manual" }; write(current); update(); });
+      update();
+    }
+    document.addEventListener("submit", event => {
+      if (!event.target || event.target.id !== "examForm") return;
+      const questions = [...event.target.querySelectorAll(".question")];
+      if (!questions.length) return;
+      let score = 0;
+      questions.forEach(q => { const selected = q.querySelector("input:checked"); if (selected && selected.value === q.dataset.answer) score++; });
+      if (score / questions.length >= .7) {
+        const current = read(); current.lessons[id] = { done: true, score, total: questions.length, at: new Date().toISOString(), source: "exam" }; write(current);
+        const state = document.getElementById("lessonProgressState"); if (state) state.textContent = "Lesson ' + id + ' completed · exam passed (" + score + "/" + questions.length + ")";
+        const widget = document.querySelector(".lesson-progress-widget"); if (widget) { widget.classList.add("completed"); widget.querySelector("button").textContent = "Completed ✓"; }
+      }
+    });
+  }
+  window.AcademyProgress = {
+    markChallenge(id) { const current = read(); current.challenges[String(id)] = true; write(current); },
+    get() { return read(); },
+    saveExercise(title, code) { const current = read(); current.saved = current.saved || []; current.saved.unshift({ id: Date.now().toString(36), title: title || "My exercise", code, updated: new Date().toISOString() }); current.saved = current.saved.slice(0, 50); write(current); return current.saved; },
+    deleteExercise(id) { const current = read(); current.saved = (current.saved || []).filter(item => item.id !== id); write(current); return current.saved; }
+  };
+})();
