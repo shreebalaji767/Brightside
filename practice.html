@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Practise JavaScript in your browser with a code editor, instant output, beginner challenges and hints.">
+<title>JavaScript Practice Lab — JavaScript University</title>
+<link rel="stylesheet" href="practice.css"><script src="practice.js" defer></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">JS</span><span>JAVASCRIPT <b>UNIVERSITY</b><small>THE ZERO-TO-CODER CAMPUS</small></span></a><nav><a href="index.html">← Back to courses</a><a class="active" href="#workspace">Practice Lab</a></nav><span class="lab-label">🥔 HANDS-ON ZONE</span></header>
+<main>
+<section class="intro"><div class="eyebrow">YOUR PERSONAL JAVASCRIPT PLAYGROUND</div><h1>Write code.<br><em>Break things. Learn.</em></h1><p>No installation. No complicated setup. Type JavaScript, press Run, and see what happens. The code runs in a separate sandbox in your browser.</p><div class="intro-pills"><span>✓ Free practice</span><span>✓ Instant output</span><span>✓ Beginner challenges</span></div></section>
+<section class="workspace" id="workspace">
+<aside class="challenge-panel"><div class="panel-kicker">PRACTICE MENU</div><h2>Pick a challenge</h2><button class="challenge active" data-challenge="0"><b>01</b><span><strong>Say hello</strong><small>console.log · strings</small></span></button><button class="challenge" data-challenge="1"><b>02</b><span><strong>Potato maths</strong><small>Numbers · arithmetic</small></span></button><button class="challenge" data-challenge="2"><b>03</b><span><strong>Patient card</strong><small>Variables · objects</small></span></button><button class="challenge" data-challenge="3"><b>04</b><span><strong>Even or odd?</strong><small>Remainder · numbers</small></span></button><button class="challenge" data-challenge="4"><b>05</b><span><strong>Array explorer</strong><small>Arrays · indexes</small></span></button><div class="challenge-tip"><b>💡 Lab rule</b><p>Change the code, run it, predict the result, then compare. Experimenting is not breaking things. It is how you learn.</p></div></aside>
+<div class="work-area"><div class="task-heading"><div><span class="panel-kicker" id="taskNumber">CHALLENGE 01</span><h2 id="taskTitle">Say hello to JavaScript</h2><p id="taskDescription">Print a greeting in the output panel. Change the name to your own.</p></div><button class="hint-button" id="hintButton">Show hint</button></div>
+<div class="editor-card"><div class="editor-top"><span><i></i><i></i><i></i> <b>script.js</b></span><button id="resetButton">↺ Reset code</button></div><label class="sr-only" for="codeEditor">JavaScript code editor</label><textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off">console.log("Hello, JavaScript!");
+console.log("I am learning to code.");</textarea><div class="editor-actions"><span>JavaScript · Runs in your browser</span><button class="run-button" id="runButton">▶ Run code</button></div></div>
+<div class="output-card"><div class="output-top"><b>OUTPUT CONSOLE</b><button id="clearButton">Clear output</button></div><pre id="output" aria-live="polite">Your results will appear here. Press Run code ▶</pre></div>
+<div class="hint-box" id="hintBox" hidden></div>
+<div class="bottom-note"><b>⚠️ Safe practice environment</b><p>Your code runs inside a restricted browser frame. Do not paste passwords, private information or code you do not trust. This is a learning sandbox, not a production environment.</p></div>
+</div></section>
+<section class="free-play"><div><div class="eyebrow">NO RULES. JUST EXPERIMENTS.</div><h2>Finished the challenges?</h2><p>Delete everything in the editor and write your own JavaScript. Try variables, calculations, objects, arrays and weird potato experiments.</p></div><a class="free-link" href="#workspace">Back to editor ↑</a></section>
+</main>
+<footer><a href="index.html">← Return to JavaScript University courses</a><span>Learn · Practise · Build · Repeat.</span></footer>
+</body></html>
