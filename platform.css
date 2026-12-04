@@ -63,3 +63,7 @@ button,input,textarea,select{font:inherit}
  .wrap{padding-inline:16px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Glass surfaces shared by the wider learning platform */
+.topbar,.hero-panel,.lesson-card,.academy-progress-card,.code-window,.final-cta{backdrop-filter:blur(20px) saturate(145%);-webkit-backdrop-filter:blur(20px) saturate(145%)}
+@media(prefers-reduced-motion:reduce){.lesson-card{transition:none}}
