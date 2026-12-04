@@ -11,7 +11,7 @@
   const dashboard = document.querySelector("[data-academy-dashboard]");
   const progressMarkup = () => '<div class="academy-progress-card"><div class="academy-progress-head"><div><span class="academy-kicker">YOUR LEARNING RECORD</span><h2>Progress that sticks.</h2><p>Lessons and coding challenges completed on this browser.</p></div><strong class="academy-percent">' + percent + '%</strong></div><div class="academy-track"><span style="width:' + percent + '%"></span></div><div class="academy-progress-stats"><span><b>' + doneCount + '</b> / 9 lessons</span><span><b>' + challengeCount + '</b> / 5 challenges</span><span>Saved exercises: <b>' + (data.saved || []).length + '</b></span></div><div class="academy-lesson-status">' + lessonNames.map((name, i) => '<a href="' + lessonFiles[i] + '" class="' + (data.lessons[String(i + 1)]?.done ? 'is-done' : '') + '"><span>' + (data.lessons[String(i + 1)]?.done ? '✓' : '0' + (i + 1)) + '</span>' + name + '</a>').join('') + '</div></div>';
   if (dashboard) dashboard.innerHTML = progressMarkup();
-  const match = location.pathname.match(/lesson-00([1-8])\.html$/);
+  const match = location.pathname.match(/lesson-00([1-9])\.html$/);
   if (match) {
     const id = match[1];
     const hero = document.querySelector("main .hero");
