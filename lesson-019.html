@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 019: Learn JavaScript closures, lexical environments, private state, counters, function factories and callback memory.">
+<title>Lesson 019 — Closures: How JavaScript Remembers | JavaScript University</title>
+<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-019.css"><link rel="stylesheet" href="design-system.css"><link rel="stylesheet" href="lesson-platform.css">
+<link rel="icon" type="image/png" href="./javascript-logo.png?v=20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-019.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-018.html">Lesson 018</a><a href="practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 019</p><h1>CLOSURES: <em>HOW JAVASCRIPT FUNCTIONS REMEMBER THINGS AFTER THEIR PARENT FUNCTION HAS FINISHED 🚀</em></h1><p class="subtitle">JavaScript + Functions + Scope + Memory + Mathematics + Application Development</p><div class="meta"><span>LEXICAL ENVIRONMENTS</span><span>PRIVATE STATE</span><span>FUNCTION FACTORIES</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 019 OF 019</b><a href="lesson-018.html">← Previous lesson</a><a href="index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#intro">What is a closure?</a><a href="#counter">Private counter</a><a href="#math">Counter mathematics</a><a href="#independent">Independent memories</a><a href="#parameters">Parameters</a><a href="#wallet">Getters and setters</a><a href="#registry">Hospital registry</a><a href="#loop">The var loop trap</a><a href="#lab">Interactive lab</a><a href="#applications">Real applications</a><a href="#comparison">Closure clarification</a><a href="#homework">Homework</a><a href="#exam">Exam</a></nav>
+<section class="chapter" id="intro"><p class="label">WELCOME BACK, PROGRAMMER · PART 01</p><h2>JavaScript has a memory that refuses to forget.</h2><p>In Lesson 018, we learned that inner functions can read variables from outer lexical scopes. Today, we discover that this access can continue even after the outer function has returned. JavaScript is not resurrecting a dead function. The returned inner function still has access to the lexical environment in which it was created.</p><pre><code>function createHospital() {
+  let hospitalName = "Potato General Hospital";
+
+  function introduce() {
+    console.log(hospitalName);
+  }
+
+  return introduce;
+}
+
+const hospitalIntroduction = createHospital();
+hospitalIntroduction(); // Potato General Hospital</code></pre><p>WHAT? <code>createHospital()</code> finished, but <code>introduce()</code> can still read <code>hospitalName</code>. The inner function retains access to the surrounding lexical environment. That combination of a function and its preserved lexical access is a <strong>closure</strong>.</p><div class="note"><b>Definition:</b> A closure is a function together with access to the lexical environment in which it was created. It can keep using referenced outer variables after the outer function has finished.</div><h3>Follow the five steps</h3><ol><li><code>createHospital()</code> starts running.</li><li>It creates <code>hospitalName</code>.</li><li>It creates <code>introduce()</code>, whose code refers to that name.</li><li>It returns the inner function. The outer call finishes.</li><li>Calling the returned function still reads the referenced binding.</li></ol><p>JavaScript does not have to keep every variable from an outer function alive. The environment data needed by a surviving closure remains reachable; unrelated data can be collected when nothing can reach it.</p></section>
+<section class="chapter" id="counter"><p class="label">PART 02</p><h2>Your first closure: a counter that remembers.</h2><p>A global counter works, but any code can accidentally overwrite it. Let's move the count into a function and return a controlled way to change it.</p><pre><code>function createCounter() {
+  let count = 0;
+
+  function increase() {
+    count++;
+    console.log(count);
+  }
+
+  return increase;
+}
+
+const counter = createCounter();
+counter(); // 1
+counter(); // 2
+counter(); // 3</code></pre><p>The returned function still accesses the same <code>count</code> binding each time. Code outside cannot access that local variable directly:</p><pre><code>console.log(count); // ReferenceError: count is not defined</code></pre><p>It is private from ordinary outside name lookup, but the closure's methods can read and update it. That gives us controlled state instead of a global variable wearing a fake moustache.</p></section>
+<section class="chapter" id="math"><p class="label">PART 03 · MATHEMATICS CONNECTION</p><h2>A counter is a mathematical sequence.</h2><p>Start with zero and add one every time the function is called:</p><div class="formula">C₀ = 0 &nbsp; and &nbsp; Cₙ₊₁ = Cₙ + 1</div><div class="table-wrap"><table><thead><tr><th>Registration</th><th>Calculation</th><th>Counter</th></tr></thead><tbody><tr><td>Initial</td><td>0</td><td>0</td></tr><tr><td>First</td><td>0 + 1</td><td>1</td></tr><tr><td>Second</td><td>1 + 1</td><td>2</td></tr><tr><td>Third</td><td>2 + 1</td><td>3</td></tr><tr><td>Fourth</td><td>3 + 1</td><td>4</td></tr></tbody></table></div><pre><code>function createCounter() {
+  let count = 0;
+
+  return function () {
+    count = count + 1;
+    return count;
+  };
+}
+
+const patientCounter = createCounter();
+console.log(patientCounter()); // 1
+console.log(patientCounter()); // 2
+console.log(patientCounter()); // 3
+console.log(patientCounter()); // 4</code></pre><p>The returned anonymous function is stored in <code>patientCounter</code>. Every call updates the same closed-over variable.</p></section>
+<section class="chapter" id="independent"><p class="label">PART 04</p><h2>Two counters. Two separate memories.</h2><pre><code>function createCounter() {
+  let count = 0;
+  return function () {
+    count++;
+    return count;
+  };
+}
+
+const counterA = createCounter();
+const counterB = createCounter();
+
+console.log(counterA()); // 1
+console.log(counterA()); // 2
+console.log(counterB()); // 1
+console.log(counterB()); // 2
+console.log(counterB()); // 3</code></pre><p>Each call to <code>createCounter()</code> creates a new local <code>count</code> binding. Counter A closes over one environment; Counter B closes over another. They do not share their count variables.</p><div class="note"><b>Memory picture:</b> Counter A has its own notebook containing 2. Counter B has a different notebook containing 3. Same recipe, separate function calls, separate state.</div></section>
+<section class="chapter" id="parameters"><p class="label">PART 05</p><h2>Closures can remember parameters too.</h2><pre><code>function createCounter(startingValue, step) {
+  let count = startingValue;
+
+  return function () {
+    count = count + step;
+    return count;
+  };
+}
+
+const counter = createCounter(10, 5);
+console.log(counter()); // 15
+console.log(counter()); // 20
+console.log(counter()); // 25</code></pre><p>The closure retains access to both <code>count</code> and <code>step</code>. We can describe the sequence with:</p><div class="formula">Cₙ = C₀ + n × S</div><p>Here, C₀ = 10, S = 5 and n = 3. Therefore C₃ = 10 + (3 × 5) = 25. The function remembers the starting state and the step size it was created with.</p></section>
+<section class="chapter" id="wallet"><p class="label">PART 06</p><h2>Getters and setters: a private wallet.</h2><p>We want to read a balance, deposit money and withdraw money without exposing the balance as a public property.</p><pre><code>function createWallet(initialBalance) {
+  let balance = initialBalance;
+
+  function getBalance() {
+    return balance;
+  }
+
+  function deposit(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return "Deposit must be greater than zero.";
+    }
+    balance += amount;
+    return "Deposit successful.";
+  }
+
+  function withdraw(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return "Withdrawal must be greater than zero.";
+    }
+    if (amount > balance) return "Insufficient balance.";
+    balance -= amount;
+    return "Withdrawal successful.";
+  }
+
+  return { getBalance, deposit, withdraw };
+}
+
+const wallet = createWallet(1000);
+wallet.deposit(500);
+wallet.withdraw(300);
+console.log(wallet.getBalance()); // 1200
+console.log(wallet.balance); // undefined</code></pre><p>All three methods close over the same <code>balance</code> binding. The balance is not a public property on the returned object. Mathematically: ₹1,000 + ₹500 − ₹300 = <strong>₹1,200</strong>.</p><div class="note"><b>Real-world warning:</b> This is a learning exercise, not a secure banking system. Real financial balances need trusted server-side validation, authorization, durable storage and transaction controls.</div></section>
+<section class="chapter" id="registry"><p class="label">PART 07 · PRACTICAL APPLICATION</p><h2>Build a hospital patient registration counter.</h2><p>The registry remembers its patient count privately and exposes only the operations that other code needs.</p><pre><code>function createPatientRegistry() {
+  let patientCount = 0;
+  const hospitalCode = "PH";
+
+  function registerPatient(name) {
+    patientCount++;
+    const patientId =
+      hospitalCode + "-" + String(patientCount).padStart(4, "0");
+
+    return { id: patientId, name: name };
+  }
+
+  function getTotalPatients() {
+    return patientCount;
+  }
+
+  return { registerPatient, getTotalPatients };
+}
+
+const registry = createPatientRegistry();
+console.log(registry.registerPatient("Mr. Potato"));
+// { id: "PH-0001", name: "Mr. Potato" }
+console.log(registry.registerPatient("Mrs. Tomato"));
+// { id: "PH-0002", name: "Mrs. Tomato" }
+console.log(registry.getTotalPatients()); // 2</code></pre><p><code>String(1).padStart(4, "0")</code> produces <code>"0001"</code>. The closure keeps the counter between calls. A browser-memory counter resets when the page reloads; real patient IDs must be generated and checked by a trusted backend/database to avoid duplicates across users and servers.</p></section>
+<section class="chapter" id="loop"><p class="label">PART 08</p><h2>The classic closure trap: loops and var.</h2><pre><code>for (var i = 1; i <= 3; i++) {
+  setTimeout(function () {
+    console.log(i);
+  }, 1000);
+}</code></pre><p>You might expect 1, 2, 3. Instead, the callbacks all print 4. The loop schedules three callbacks, then finishes and leaves the shared function-scoped <code>var i</code> at 4. Later, all callbacks read that same binding.</p><h3>Solution 1: use let</h3><pre><code>for (let i = 1; i <= 3; i++) {
+  setTimeout(function () {
+    console.log(i);
+  }, 1000);
+}</code></pre><p>In this loop form, <code>let</code> provides a per-iteration binding, so the callbacks log 1, 2 and 3.</p><h3>Solution 2: capture the value with an IIFE</h3><pre><code>for (var i = 1; i <= 3; i++) {
+  (function (number) {
+    setTimeout(function () {
+      console.log(number);
+    }, 1000);
+  })(i);
+}</code></pre><p>The immediately invoked function expression (IIFE) receives the current value as <code>number</code>. Each call creates a separate parameter binding that its callback can close over.</p></section>
+<section class="chapter" id="lab"><p class="label">PART 09 · INTERACTIVE CLOSURE LAB</p><h2>Operate a counter with private state.</h2><div class="lab-card"><h3>Potato Hospital — counter lab</h3><p>The number is stored inside a closure. These controls call methods that operate on that private variable.</p><div class="closure-readout"><span>PRIVATE COUNTER VALUE</span><strong id="closureValue" aria-live="polite">0</strong><small id="closureStatus">One closure is holding this value.</small></div><label for="closureStep">Step size</label><select id="closureStep"><option value="1">+1</option><option value="5">+5</option><option value="10">+10</option><option value="100">+100</option></select><div class="form-actions"><button class="primary" type="button" id="closureIncrease">Increase</button><button class="secondary" type="button" id="closureDecrease">Decrease</button><button class="secondary" type="button" id="closureReset">Reset counter</button></div><div class="note" id="closureExplanation" aria-live="polite">The closure starts with count = 0. Increase it to see the same private value persist across calls.</div></div><div class="lab-card"><h3>Two independent memories</h3><p>Click each counter. They were created by separate calls to the same factory function.</p><div class="form-grid"><div><b>Counter A</b><strong class="mini-counter" id="counterAValue">0</strong><button class="secondary" id="counterAButton" type="button">Increase A</button></div><div><b>Counter B</b><strong class="mini-counter" id="counterBValue">0</strong><button class="secondary" id="counterBButton" type="button">Increase B</button></div></div><pre class="output" id="independentOutput" aria-live="polite">A and B each have their own closed-over count.</pre></div></section>
+<section class="chapter" id="applications"><p class="label">PART 10</p><h2>Closures in real applications.</h2><h3>10.1 Event handlers</h3><pre><code>function setupButton() {
+  let clicks = 0;
+  const button = document.querySelector("#myButton");
+
+  button.addEventListener("click", function () {
+    clicks++;
+    console.log("Clicks:", clicks);
+  });
+}</code></pre><p>The event callback can keep reading and updating <code>clicks</code> long after <code>setupButton()</code> has returned.</p><h3>10.2 Private application settings</h3><pre><code>function createSettings() {
+  let darkMode = false;
+
+  return {
+    enableDarkMode() { darkMode = true; },
+    disableDarkMode() { darkMode = false; },
+    isDarkModeEnabled() { return darkMode; }
+  };
+}</code></pre><h3>10.3 Function factories</h3><pre><code>function createMultiplier(multiplier) {
+  return function (number) {
+    return number * multiplier;
+  };
+}
+
+const double = createMultiplier(2);
+const triple = createMultiplier(3);
+const tenTimes = createMultiplier(10);
+
+console.log(double(5));   // 10
+console.log(triple(5));   // 15
+console.log(tenTimes(5)); // 50</code></pre><p>Mathematics: f(x) = m × x. Each generated function remembers its own multiplier. Closures are useful for event handlers, private state, function factories, configuration and callbacks.</p></section>
+<section class="chapter" id="comparison"><p class="label">PART 11 · IMPORTANT CLARIFICATION</p><h2>Closure versus ordinary function.</h2><div class="table-wrap"><table><thead><tr><th>Idea</th><th>What it means</th></tr></thead><tbody><tr><td>Function local variable</td><td>Available while code in that function can access it.</td></tr><tr><td>Lexical environment</td><td>Bindings and the outer environment relationship for a scope.</td></tr><tr><td>Closure</td><td>A function retains access to the lexical environment where it was created.</td></tr><tr><td>Independent closures</td><td>Separate function calls can create separate retained state.</td></tr></tbody></table></div><p>Every JavaScript function is created with access to its lexical environment. Closures become especially noticeable when a function continues using an outer binding after the outer function has returned. A closure is not a special keyword, and it is not a manual copy of every variable.</p></section>
+<section class="chapter" id="homework"><p class="label">PART 12 · HOMEWORK</p><h2>Don't just read the answers. Write the code.</h2><ol><li><b>Private counter:</b> write <code>createCounter()</code> that starts at zero, returns a function, increases the count and returns the updated value.</li><li><b>Discount calculator factory:</b> make <code>createDiscountCalculator(rate)</code>. Create 10% and 20% calculators. A 10% discount on ₹1,000 should return ₹900. Formula: final price = P − (P × D ÷ 100).</li><li><b>Private wallet:</b> implement <code>deposit(amount)</code>, <code>withdraw(amount)</code> and <code>getBalance()</code>. Reject invalid amounts and withdrawals above the balance.</li><li><b>Explain the output:</b><pre><code>function outer() {
+  let message = "Hello";
+  return function inner() {
+    message = message + " JavaScript";
+    console.log(message);
+  };
+}
+const greeting = outer();
+greeting();
+greeting();
+greeting();</code></pre>Expected: Hello JavaScript; Hello JavaScript JavaScript; Hello JavaScript JavaScript JavaScript. Explain why the same message binding keeps growing.</li></ol></section>
+<section class="chapter" id="exam"><p class="label">PART 13 · FINAL EXAM</p><h2>The closure examination.</h2><p>Five questions. One correct answer each. Pass mark: 4/5.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><b>1. What is a closure?</b><label><input type="radio" name="q1" value="a"> A function that deletes variables</label><label><input type="radio" name="q1" value="b"> A function with access to its surrounding lexical environment</label><label><input type="radio" name="q1" value="c"> A type of loop</label><label><input type="radio" name="q1" value="d"> A JavaScript error</label></div>
+<div class="question" data-answer="c"><b>2. What does this print? <code>function make(){ let x=10; return function(){ return x; }; } const f=make(); console.log(f());</code></b><label><input type="radio" name="q2" value="a"> undefined</label><label><input type="radio" name="q2" value="b"> ReferenceError</label><label><input type="radio" name="q2" value="c"> 10</label><label><input type="radio" name="q2" value="d"> null</label></div>
+<div class="question" data-answer="b"><b>3. What happens when createCounter() is called twice?</b><label><input type="radio" name="q3" value="a"> Both counters share one local count</label><label><input type="radio" name="q3" value="b"> Each call gets its own count variable</label><label><input type="radio" name="q3" value="c"> The second call deletes the first</label><label><input type="radio" name="q3" value="d"> JavaScript throws an error</label></div>
+<div class="question" data-answer="a"><b>4. What can a closure help create?</b><label><input type="radio" name="q4" value="a"> Private state</label><label><input type="radio" name="q4" value="b"> Only HTML elements</label><label><input type="radio" name="q4" value="c"> CSS stylesheets</label><label><input type="radio" name="q4" value="d"> A database automatically</label></div>
+<div class="question" data-answer="b"><b>5. Why can var callbacks in the classic setTimeout loop all print 4?</b><label><input type="radio" name="q5" value="a"> setTimeout changes all values to 4</label><label><input type="radio" name="q5" value="b"> All callbacks refer to the same var binding</label><label><input type="radio" name="q5" value="c"> The loop runs four times</label><label><input type="radio" name="q5" value="d"> var always equals 4</label></div>
+<div class="exam-actions"><button class="primary" type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/5 answered</p></form></section>
+<section class="chapter"><p class="label">LESSON 019 · SUMMARY</p><h2>Your learning progress.</h2><ul><li>What closures are and how lexical environments work</li><li>Functions retaining access to outer variables</li><li>Private counters and independent closure instances</li><li>Closures retaining parameters</li><li>Getters, setters and private wallet state</li><li>Hospital patient registry and generated identifiers</li><li>The var loop trap, let solution and IIFE pattern</li><li>Event handlers, settings and function factories</li><li>Mathematical sequences and practical application logic</li></ul></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 020</span><h2>CALLBACK FUNCTIONS & HIGHER-ORDER FUNCTIONS: HOW TO GIVE JAVASCRIPT A FUNCTION AND TELL IT WHEN TO USE IT</h2><p>Functions as values · callbacks · synchronous and asynchronous execution · higher-order functions · array methods · patient search and filtering.</p><a class="primary" href="index.html#curriculum">Continue the learning path ↗</a></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-018.html">← Previous: Lesson 018</a><a href="index.html">JavaScript University home</a><span>LESSON 019 · CLOSURES</span></footer><script src="lesson-campus-nav.js" defer></script></body></html>
