@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 027: JavaScript prototypes, prototype chains, constructor functions, Object.create, class inheritance and shared methods.">
+<title>Lesson 027 — Prototypes & the Prototype Chain | JavaScript University</title>
+<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-027.css"><link rel="stylesheet" href="design-system.css"><link rel="stylesheet" href="lesson-platform.css"><link rel="stylesheet" href="glass-system.css?v=1">
+<link rel="icon" type="image/png" href="./javascript-logo.png?v=logo-20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-027.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script></head>
+<body>
+<header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-026.html">Lesson 026</a><a href="practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 027</p><h1>PROTOTYPES & THE PROTOTYPE CHAIN: <em>HOW OBJECTS SHARE FEATURES WITHOUT MAGIC 🧬</em></h1><p class="subtitle">Objects · Inheritance · Property lookup · Constructor functions · Classes · Shared behavior · Hospital application development</p><div class="meta"><span>PROTOTYPES</span><span>INHERITANCE</span><span>OBJECT MODEL</span><span>HOSPITAL APPLICATION</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 027 OF 027</b><a href="lesson-026.html">← Previous lesson</a><a href="index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#idea">The big idea</a><a href="#inspect">Inspect prototypes</a><a href="#chain">Prototype chain</a><a href="#two">prototype vs __proto__</a><a href="#new">How new works</a><a href="#classes">Classes underneath</a><a href="#create">Object.create</a><a href="#builtins">Built-in prototypes</a><a href="#shadow">Property shadowing</a><a href="#danger">Prototype safety</a><a href="#math">Math + billing</a><a href="#project">Hospital project</a><a href="#mistakes">Common mistakes</a><a href="#exam">Exam</a><a href="#homework">Homework</a></nav>
+<section class="chapter" id="idea"><p class="label">WELCOME BACK · PART 01</p><h2>Objects can inherit features.</h2><p>In Lesson 026 we used classes. Now we go underneath the syntax. When you call <code>patient.toString()</code>, you may not have written that method on the patient. JavaScript can find it on an object linked to the patient: its <b>prototype</b>.</p><pre><code>const patient = { name: "Potato Kumar", age: 45 };
+console.log(patient.toString()); // [object Object]
+console.log(Object.hasOwn(patient, "toString")); // false</code></pre><p>A prototype is an object from which another object can inherit properties. Objects do not copy every inherited method. They keep a link and JavaScript follows that link during property lookup. Three doctors can share one hospital handbook instead of carrying 900-page photocopies.</p><h3>One shared set of methods</h3><pre><code>const doctorMethods = {
+  treatPatient() {
+    console.log(`${this.name} is treating a patient.`);
+  },
+  prescribeMedicine() {
+    console.log(`${this.name} prescribed medicine.`);
+  }
+};
+const doctor1 = Object.create(doctorMethods);
+doctor1.name = "Dr. Potato";
+const doctor2 = Object.create(doctorMethods);
+doctor2.name = "Dr. Tomato";
+
+doctor1.treatPatient();
+doctor2.treatPatient();
+console.log(doctor1.treatPatient === doctor2.treatPatient); // true</code></pre><p>Both doctors use the same function. At call time, <code>this</code> is the object before the dot: doctor1 or doctor2.</p></section>
+<section class="chapter" id="inspect"><p class="label">PART 02 · INSPECT THE LINK</p><h2><code>Object.getPrototypeOf()</code> and own properties.</h2><p>Use <code>Object.getPrototypeOf(object)</code> to inspect an object's prototype. Use <code>Object.hasOwn(object, key)</code> to check whether a property is directly on that object.</p><pre><code>console.log(Object.getPrototypeOf(doctor1) === doctorMethods); // true
+console.log(Object.hasOwn(doctor1, "name")); // true
+console.log(Object.hasOwn(doctor1, "treatPatient")); // false
+console.log("treatPatient" in doctor1); // true</code></pre><p><code>Object.hasOwn()</code> excludes inherited properties. The <code>in</code> operator includes inherited properties. That distinction matters when validating data or checking whether a property was supplied directly.</p><div class="concept-grid"><div><b>OWN PROPERTY</b><p><code>doctor1.name</code> is stored on the doctor itself.</p></div><div><b>INHERITED PROPERTY</b><p><code>doctor1.treatPatient</code> is found through the prototype link.</p></div></div></section>
+<section class="chapter" id="chain"><p class="label">PART 03 · THE LOOKUP JOURNEY</p><h2>The prototype chain.</h2><p>When JavaScript evaluates <code>doctor1.treatPatient</code>, it checks the object first. If absent, it checks the prototype, then that prototype's prototype, continuing until it finds the property or reaches <code>null</code>.</p><div class="concept-grid"><div><b>doctor1</b><p>Own property: <code>name</code></p></div><div><b>doctorMethods</b><p><code>treatPatient()</code>, <code>prescribeMedicine()</code></p></div><div><b>Object.prototype</b><p>Common methods such as <code>toString()</code> and <code>valueOf()</code></p></div><div><b>null</b><p>The end of this chain.</p></div></div><pre><code>console.log(Object.getPrototypeOf(doctor1) === doctorMethods); // true
+console.log(Object.getPrototypeOf(doctorMethods) === Object.prototype); // true
+console.log(Object.getPrototypeOf(Object.prototype)); // null
+console.log(doctor1.salary); // undefined</code></pre><p>If no link contains <code>salary</code>, lookup ends and the expression evaluates to <code>undefined</code>. Reading a missing property is not itself an error; calling a missing method usually is.</p></section>
+<section class="chapter" id="two"><p class="label">PART 04 · TWO SIMILAR-LOOKING NAMES</p><h2><code>prototype</code> is not <code>__proto__</code>.</h2><table class="lesson-table"><thead><tr><th>Expression</th><th>Meaning</th></tr></thead><tbody><tr><td><code>Doctor.prototype</code></td><td>Object normally used as the prototype of instances created with <code>new Doctor()</code>.</td></tr><tr><td><code>Object.getPrototypeOf(doctor)</code></td><td>Modern way to inspect the actual prototype of an object.</td></tr><tr><td><code>doctor.__proto__</code></td><td>Legacy accessor exposing the object's prototype; avoid in new code.</td></tr></tbody></table><pre><code>function Doctor(name) { this.name = name; }
+Doctor.prototype.treatPatient = function () {
+  console.log(`${this.name} is treating a patient.`);
+};
+const doctor = new Doctor("Dr. Potato");
+console.log(Object.getPrototypeOf(doctor) === Doctor.prototype); // true
+console.log(doctor.__proto__ === Doctor.prototype); // true (legacy)</code></pre><p>Prefer <code>Object.getPrototypeOf()</code> to inspect and <code>Object.setPrototypeOf()</code> to change a prototype. Better yet, choose the prototype when creating an object with <code>Object.create()</code>. Changing prototypes later can make optimization harder.</p><h3>Arrow functions are not constructors</h3><pre><code>const DoctorArrow = name => ({ name });
+console.log(DoctorArrow("Dr. Potato").name); // Dr. Potato
+// new DoctorArrow("Dr. Potato"); // TypeError: not a constructor</code></pre><p>Arrow functions have no own <code>prototype</code> property and cannot be called with <code>new</code>.</p></section>
+<section class="chapter" id="new"><p class="label">PART 05 · WHAT NEW DOES</p><h2>Four conceptual steps.</h2><ol><li>Creates a fresh object.</li><li>Links its prototype to <code>Doctor.prototype</code>.</li><li>Calls <code>Doctor</code> with <code>this</code> set to that object.</li><li>Returns the new object, unless the constructor explicitly returns another object.</li></ol><pre><code>function Doctor(name) {
+  this.name = name;
+  this.department = "General Medicine";
+}
+const doctor = {};
+Object.setPrototypeOf(doctor, Doctor.prototype);
+Doctor.call(doctor, "Dr. Potato");
+console.log(doctor.name); // Dr. Potato</code></pre><p>This manual version is for understanding, not a replacement for <code>new</code>. Use <code>new Doctor(...)</code> in normal code.</p><h3>Shared constructor methods</h3><pre><code>function Patient(name, age, disease) {
+  this.name = name;
+  this.age = age;
+  this.disease = disease;
+}
+Patient.prototype.getDetails = function () {
+  return `${this.name}, ${this.age}, ${this.disease}`;
+};
+Patient.prototype.isAdult = function () {
+  return this.age >= 18;
+};
+const adult = new Patient("Potato Kumar", 45, "Fever");
+const child = new Patient("Tomato Singh", 12, "Cold");
+console.log(adult.getDetails());
+console.log(adult.isAdult()); // true
+console.log(child.isAdult()); // false</code></pre><p>Each instance owns its data. Both share the methods on <code>Patient.prototype</code>.</p></section>
+<section class="chapter" id="classes"><p class="label">PART 06 · CONNECT TO LESSON 026</p><h2>JavaScript classes use prototypes.</h2><pre><code>class Doctor {
+  constructor(name) { this.name = name; }
+  treatPatient() { console.log(`${this.name} is treating a patient.`); }
+}
+const doctor = new Doctor("Dr. Potato");
+console.log(Object.hasOwn(doctor, "treatPatient")); // false
+console.log(Object.hasOwn(Doctor.prototype, "treatPatient")); // true
+console.log(Object.getPrototypeOf(doctor) === Doctor.prototype); // true</code></pre><p>Ordinary class instance methods are placed on <code>Doctor.prototype</code>, not copied onto each instance. Class syntax gives a cleaner way to work with the prototype system.</p><h3>Class inheritance creates a chain</h3><pre><code>class Employee { work() { console.log("Employee is working."); } }
+class Doctor extends Employee {
+  treatPatient() { console.log("Doctor is treating a patient."); }
+}
+const doctor = new Doctor();
+console.log(Object.getPrototypeOf(doctor) === Doctor.prototype); // true
+console.log(Object.getPrototypeOf(Doctor.prototype) === Employee.prototype); // true
+doctor.treatPatient();
+doctor.work();</code></pre><p>Lookup finds <code>treatPatient()</code> on <code>Doctor.prototype</code> and <code>work()</code> on <code>Employee.prototype</code>. That is how <code>extends</code> connects prototype chains.</p></section>
+<section class="chapter" id="create"><p class="label">PART 07 · OBJECT.CREATE</p><h2>Create an object with a chosen prototype.</h2><pre><code>const employee = {
+  introduce() { return `Hello, I am ${this.name}.`; }
+};
+const doctor = Object.create(employee);
+doctor.name = "Dr. Potato";
+console.log(doctor.introduce()); // Hello, I am Dr. Potato.
+console.log(Object.getPrototypeOf(doctor) === employee); // true</code></pre><h3>An object with no prototype</h3><pre><code>const dictionary = Object.create(null);
+dictionary.department = "Cardiology";
+console.log(dictionary.department); // Cardiology
+console.log(Object.getPrototypeOf(dictionary)); // null
+// dictionary.toString(); // TypeError: no inherited toString()</code></pre><p>A null-prototype object does not inherit from <code>Object.prototype</code>. It can be useful for specialized dictionaries, but ordinary application objects generally use normal built-in behavior. Validate keys and values from untrusted input.</p></section>
+<section class="chapter" id="builtins"><p class="label">PART 08 · THE BUILT-IN FAMILY</p><h2>Arrays, dates and functions use prototypes too.</h2><pre><code>const numbers = [10, 20, 30];
+numbers.push(40);
+console.log(Object.getPrototypeOf(numbers) === Array.prototype); // true
+console.log(Object.hasOwn(numbers, "push")); // false
+console.log(numbers); // [10, 20, 30, 40]
+const date = new Date();
+console.log(Object.getPrototypeOf(date) === Date.prototype); // true
+function greet() {}
+console.log(Object.getPrototypeOf(greet) === Function.prototype); // true</code></pre><p><code>push()</code> is found on <code>Array.prototype</code>. Primitive strings are not String objects, but JavaScript temporarily boxes them when methods are accessed.</p><pre><code>console.log("potato".toUpperCase()); // POTATO
+console.log(Object.getPrototypeOf("potato") === String.prototype); // true</code></pre><p><code>Object.getPrototypeOf()</code> applies object conversion to a primitive string, so it reports the String wrapper prototype. The primitive itself is still a primitive value.</p></section>
+<section class="chapter" id="shadow"><p class="label">PART 09 · PROPERTY SHADOWING</p><h2>An own property can hide an inherited one.</h2><pre><code>const hospital = { name: "City Hospital", openingTime: "9 AM" };
+const emergencyBranch = Object.create(hospital);
+emergencyBranch.name = "Emergency Branch";
+console.log(emergencyBranch.name); // Emergency Branch
+console.log(emergencyBranch.openingTime); // 9 AM
+console.log(Object.hasOwn(emergencyBranch, "name")); // true
+console.log(Object.hasOwn(emergencyBranch, "openingTime")); // false</code></pre><p>The branch's own <code>name</code> shadows the inherited name. It still inherits <code>openingTime</code>.</p><pre><code>hospital.openingTime = "8 AM";
+console.log(emergencyBranch.openingTime); // 8 AM
+emergencyBranch.openingTime = "24 Hours";
+console.log(emergencyBranch.openingTime); // 24 Hours
+console.log(hospital.openingTime); // 8 AM</code></pre><p>For a normal inherited writable data property, assignment usually creates an own property on the child instead of changing the parent. Inherited setters and accessors can behave differently.</p></section>
+<section class="chapter" id="danger"><p class="label">PART 10 · SHARED GLOBAL OBJECTS</p><h2>Do not casually modify built-in prototypes.</h2><pre><code>// Avoid this in ordinary application code:
+Array.prototype.destroyHospital = function () {
+  console.log("Hospital destroyed.");
+};
+const patients = ["Potato", "Tomato"];
+patients.destroyHospital();</code></pre><p>That method appears on arrays throughout the same JavaScript realm. It can conflict with libraries and surprise other developers. Prefer a utility function or a custom class. Modifying built-in prototypes is for carefully designed specialized cases, not everyday code. Prototype inheritance is also not a security boundary: validate external data.</p></section>
+<section class="chapter" id="math"><p class="label">PART 11 · MATHEMATICS LAB 🧮</p><h2>Shared billing methods.</h2><p>Consultation ₹500 + blood test ₹800 + medicine ₹700 = ₹2,000.</p><div class="formula">Subtotal = 500 + 800 + 700 = ₹2,000<br>Discount = 2,000 × (10 ÷ 100) = ₹200<br>Final = 2,000 − 200 = ₹1,800</div><pre><code>function Bill(patientName, charges) {
+  this.patientName = patientName;
+  this.charges = charges;
+}
+Bill.prototype.getTotal = function () {
+  return this.charges.reduce((total, charge) => total + charge, 0);
+};
+Bill.prototype.getDiscount = function (percentage) {
+  return this.getTotal() * percentage / 100;
+};
+Bill.prototype.getFinalAmount = function (percentage) {
+  return this.getTotal() - this.getDiscount(percentage);
+};
+const bill = new Bill("Potato Kumar", [500, 800, 700]);
+console.log(bill.getTotal()); // 2000
+console.log(bill.getDiscount(10)); // 200
+console.log(bill.getFinalAmount(10)); // 1800</code></pre><p>This example uses whole rupee values. Real financial software should validate amounts and percentages and represent money in integer paise (or use decimal arithmetic) to avoid floating-point rounding errors. Tax treatment depends on applicable rules and service classification.</p></section>
+<section class="chapter" id="project"><p class="label">PART 12 · BUILD THE HOSPITAL SYSTEM</p><h2>Prototype-based staff, patients, appointments and bills.</h2><p>Create <code>index.html</code> and <code>app.js</code> in a project folder.</p><h3><code>index.html</code></h3><pre><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;&lt;meta charset="UTF-8"&gt;&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;&lt;title&gt;Potato Hospital&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Potato Hospital Management&lt;/h1&gt;
+  &lt;button id="loadButton"&gt;Load hospital data&lt;/button&gt;
+  &lt;pre id="output"&gt;Click the button.&lt;/pre&gt;
+  &lt;script src="app.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><h3><code>app.js</code> — complete application logic</h3><pre><code>function Employee(name, role) {
+  this.name = name;
+  this.role = role;
+}
+Employee.prototype.getDetails = function () {
+  return `${this.name} — ${this.role}`;
+};
+Employee.prototype.work = function () {
+  return `${this.name} is working.`;
+};
+
+function Doctor(name, specialization) {
+  Employee.call(this, name, "Doctor");
+  this.specialization = specialization;
+}
+Doctor.prototype = Object.create(Employee.prototype);
+Doctor.prototype.constructor = Doctor;
+Doctor.prototype.treatPatient = function (patient) {
+  return `${this.name} treated ${patient.name}.`;
+};
+
+function Patient(name, age, disease) {
+  this.name = name;
+  this.age = age;
+  this.disease = disease;
+}
+Patient.prototype.getDetails = function () {
+  return `${this.name}, age ${this.age}, disease: ${this.disease}`;
+};
+
+function Appointment(doctor, patient, fee) {
+  this.doctor = doctor;
+  this.patient = patient;
+  this.fee = fee;
+  this.status = "Scheduled";
+}
+Appointment.prototype.complete = function () { this.status = "Completed"; };
+Appointment.prototype.cancel = function () { this.status = "Cancelled"; };
+
+function Bill(patient, charges) {
+  this.patient = patient;
+  this.charges = charges;
+}
+Bill.prototype.getTotal = function () {
+  return this.charges.reduce((sum, amount) => sum + amount, 0);
+};
+Bill.prototype.getFinalAmount = function (discountPercent) {
+  if (!Number.isFinite(discountPercent) ||
+      discountPercent < 0 || discountPercent > 100) {
+    throw new Error("Discount must be between 0 and 100");
+  }
+  return this.getTotal() * (1 - discountPercent / 100);
+};
+
+const doctor = new Doctor("Dr. Potato", "General Medicine");
+const patient = new Patient("Tomato Kumar", 45, "Fever");
+const appointment = new Appointment(doctor, patient, 500);
+const bill = new Bill(patient, [500, 800, 700]);
+appointment.complete();
+
+document.getElementById("loadButton").addEventListener("click", () => {
+  const output = `DOCTOR
+${doctor.getDetails()}
+Specialization: ${doctor.specialization}
+
+PATIENT
+${patient.getDetails()}
+
+TREATMENT
+${doctor.treatPatient(patient)}
+
+APPOINTMENT
+Status: ${appointment.status}
+Consultation fee: ₹${appointment.fee}
+
+BILLING
+Total: ₹${bill.getTotal()}
+Final after 10% discount: ₹${bill.getFinalAmount(10)}`;
+  document.getElementById("output").textContent = output;
+});</code></pre><p><code>Employee.call(this, ...)</code> reuses initialization with the doctor as <code>this</code>. <code>Object.create(Employee.prototype)</code> connects inheritance. Resetting <code>constructor</code> restores the conventional constructor reference after replacing the prototype object.</p><p>Expected bill: ₹2,000 total and ₹1,800 after a 10% discount. This is a learning demo, not a production patient-record or billing system.</p></section>
+<section class="chapter" id="mistakes"><p class="label">PART 13 · COMMON MISTAKES</p><h2>Stop the prototype potato disasters.</h2><ol><li><b>Confusing instance and constructor:</b> <code>doctor.prototype</code> is usually undefined. Inspect with <code>Object.getPrototypeOf(doctor)</code>; inspect the constructor's shared object with <code>Doctor.prototype</code>.</li><li><b>Creating methods inside every constructor:</b> that creates a separate function per instance. Put shared methods on the prototype.</li><li><b>Forgetting constructor after replacement:</b> after <code>Doctor.prototype = Object.create(Employee.prototype)</code>, set <code>Doctor.prototype.constructor = Doctor</code>.</li><li><b>Losing <code>this</code>:</b> a detached method may not keep its original receiver. Use <code>bind()</code> when needed.</li><li><b>Thinking inheritance copies data:</b> a prototype link provides lookup; it does not copy every parent property.</li><li><b>Modifying built-ins casually:</b> prefer composition and utility functions.</li></ol><pre><code>const detached = doctor.treatPatient;
+// detached(patient); // this is not the doctor
+const safe = doctor.treatPatient.bind(doctor);
+// safe(patient); // preserves doctor as this</code></pre></section>
+<section class="chapter" id="exam"><p class="label">PART 14 · KNOWLEDGE TEST</p><h2>Lesson 027 examination.</h2><p>Five questions. Pass mark: 4/5.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><b>1. Where are ordinary class instance methods generally stored?</b><label><input type="radio" name="q1" value="a"> On every instance separately</label><label><input type="radio" name="q1" value="b"> On the class prototype</label><label><input type="radio" name="q1" value="c"> In localStorage</label><label><input type="radio" name="q1" value="d"> In the HTML document</label></div>
+<div class="question" data-answer="b"><b>2. What does Object.getPrototypeOf(object) return?</b><label><input type="radio" name="q2" value="a"> The constructor name</label><label><input type="radio" name="q2" value="b"> The object's prototype</label><label><input type="radio" name="q2" value="c"> Every property</label><label><input type="radio" name="q2" value="d"> A memory address</label></div>
+<div class="question" data-answer="c"><b>3. What marks the end of the ordinary prototype chain?</b><label><input type="radio" name="q3" value="a"> undefined</label><label><input type="radio" name="q3" value="b"> false</label><label><input type="radio" name="q3" value="c"> null</label><label><input type="radio" name="q3" value="d"> NaN</label></div>
+<div class="question" data-answer="b"><b>4. What is Doctor.prototype used for?</b><label><input type="radio" name="q4" value="a"> Storing doctor names</label><label><input type="radio" name="q4" value="b"> The prototype used by instances created with new Doctor()</label><label><input type="radio" name="q4" value="c"> Saving data to a database</label><label><input type="radio" name="q4" value="d"> Creating HTML elements</label></div>
+<div class="question" data-answer="a"><b>5. Which is generally preferred to inspect an object's prototype?</b><label><input type="radio" name="q5" value="a"> Object.getPrototypeOf()</label><label><input type="radio" name="q5" value="b"> document.getPrototype()</label><label><input type="radio" name="q5" value="c"> doctor.prototype</label><label><input type="radio" name="q5" value="d"> typeof</label></div>
+<div class="exam-actions"><button class="primary" type="submit">Check my answers</button><button class="secondary" type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/5 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">PART 15 · HOMEWORK 🥔</p><h2>Train your prototype brain.</h2><ol><li><b>Animal prototype:</b> create an <code>animal</code> object with <code>eat()</code>. Create a <code>dog</code> with <code>Object.create(animal)</code>, give it a name and call <code>eat()</code>.</li><li><b>Student constructor:</b> create <code>Student(name, marks)</code> with prototype methods <code>getDetails()</code>, <code>getPercentage()</code> and <code>isPassed()</code>. Maximum marks 500; pass threshold 40%.</li><li><b>Inheritance:</b> create <code>Employee</code>, then make <code>Doctor</code> and <code>Nurse</code> inherit from it. Give each a special method.</li><li><b>Prototype investigation:</b> inspect <code>Object.getPrototypeOf([])</code>, <code>Object.getPrototypeOf(Array.prototype)</code> and <code>Object.getPrototypeOf(Object.prototype)</code>. Explain the output.</li><li><b>Hospital billing:</b> create a <code>Bill</code> constructor with patient name, consultation, test and medicine charges. Add methods for total, 5% discount, final amount and configurable GST. Assume tax-exclusive charges and apply GST after discount for this exercise; real billing must follow applicable rules.</li></ol><h3>Quick reference</h3><table class="lesson-table"><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Prototype</td><td>Object used as a source of inherited properties</td></tr><tr><td>Prototype chain</td><td>Linked sequence used for property lookup</td></tr><tr><td><code>Object.getPrototypeOf()</code></td><td>Inspect an object's prototype</td></tr><tr><td><code>Object.create()</code></td><td>Create an object with a chosen prototype</td></tr><tr><td><code>Constructor.prototype</code></td><td>Prototype for instances made with that constructor</td></tr><tr><td><code>__proto__</code></td><td>Legacy prototype accessor</td></tr><tr><td><code>new</code></td><td>Create and initialize an instance</td></tr><tr><td>Shadowing</td><td>Own property takes precedence over inherited one</td></tr><tr><td><code>extends</code></td><td>Class syntax that connects prototype inheritance</td></tr><tr><td><code>null</code></td><td>End of the prototype chain</td></tr></tbody></table></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 028</span><h2>THE THIS KEYWORD, CALL, APPLY & BIND</h2><p>Global this · regular functions · object methods · constructors · lexical this · call() · apply() · bind() · callbacks · event handlers · a practical hospital dashboard.</p><a class="primary" href="index.html#curriculum">Continue the learning path ↗</a></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-026.html">← Previous: Lesson 026</a><a href="index.html">JavaScript University home</a><span>LESSON 027 · PROTOTYPES & THE PROTOTYPE CHAIN</span></footer>
+<script src="lesson-campus-nav.js" defer></script></body></html>
