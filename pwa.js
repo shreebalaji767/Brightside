@@ -8,7 +8,7 @@
     const nav = header.querySelector("nav");
     if (nav) {
       if (!nav.id) nav.id = "siteNav";
-      if (!header.querySelector(".mobile-menu-toggle")) {
+      if (!header.querySelector(".mobile-menu-toggle, .menu-toggle")) {
         const toggle = document.createElement("button");
         toggle.className = "mobile-menu-toggle";
         toggle.type = "button";
