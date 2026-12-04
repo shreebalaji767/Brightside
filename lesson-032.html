@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 032: run JavaScript with Node.js, use npm, modules, the file system, buffers, HTTP servers, APIs and backend architecture.">
+<title>Lesson 032 — Node.js & Backend Development | JavaScript University</title>
+<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-032.css"><link rel="stylesheet" href="design-system.css"><link rel="stylesheet" href="lesson-platform.css"><link rel="stylesheet" href="glass-system.css?v=1">
+<link rel="icon" type="image/png" href="./javascript-logo.png?v=logo-20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-032.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-031.html">Lesson 031</a><a href="practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 032</p><h1>NODE.JS: <em>JAVASCRIPT ESCAPES THE BROWSER 🖥️</em></h1><p class="subtitle">Runtime · V8 · npm · Modules · File system · Buffers · HTTP servers · Backend APIs · Event loop · Full-stack foundations</p><div class="meta"><span>NODE.JS</span><span>BACKEND DEVELOPMENT</span><span>FILES & NETWORKING</span><span>HOSPITAL API PROJECT</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 032 OF 032</b><a href="lesson-031.html">← Previous lesson</a><span>Next: Lesson 033 coming soon</span><a href="index.html#curriculum">Course map</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#runtime">What is Node.js?</a><a href="#install">Install & run</a><a href="#npm">Terminal & npm</a><a href="#modules">Modules</a><a href="#files">File system</a><a href="#buffers">Buffers</a><a href="#server">HTTP server</a><a href="#routes">API routes</a><a href="#post">Receive JSON</a><a href="#frontend">Frontend connection</a><a href="#process">Process & environment</a><a href="#loop">Event loop</a><a href="#architecture">Project structure</a><a href="#math">Backend mathematics</a><a href="#exam">Exam</a><a href="#homework">Homework</a></nav>
+
+<section class="chapter" id="runtime"><p class="label">PART 01 · WHAT IS NODE.JS?</p><h2>JavaScript has left the browser. Please do not panic.</h2><p>In the browser, JavaScript can manipulate the DOM, respond to clicks and use browser storage. But a backend needs to read files, listen for network requests, access environment configuration and communicate with databases. <strong>Node.js is an open-source JavaScript runtime</strong> that lets JavaScript execute outside a browser.</p><div class="concept-grid"><div><b>BROWSER JAVASCRIPT</b><p>DOM, document, window, browser events, Local Storage and page interfaces.</p></div><div><b>NODE.JS</b><p>File system APIs, HTTP servers, process information, networking and backend application logic.</p></div></div><p>Both execute JavaScript. Node.js does not normally provide <code>document</code> or the browser DOM. Calling <code>document.querySelector()</code> in an ordinary Node.js program therefore causes a ReferenceError.</p><table class="lesson-table"><thead><tr><th>Feature</th><th>Browser</th><th>Node.js</th></tr></thead><tbody><tr><td>Execute JavaScript</td><td>Yes</td><td>Yes</td></tr><tr><td>DOM / document</td><td>Yes</td><td>No built-in DOM</td></tr><tr><td>File system access</td><td>Restricted browser APIs</td><td>Node file system APIs</td></tr><tr><td>Create HTTP server</td><td>Not as a normal page</td><td>Yes</td></tr><tr><td>fetch()</td><td>Yes</td><td>Yes in modern Node.js</td></tr></tbody></table><h3>V8: the engine</h3><p>Node.js uses Google's V8 JavaScript engine, also used by Chrome and other Chromium-based software. V8 parses, compiles and executes JavaScript. Node.js adds runtime APIs and facilities around the engine, including file-system and networking interfaces. It also relies on components such as <code>libuv</code> for important asynchronous I/O and event-loop work.</p><div class="formula">V8 = JavaScript engine · Node.js = runtime built around the engine</div></section>
+
+<section class="chapter" id="install"><p class="label">PART 02 · INSTALL & RUN NODE.JS</p><h2>Install the potato-powered engine.</h2><p>On Windows, download a supported <strong>LTS (Long-Term Support)</strong> release from the official <a href="https://nodejs.org/en/download/" target="_blank" rel="noopener">Node.js download page</a>, run the installer and open a fresh PowerShell or terminal window.</p><pre><code>node --version
+npm --version</code></pre><p>Both commands should print version numbers. If <code>node</code> is not recognized, reopen the terminal; if it still fails, check that Node.js is installed and its directory is on PATH.</p><h3>Your first program</h3><p>Create a folder named <code>potato-node-project</code>, then create <code>app.js</code>:</p><pre><code>console.log("HELLO FROM NODE.JS!");
+console.log("The potato has escaped the browser.");
+
+function calculateBill(consultation, medicine, laboratory) {
+  return consultation + medicine + laboratory;
+}
+
+console.log(calculateBill(500, 1000, 750)); // 2250</code></pre><p>Open a terminal in that folder and run:</p><pre><code>node app.js</code></pre><p>Node.js runs ordinary JavaScript: variables, arrays, objects, classes, functions, promises, async/await and modules. The environment and available APIs are what change.</p></section>
+
+<section class="chapter" id="npm"><p class="label">PART 03 · TERMINAL & NPM</p><h2>The terminal: talk to your computer without clicking 900 folders.</h2><table class="lesson-table"><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody><tr><td><code>dir</code></td><td>List files in Windows Command Prompt / PowerShell</td></tr><tr><td><code>cd folder-name</code></td><td>Enter a folder</td></tr><tr><td><code>cd ..</code></td><td>Move to parent folder</td></tr><tr><td><code>mkdir project</code></td><td>Create a directory</td></tr><tr><td><code>cls</code></td><td>Clear the terminal</td></tr><tr><td><code>node app.js</code></td><td>Run a JavaScript file</td></tr></tbody></table><p><strong>npm</strong> is the standard package-management ecosystem commonly used with Node.js. It includes the npm command-line tool, a package registry and dependency/script management. A package is reusable code plus related metadata.</p><pre><code>mkdir potato-hospital
+cd potato-hospital
+npm init -y</code></pre><p>This creates <code>package.json</code>, the project's metadata and configuration file. It can define the project name, version, scripts, dependencies and module type.</p><pre><code>{
+  "name": "potato-hospital",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js"
+  }
+}</code></pre><p>Run <code>npm start</code> for the start script or <code>npm run dev</code> for the development script. Node's <code>--watch</code> option restarts the process when watched files change on supported versions. The <code>"type": "module"</code> field tells Node to interpret ordinary <code>.js</code> files in this package as ES modules.</p></section>
+
+<section class="chapter" id="modules"><p class="label">PART 04 · NODE.JS MODULES</p><h2>Stop putting the entire hospital in one file.</h2><p>Modules split a project into files with clear responsibilities. Node.js supports CommonJS and ES Modules. CommonJS uses <code>require()</code> and <code>module.exports</code>:</p><pre><code>// patients.cjs
+function createPatient(name, age) {
+  return { name, age };
+}
+module.exports = { createPatient };
+
+// app.cjs
+const { createPatient } = require("./patients.cjs");
+console.log(createPatient("Potato Sharma", 42));</code></pre><p>ES Modules use <code>export</code> and <code>import</code>. With <code>"type": "module"</code> in package.json, use:</p><pre><code>// patients.js
+export function createPatient(name, age) {
+  return { name, age };
+}
+
+// app.js
+import { createPatient } from "./patients.js";
+console.log(createPatient("Potato Sharma", 42));</code></pre><p>Alternatively, <code>.mjs</code> explicitly means ES Module and <code>.cjs</code> explicitly means CommonJS. Do not casually mix module systems; their loading and interoperability rules differ.</p></section>
+
+<section class="chapter" id="files"><p class="label">PART 05 · FILE SYSTEM</p><h2>Node.js can read and write files.</h2><p>The built-in <code>node:fs</code> module provides file-system operations. The promise-based API lives at <code>node:fs/promises</code>. Create <code>message.txt</code> containing a couple of lines, then:</p><pre><code>import { readFile, writeFile, appendFile } from "node:fs/promises";
+
+const message = await readFile("message.txt", "utf8");
+console.log(message);
+
+await writeFile("report.txt", "POTATO HOSPITAL REPORT\n", "utf8");
+await appendFile("report.txt", "Status: operational\n", "utf8");
+
+console.log(await readFile("report.txt", "utf8"));</code></pre><p>Top-level <code>await</code> works here because this example is an ES module. With no encoding, <code>readFile()</code> returns a Buffer; with <code>"utf8"</code>, it returns decoded text. <code>writeFile()</code> normally replaces an existing file, so be careful. <code>appendFile()</code> adds data to the end.</p><pre><code>import { unlink } from "node:fs/promises";
+
+// Destructive: permanently removes this file.
+await unlink("temporary-report.txt");</code></pre><p><strong>Read, write, append, delete:</strong> <code>readFile()</code>, <code>writeFile()</code>, <code>appendFile()</code>, <code>unlink()</code>. Synchronous alternatives such as <code>readFileSync()</code> block the JavaScript thread while the operation completes. Asynchronous I/O is generally preferable in servers.</p><p class="teaching-note"><strong>Safety:</strong> practise with disposable files in your project folder. Never point a beginner experiment at important folders or real patient records.</p></section>
+
+<section class="chapter" id="buffers"><p class="label">PART 06 · BUFFERS</p><h2>Computers move bytes, not magical sentences.</h2><p>A Node.js <strong>Buffer</strong> represents a sequence of bytes. File and network operations often work with bytes, especially for images, PDFs and uploaded files.</p><pre><code>const buffer = Buffer.from("Potato", "utf8");
+
+console.log(buffer);
+console.log(buffer.toString("utf8")); // Potato</code></pre><p>The displayed hexadecimal values represent the underlying bytes. A string represents text; a Buffer represents bytes. They are related, but not interchangeable.</p></section>
+
+<section class="chapter" id="server"><p class="label">PART 07 · YOUR FIRST HTTP SERVER</p><h2>Turn Node.js into a server.</h2><p>Node includes the built-in <code>node:http</code> module. Create <code>server.js</code> in an ES module project:</p><pre><code>import { createServer } from "node:http";
+
+const server = createServer((request, response) => {
+  response.statusCode = 200;
+  response.setHeader("Content-Type", "text/plain; charset=utf-8");
+  response.end("HELLO FROM POTATO HOSPITAL!");
+});
+
+server.listen(3000, () => {
+  console.log("Server running at http://localhost:3000");
+});</code></pre><p>Run <code>node server.js</code> and visit <a href="http://localhost:3000" target="_blank" rel="noopener">http://localhost:3000</a> while the process is running. Stop it with Ctrl+C in the terminal.</p><p><code>localhost</code> means this computer. A port is a numbered communication endpoint; <code>3000</code> is a common development choice, not a magic number. Think of the computer as an apartment building and the port as the apartment number.</p><p>The request object contains the incoming method, URL, headers and body stream. The response object lets the server set a status code, headers and response body. For example, log <code>request.method</code> and <code>request.url</code> to inspect what the browser requested.</p></section>
+
+<section class="chapter" id="routes"><p class="label">PART 08 · API ENDPOINTS</p><h2>One server, multiple routes.</h2><p>An endpoint is a URL and method combination through which an API exposes functionality. This example serves three routes and returns JSON:</p><pre><code>import { createServer } from "node:http";
+
+const patients = [
+  { id: 1, name: "Potato Sharma", age: 42 },
+  { id: 2, name: "Tomato Singh", age: 35 }
+];
+
+function sendJSON(response, status, data) {
+  response.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8"
+  });
+  response.end(JSON.stringify(data));
+}
+
+const server = createServer((request, response) => {
+  const url = new URL(request.url, "http://localhost");
+
+  if (request.method === "GET" && url.pathname === "/") {
+    return sendJSON(response, 200, { message: "Welcome to Potato Hospital!" });
+  }
+  if (request.method === "GET" && url.pathname === "/api/patients") {
+    return sendJSON(response, 200, patients);
+  }
+  if (request.method === "GET" && url.pathname === "/api/about") {
+    return sendJSON(response, 200, { hospital: "Potato General Hospital", country: "India" });
+  }
+  return sendJSON(response, 404, { error: "Endpoint not found" });
+});
+
+server.listen(3000, () => console.log("API ready on port 3000"));</code></pre><p>Try <code>/</code>, <code>/api/patients</code>, <code>/api/about</code> and <code>/api/banana</code>. The last route returns HTTP 404. These local links only work while your server is running.</p><p><code>JSON.stringify()</code> converts a JavaScript value to JSON text. The <code>Content-Type</code> header tells the client how to interpret that response body.</p></section>
+
+<section class="chapter" id="post"><p class="label">PART 09 · RECEIVE POST DATA</p><h2>The server must listen as well as talk.</h2><p>A request body arrives as a stream of chunks. This compact parser demonstrates collecting those chunks, but a production parser must also enforce efficient size limits, validate content type, handle malformed input and defend against resource exhaustion.</p><pre><code>async function readJSONBody(request) {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  const text = Buffer.concat(chunks).toString("utf8");
+  return JSON.parse(text);
+}</code></pre><p>Here is a small in-memory patient API with validation and a body-size limit:</p><pre><code>import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+
+const patients = [];
+
+async function readJSONBody(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 100_000) throw new Error("Request body too large");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+function sendJSON(response, status, data) {
+  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  response.end(JSON.stringify(data));
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url, "http://localhost");
+
+  if (request.method === "GET" && url.pathname === "/api/patients") {
+    return sendJSON(response, 200, patients);
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/patients") {
+    try {
+      const data = await readJSONBody(request);
+      if (typeof data.name !== "string" || !data.name.trim()) {
+        return sendJSON(response, 400, { error: "A valid patient name is required" });
+      }
+      if (!Number.isInteger(data.age) || data.age < 0) {
+        return sendJSON(response, 400, { error: "Age must be a non-negative integer" });
+      }
+      const patient = { id: randomUUID(), name: data.name.trim(), age: data.age };
+      patients.push(patient);
+      return sendJSON(response, 201, patient);
+    } catch {
+      return sendJSON(response, 400, { error: "Invalid JSON or request body" });
+    }
+  }
+
+  return sendJSON(response, 404, { error: "Route not found" });
+});
+
+server.listen(Number(process.env.PORT) || 3000);</code></pre><table class="lesson-table"><thead><tr><th>Method</th><th>Endpoint</th><th>Meaning</th></tr></thead><tbody><tr><td>GET</td><td><code>/api/patients</code></td><td>Return all patients</td></tr><tr><td>POST</td><td><code>/api/patients</code></td><td>Validate and register a patient</td></tr></tbody></table><p><strong>Important:</strong> the array exists only in memory and empties when the process restarts. This demonstration has no authentication or authorization and is not suitable for real patient data. A real application needs persistent storage, access controls, secure transport, audit logging and careful operational safeguards.</p></section>
+
+<section class="chapter" id="frontend"><p class="label">PART 10 · CONNECT THE FRONTEND</p><h2>Browser meets backend. Everybody behaves professionally.</h2><p>With the backend running on <code>http://localhost:3000</code>, frontend JavaScript can call it using <code>fetch()</code>:</p><pre><code>async function loadPatients() {
+  const response = await fetch("http://localhost:3000/api/patients");
+  if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+  return response.json();
+}
+
+async function addPatient(name, age) {
+  const response = await fetch("http://localhost:3000/api/patients", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, age })
+  });
+
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Registration failed");
+  return result;
+}</code></pre><div class="formula">Frontend (HTML + CSS + browser JS) → HTTP + JSON → Node.js backend → database</div><p>If frontend and backend have different origins, the backend may need an appropriate CORS policy. CORS controls which browser origins may read responses; it is not authentication and does not stop non-browser clients from calling an API.</p></section>
+
+<section class="chapter" id="process"><p class="label">PART 11 · PROCESS & ENVIRONMENT</p><h2>Node.js knows about the program running it.</h2><p>The global <code>process</code> object exposes information about the current Node.js process:</p><pre><code>console.log(process.version);  // Node version
+console.log(process.platform); // e.g. win32 on Windows
+console.log(process.cwd());    // current working directory
+console.log(process.argv);     // command-line arguments</code></pre><p>Run <code>node app.js Potato 42</code> and read extra arguments with <code>process.argv[2]</code> and <code>process.argv[3]</code>. Convert numeric input explicitly with <code>Number()</code>.</p><h3>Environment variables</h3><p>Do not hardcode passwords or API secrets in source files. Read configuration from environment variables:</p><pre><code>const port = Number(process.env.PORT) || 3000;
+console.log("Configured port:", port);</code></pre><p>In PowerShell, set a temporary variable for the current session:</p><pre><code>$env:PORT = "4000"
+node server.js</code></pre><p>Local development can use a <code>.env</code> file with a supported Node.js environment-file option or a package such as <code>dotenv</code>. Keep secret-bearing .env files out of GitHub using <code>.gitignore</code>. Environment variables help configure applications; they are not a complete security system.</p></section>
+
+<section class="chapter" id="loop"><p class="label">PART 12 · NODE.JS EVENT LOOP</p><h2>Asynchronous work without freezing the whole kitchen.</h2><p>Lesson 021's call stack, timers, promises and event loop ideas apply here too:</p><pre><code>console.log("1. Start");
+
+setTimeout(() => console.log("3. Timer finished"), 1000);
+
+console.log("2. End");</code></pre><p>Output: Start, End, then Timer finished. The synchronous statements run first; the timer callback runs later. Node.js coordinates asynchronous operations using its event loop and I/O facilities, including libuv.</p><p>JavaScript on a given Node.js isolate generally executes on one main thread. Node.js is not magically running every JavaScript statement in parallel. Certain work can be delegated to the operating system or a worker pool, and worker threads can run JavaScript in parallel.</p><pre><code>import { readFile } from "node:fs/promises";
+
+console.log("Starting");
+const filePromise = readFile("message.txt", "utf8");
+console.log("The read is pending; do other work");
+const message = await filePromise;
+console.log(message);</code></pre><p>Asynchronous I/O lets the event loop continue coordinating other work while the file operation is pending. This is useful for network servers handling many I/O operations.</p></section>
+
+<section class="chapter" id="architecture"><p class="label">PART 13 · PROJECT ARCHITECTURE</p><h2>Do not make server.js a 9,000-line potato lasagna.</h2><pre><code>potato-hospital/
+├── package.json
+├── package-lock.json
+├── .gitignore
+├── .env
+├── src/
+│   ├── server.js
+│   ├── routes/
+│   │   └── patientRoutes.js
+│   ├── controllers/
+│   │   └── patientController.js
+│   ├── services/
+│   │   └── patientService.js
+│   ├── models/
+│   │   └── patientModel.js
+│   └── utils/
+│       └── validation.js
+└── tests/
+    └── patient.test.js</code></pre><table class="lesson-table"><thead><tr><th>Folder</th><th>Responsibility</th></tr></thead><tbody><tr><td>routes</td><td>Maps HTTP methods and paths to handlers</td></tr><tr><td>controllers</td><td>Coordinates requests and responses</td></tr><tr><td>services</td><td>Contains application and business logic</td></tr><tr><td>models</td><td>Represents and accesses application data</td></tr><tr><td>utils</td><td>Reusable helper functions</td></tr><tr><td>tests</td><td>Automated checks</td></tr></tbody></table><p>This is one common organization pattern, not a mandatory Node.js folder structure. The goal is separation of responsibilities so each part can be understood, tested and maintained.</p></section>
+
+<section class="chapter" id="math"><p class="label">PART 14 · MATHEMATICS WITH NODE.JS</p><h2>Make the backend calculate instead of guessing.</h2><pre><code>const patients = [
+  { name: "Potato", age: 42 },
+  { name: "Tomato", age: 35 },
+  { name: "Onion", age: 28 },
+  { name: "Carrot", age: 50 }
+];
+
+const totalPatients = patients.length;
+const totalAge = patients.reduce((sum, patient) => sum + patient.age, 0);
+const averageAge = totalAge / totalPatients;
+const oldest = patients.reduce((a, b) => b.age > a.age ? b : a);
+
+const registrationFee = 200;
+const totalRevenue = totalPatients * registrationFee;
+
+console.log({ totalPatients, totalAge, averageAge, oldest, totalRevenue });</code></pre><p>Total age: 42 + 35 + 28 + 50 = 155. Average age: 155 ÷ 4 = 38.75. Registration revenue: 4 × ₹200 = ₹800.</p><h3>Billing exercise</h3><p>Consultation ₹500 + laboratory ₹750 + medicine ₹1,250 = ₹2,500. A 10% discount is ₹250, so the final bill is ₹2,250. For real financial systems, use integer minor units (paise) or a decimal arithmetic strategy rather than trusting floating-point calculations for every money operation.</p></section>
+
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK · 8 QUESTIONS</p><h2>Lesson 032 exam</h2><p>Answer all eight questions. Score at least 6/8 to pass.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="a"><b>1. What is Node.js?</b><label><input type="radio" name="q1" value="a" required> A JavaScript runtime outside the browser</label><label><input type="radio" name="q1" value="b"> A CSS framework</label><label><input type="radio" name="q1" value="c"> A database</label></div>
+<div class="question" data-answer="b"><b>2. Which JavaScript engine does Node.js use?</b><label><input type="radio" name="q2" value="a" required> SpiderMonkey</label><label><input type="radio" name="q2" value="b"> V8</label><label><input type="radio" name="q2" value="c"> Photoshop</label></div>
+<div class="question" data-answer="c"><b>3. Which command runs app.js?</b><label><input type="radio" name="q3" value="a" required> npm app.js</label><label><input type="radio" name="q3" value="b"> html app.js</label><label><input type="radio" name="q3" value="c"> node app.js</label></div>
+<div class="question" data-answer="a"><b>4. What does npm init -y do?</b><label><input type="radio" name="q4" value="a" required> Creates package.json using default answers</label><label><input type="radio" name="q4" value="b"> Deletes the project</label><label><input type="radio" name="q4" value="c"> Starts an HTTP server</label></div>
+<div class="question" data-answer="b"><b>5. Which built-in module provides file-system operations?</b><label><input type="radio" name="q5" value="a" required> node:html</label><label><input type="radio" name="q5" value="b"> node:fs</label><label><input type="radio" name="q5" value="c"> node:css</label></div>
+<div class="question" data-answer="c"><b>6. What does createServer() from node:http create?</b><label><input type="radio" name="q6" value="a" required> A database</label><label><input type="radio" name="q6" value="b"> An HTML button</label><label><input type="radio" name="q6" value="c"> An HTTP server</label></div>
+<div class="question" data-answer="a"><b>7. What does localhost refer to?</b><label><input type="radio" name="q7" value="a" required> This computer</label><label><input type="radio" name="q7" value="b"> A remote database only</label><label><input type="radio" name="q7" value="c"> A JavaScript variable</label></div>
+<div class="question" data-answer="b"><b>8. What happens to an ordinary in-memory array when the server restarts?</b><label><input type="radio" name="q8" value="a" required> It is automatically uploaded to GitHub</label><label><input type="radio" name="q8" value="b"> It normally starts empty again</label><label><input type="radio" name="q8" value="c"> It becomes a database</label></div>
+<div class="exam-actions"><button type="submit">Check answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/8 answered</p></form></section>
+
+<section class="chapter" id="homework"><p class="label">BUILD IT YOURSELF · HOMEWORK</p><h2>Your first Node.js backend challenge.</h2><p>Create <code>potato-hospital-backend</code> with <code>package.json</code>, <code>server.js</code> and <code>patients.js</code>.</p><ol><li>Create an HTTP server on port 3000. The root route should return “Welcome to Potato Hospital!”.</li><li>Implement GET <code>/api/patients</code>, GET <code>/api/about</code>, POST <code>/api/patients</code> and a 404 for unknown routes.</li><li>Create <code>hospital.txt</code>, write the hospital name, append the current date, read it and print its contents.</li><li>Accept consultation 500, laboratory 750 and medicine 1,250. Calculate total, 10% discount and final bill: ₹2,500, ₹250 and ₹2,250.</li><li>Separate patient logic into a module, validate input, handle malformed JSON, use suitable status codes and add GET <code>/api/patients/:id</code>.</li></ol><p>Do not put real patient data, passwords or secret keys in this practice project or a public repository.</p></section>
+
+<section class="next-lesson"><span class="kicker">NEXT · LESSON 033</span><h2>Express.js: build professional backend APIs without writing 500 lines of HTTP code 🚀</h2><p>Install Express, create routes, use middleware, route parameters, query parameters, request bodies, controllers, validation and centralized error handling. Then build a complete hospital patient REST API.</p><a class="btn btn-primary" href="index.html#curriculum">Back to course map</a></section>
+</main>
+<footer><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="38" height="38" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><span>Learn · Practise · Build · Repeat.</span><a href="#top">Back to top ↑</a><small>© <span id="year"></span> JavaScript University</small></footer>
+</body></html>
