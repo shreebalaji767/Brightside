@@ -46,3 +46,7 @@ button,input,textarea,select{font:inherit}
 
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none;line-height:1.15}.brand>span{min-width:0}.brand-logo{background:transparent;border:0;box-shadow:none;border-radius:0}
 @media(max-width:700px){.brand{max-width:calc(100% - 150px)}}
+
+/* Force the repository logo to remain visible in every site header/footer. */
+.brand-logo{display:block!important;visibility:visible!important;opacity:1!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;object-fit:contain!important;object-position:center!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+@media(max-width:700px){.brand-logo{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex-basis:36px!important}}
