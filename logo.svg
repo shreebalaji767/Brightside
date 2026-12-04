@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="3D JavaScript logo"><image href="https://cdn3d.iconscout.com/3d/free/preview/free-javascript-logo-3d-icon-png-download-5453022.png?f=webp&h=700" x="0" y="0" width="512" height="512" preserveAspectRatio="xMidYMid meet"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="JavaScript University logo">
+<defs>
+ <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff36a"/><stop offset=".55" stop-color="#f5d522"/><stop offset="1" stop-color="#e6a900"/></linearGradient>
+ <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c88a00"/><stop offset="1" stop-color="#8f5700"/></linearGradient>
+ <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9a9"/><stop offset="1" stop-color="#f2c51b"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="16"/></filter>
+ </defs>
+ <ellipse cx="260" cy="420" rx="170" ry="34" fill="#6d5310" opacity=".2" filter="url(#shadow)"/>
+ <g transform="translate(66 42)">
+  <path d="M52 100 265 26l150 76-214 79Z" fill="url(#top)"/>
+  <path d="M201 181 415 102v236l-214 82Z" fill="url(#side)"/>
+  <path d="M52 100 201 181v239L52 340Z" fill="#d99b08"/>
+  <path d="M52 100 265 26l150 76-214 79Z" fill="url(#top)" stroke="#fff6a4" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M52 100 201 181v239L52 340Z" fill="url(#face)" stroke="#f8e36a" stroke-width="5"/>
+  <path d="M201 181 415 102v236l-214 82Z" fill="url(#side)" stroke="#d99b08" stroke-width="5"/>
+  <path d="M80 125 265 61l111 56-185 68Z" fill="#fff8b5" opacity=".32"/>
+  <text x="130" y="296" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="900" fill="#4a3500" transform="skewY(28)">JS</text>
+  <text x="298" y="285" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="86" font-weight="900" fill="#fff0a0" transform="skewY(-20)">JS</text>
+ </g>
+</svg>
