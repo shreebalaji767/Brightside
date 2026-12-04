@@ -2,18 +2,18 @@
   const KEY = "jsu_academy_v1";
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { lessons: {}, challenges: {}, saved: [] }; } catch { return { lessons: {}, challenges: {}, saved: [] }; } };
   const write = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
-  const lessonNames = ["Programming basics", "Variables", "Data types", "Operators", "Conditionals", "Loops", "Functions", "Arrays", "Objects"];
-  const lessonFiles = ["lesson-001.html", "lesson-002.html", "lesson-003.html", "lesson-004.html", "lesson-005.html", "lesson-006.html", "lesson-007.html", "lesson-008.html", "lesson-009.html"];
+  const lessonNames = ["Programming basics", "Variables", "Data types", "Operators", "Conditionals", "Loops", "Functions", "Arrays", "Objects", "DOM"];
+  const lessonFiles = ["lesson-001.html", "lesson-002.html", "lesson-003.html", "lesson-004.html", "lesson-005.html", "lesson-006.html", "lesson-007.html", "lesson-008.html", "lesson-009.html", "lesson-010.html"];
   const data = read();
   const doneCount = lessonFiles.filter((_, i) => data.lessons[String(i + 1)]?.done).length;
   const challengeCount = Object.values(data.challenges || {}).filter(Boolean).length;
   const percent = Math.round(doneCount / lessonFiles.length * 100);
   const dashboard = document.querySelector("[data-academy-dashboard]");
-  const progressMarkup = () => '<div class="academy-progress-card"><div class="academy-progress-head"><div><span class="academy-kicker">YOUR LEARNING RECORD</span><h2>Progress that sticks.</h2><p>Lessons and coding challenges completed on this browser.</p></div><strong class="academy-percent">' + percent + '%</strong></div><div class="academy-track"><span style="width:' + percent + '%"></span></div><div class="academy-progress-stats"><span><b>' + doneCount + '</b> / 9 lessons</span><span><b>' + challengeCount + '</b> / 5 challenges</span><span>Saved exercises: <b>' + (data.saved || []).length + '</b></span></div><div class="academy-lesson-status">' + lessonNames.map((name, i) => '<a href="' + lessonFiles[i] + '" class="' + (data.lessons[String(i + 1)]?.done ? 'is-done' : '') + '"><span>' + (data.lessons[String(i + 1)]?.done ? '✓' : '0' + (i + 1)) + '</span>' + name + '</a>').join('') + '</div></div>';
+  const progressMarkup = () => '<div class="academy-progress-card"><div class="academy-progress-head"><div><span class="academy-kicker">YOUR LEARNING RECORD</span><h2>Progress that sticks.</h2><p>Lessons and coding challenges completed on this browser.</p></div><strong class="academy-percent">' + percent + '%</strong></div><div class="academy-track"><span style="width:' + percent + '%"></span></div><div class="academy-progress-stats"><span><b>' + doneCount + '</b> / 10 lessons</span><span><b>' + challengeCount + '</b> / 5 challenges</span><span>Saved exercises: <b>' + (data.saved || []).length + '</b></span></div><div class="academy-lesson-status">' + lessonNames.map((name, i) => '<a href="' + lessonFiles[i] + '" class="' + (data.lessons[String(i + 1)]?.done ? 'is-done' : '') + '"><span>' + (data.lessons[String(i + 1)]?.done ? '✓' : '0' + (i + 1)) + '</span>' + name + '</a>').join('') + '</div></div>';
   if (dashboard) dashboard.innerHTML = progressMarkup();
-  const match = location.pathname.match(/lesson-00([1-9])\.html$/);
+  const match = location.pathname.match(/lesson-(\\d{3})\.html$/);
   if (match) {
-    const id = match[1];
+    const id = String(Number(match[1]));
     const hero = document.querySelector("main .hero");
     if (hero && !document.querySelector(".lesson-progress-widget")) {
       const widget = document.createElement("section");
