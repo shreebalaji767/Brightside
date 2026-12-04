@@ -1,0 +1,84 @@
+/* JavaScript University — one shared glass design system for every page.
+   Visual-only layer: preserves page structure, lesson content and interactions. */
+:root{
+  --glass-ink:#1d2b23;--glass-muted:#68776d;--glass-line:rgba(255,255,255,.78);
+  --glass-surface:rgba(255,255,255,.56);--glass-surface-strong:rgba(255,255,255,.72);
+  --glass-shadow:0 16px 42px rgba(34,58,43,.085);
+  --glass-blur:blur(20px) saturate(150%);
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(188,218,194,.48),transparent 34%),
+    radial-gradient(ellipse at 92% 14%,rgba(190,211,229,.38),transparent 32%),
+    linear-gradient(135deg,#edf4ef 0%,#eaf1ed 52%,#f3f2eb 100%)!important;
+  background-attachment:fixed!important;color:var(--glass-ink)
+}
+header.topbar,header.lesson-header{
+  background:rgba(249,253,250,.72)!important;border:1px solid rgba(255,255,255,.78)!important;
+  border-top:0!important;backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:0 8px 28px rgba(34,58,43,.065)!important
+}
+header nav a{border-radius:9px;transition:background .18s ease,color .18s ease}
+header nav a:hover{background:rgba(255,255,255,.55)}
+.hero,.intro,.section-head,.method,.about{
+  background:linear-gradient(135deg,rgba(255,255,255,.38),rgba(228,240,231,.3));
+  border-color:rgba(255,255,255,.68)
+}
+.hero-panel,.roadmap,.path-panel{
+  background:rgba(29,53,41,.82)!important;border:1px solid rgba(255,255,255,.42)!important;
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:0 22px 58px rgba(30,58,42,.16),inset 0 1px rgba(255,255,255,.24)!important
+}
+.stats,.curriculum-bar,.lesson-campus-bar,.course-strip,.academy-dashboard,.academy-progress-widget,
+.lesson-progress-widget,.progress-card,.progress-panel{
+  background:rgba(255,255,255,.48)!important;border:1px solid var(--glass-line)!important;
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:0 10px 30px rgba(34,58,43,.055),inset 0 1px rgba(255,255,255,.78)
+}
+.lesson-grid,.cards{align-items:stretch}
+.lesson-card,.card,.feature-card,.challenge-panel,.editor-card,.output-card,.challenge-tip,
+.interactive,.project-preview,.billing-card,.variable-lab,.exam-form,.lab-card,.lab-panel,
+.practice-card,.workspace-card,.toc,.teaching-note,.next,.next-lesson,.next-preview,
+.how-grid article,.coming-soon,.code-window,.editor-shell,.result-card,.question-card{
+  background:var(--glass-surface)!important;border:1px solid var(--glass-line)!important;
+  border-radius:18px!important;backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:var(--glass-shadow),inset 0 1px rgba(255,255,255,.82)!important
+}
+.lesson-card{position:relative;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease}
+.lesson-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,rgba(116,157,113,.72),rgba(135,175,204,.58))}
+.lesson-card:hover{transform:translateY(-5px);box-shadow:0 22px 48px rgba(34,58,43,.13),inset 0 1px rgba(255,255,255,.9)!important}
+.lesson-card.latest{background:rgba(226,241,228,.62)!important}
+.lesson-icon,.lesson-tag,.meta span,.intro-pills span{
+  background:rgba(232,242,233,.62)!important;border:1px solid rgba(255,255,255,.86)!important;
+  border-radius:12px
+}
+.toc{position:sticky}
+.toc a,.challenge,.campus-links a,.lesson-link{border-radius:9px;transition:background .18s ease}
+.toc a:hover,.challenge:hover,.challenge.active{background:rgba(220,237,222,.7)!important}
+.teaching-note{border-left:4px solid rgba(120,157,111,.72)!important}
+button,.btn,.top-cta,.hint-button,.editor-top button,.output-top button,.pwa-install-button{
+  border-radius:11px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease
+}
+button:hover,.btn:hover{box-shadow:0 8px 20px rgba(34,58,43,.10)}
+input,textarea,select{
+  background:rgba(255,255,255,.72)!important;border:1px solid rgba(188,204,190,.78)!important;
+  border-radius:10px!important;color:var(--glass-ink)
+}
+pre,.code-block,.editor-card,.output-card{
+  border-radius:15px!important;overflow:hidden
+}
+pre,.code-window{box-shadow:0 16px 34px rgba(20,34,26,.16)}
+table{border-radius:12px;overflow:hidden;border-color:rgba(255,255,255,.82)}
+th{background:rgba(222,235,220,.82)!important}
+td{background:rgba(255,255,255,.32)}
+footer{background:rgba(255,255,255,.32)!important;border-color:rgba(255,255,255,.75)!important;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+@media(max-width:700px){
+  header nav{background:rgba(249,253,250,.9)!important;backdrop-filter:blur(22px)}
+  .toc{position:static}
+  .lesson-card{border-radius:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+}
