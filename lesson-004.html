@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="JavaScript University Lesson 004: arithmetic, assignment, comparison and logical operators, precedence, percentages and interactive calculators."><title>Lesson 004 — Operators | JavaScript University</title><link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="lesson-004.css"><script src="lesson-004.js" defer></script></head>
+<body>
+<header class="lesson-header"><a class="brand" href="index.html">🥔 JAVASCRIPT UNIVERSITY</a><nav><a href="index.html">Home</a><a href="lesson-003.html">Lesson 003</a><a href="practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 004</p><h1>OPERATORS: HOW TO MAKE JAVASCRIPT <em>CALCULATE, COMPARE AND THINK</em></h1><p class="subtitle">JavaScript + Mathematics · Chaos mode, responsibly supervised</p><div class="meta"><span>🥔 ZERO TO INTERMEDIATE</span><span>HOSPITAL EXAMPLES</span><span>INTERACTIVE CALCULATORS</span></div></section>
+<aside class="teaching-note"><b>Welcome back, future software engineer.</b><p>Variables store information. Data types tell us what kind of information we have. Operators let JavaScript do things with those values: calculate bills, compare ages, check whether payment is complete and combine several conditions. Today we give the computer its mathematical toolbox.</p></aside>
+<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#ch1">01 · Arithmetic operators</a><a href="#ch2">02 · BODMAS & precedence</a><a href="#bodmasLab">Interactive BODMAS lab</a><a href="#ch3">03 · Assignment operators</a><a href="#ch4">04 · Increment & decrement</a><a href="#ch5">05 · Comparisons</a><a href="#ch6">06 · Logical operators</a><a href="#ch7">07 · Short-circuit</a><a href="#ch8">08 · Nullish coalescing</a><a href="#ch9">09 · Percentages</a><a href="#calculator">10 · Calculator</a><a href="#discount">11 · Discount calculator</a><a href="#ch12">12 · Advanced precedence</a><a href="#mistakes">13 · Common mistakes</a><a href="#exam">14 · Final exam</a><a href="#homework">15 · Homework</a></aside>
+<article id="chapters">
+<section class="chapter" id="ch1"><p class="label">PART 01</p><h2>Arithmetic operators: the mathematical weapons</h2><p>An <b>operator</b> is a symbol or keyword that performs an operation on one or more values. The values it works on are called <b>operands</b>. An expression combines values and operators to produce a result.</p><pre><code>let total = 100 + 200;</code></pre><p>Here, <code>100</code> and <code>200</code> are operands, <code>+</code> is the operator, <code>100 + 200</code> is the expression, and <code>total</code> receives the result.</p><div class="operator-grid"><div><strong>+</strong><b>Addition</b><small>10 + 5 = 15</small></div><div><strong>−</strong><b>Subtraction</b><small>10 - 5 = 5</small></div><div><strong>*</strong><b>Multiplication</b><small>10 * 5 = 50</small></div><div><strong>/</strong><b>Division</b><small>10 / 5 = 2</small></div><div><strong>%</strong><b>Remainder</b><small>10 % 3 = 1</small></div><div><strong>**</strong><b>Exponentiation</b><small>5 ** 2 = 25</small></div></div>
+<h3>Addition and subtraction</h3><pre><code>const consultationFee = 500;
+const medicineCharge = 250;
+const total = consultationFee + medicineCharge;
+console.log(total); // 750
+
+const bill = 1000;
+const discount = 150;
+console.log(bill - discount); // 850</code></pre><h3>Multiplication and division</h3><pre><code>const injectionPrice = 80;
+const quantity = 3;
+console.log(injectionPrice * quantity); // 240
+
+const totalBill = 1200;
+const people = 4;
+console.log(totalBill / people); // 300
+
+console.log(10 / 3); // 3.3333333333333335</code></pre><p>Division does not automatically round to a whole number. If you need a rounded display, use a deliberate rounding method such as <code>Math.round()</code> or format the result for display.</p>
+<h3>Remainder: what the hell is %?</h3><p>The remainder operator gives what is left after division. Ten samosas shared equally among three hungry programmers means each gets three and one remains.</p><div class="equation">10 = (3 × 3) + 1<br>10 % 3 = 1</div><pre><code>console.log(10 % 3); // 1
+console.log(20 % 2); // 0
+
+const number = 17;
+console.log(number % 2); // 1 — odd
+console.log(24 % 2);     // 0 — even</code></pre><p>For whole-number inputs, a remainder of zero after division by 2 means even. A non-zero remainder means odd. We will use this in conditions soon.</p>
+<h3>Exponentiation: **</h3><pre><code>console.log(5 ** 2); // 25
+console.log(2 ** 3); // 8</code></pre><p>Mathematics: (5^2 = 5 × 5 = 25), and (2^3 = 2 × 2 × 2 = 8). In JavaScript, <code>**</code> means “raised to the power of”. The <code>^</code> symbol is NOT exponentiation; it is bitwise XOR.</p></section>
+<section class="chapter" id="ch2"><p class="label">PART 02</p><h2>BODMAS: the law that prevents mathematical chaos</h2><p>Consider <code>10 + 5 * 2</code>. If you add first, you get 30. But multiplication has higher precedence than addition, so JavaScript calculates 5 × 2 first, then adds 10.</p><div class="equation">10 + (5 × 2) = 10 + 10 = 20</div><pre><code>console.log(10 + 5 * 2);    // 20
+console.log((10 + 5) * 2);  // 30</code></pre><p>Parentheses make the intended order explicit. A simplified precedence guide for the operators in this lesson:</p><div class="table-wrap"><table><tr><th>Priority (high → low)</th><th>Operators</th><th>Meaning</th></tr><tr><td>1</td><td><code>()</code></td><td>Grouping with parentheses</td></tr><tr><td>2</td><td><code>**</code></td><td>Exponentiation</td></tr><tr><td>3</td><td><code>* / %</code></td><td>Multiplication, division, remainder</td></tr><tr><td>4</td><td><code>+ -</code></td><td>Addition, subtraction</td></tr><tr><td>5</td><td><code>&lt; &gt; &lt;= &gt;=</code></td><td>Relational comparisons</td></tr><tr><td>6</td><td><code>=== !==</code></td><td>Equality comparisons</td></tr><tr><td>7</td><td><code>&amp;&amp;</code></td><td>Logical AND</td></tr><tr><td>8</td><td><code>|| ??</code></td><td>Logical OR / nullish fallback</td></tr><tr><td>9</td><td><code>= += -=</code></td><td>Assignment</td></tr></table></div><p>This is a simplified guide, not the complete JavaScript precedence table. Operators at the same level can have associativity rules, and some operators have additional nuances. Parentheses are your friend.</p></section>
+<section class="chapter" id="bodmasLab"><p class="label">INTERACTIVE LAB</p><h2>BODMAS laboratory</h2><p>Change the three numbers. Compare the expression without parentheses to the one with parentheses.</p><div class="interactive"><h3>🥔 MATHEMATICS EXPERIMENT</h3><div class="lab-fields three-fields"><label for="bodA">A<input type="number" id="bodA" value="10"></label><label for="bodB">B<input type="number" id="bodB" value="5"></label><label for="bodC">C<input type="number" id="bodC" value="2"></label></div><div class="result-pair"><div><small>A + B × C</small><strong id="bodResult1">20</strong><span>Multiplication first</span></div><div><small>(A + B) × C</small><strong id="bodResult2">30</strong><span>Parentheses first</span></div></div><p class="lab-note" id="bodExplanation">With A = 10, B = 5, C = 2: 10 + (5 × 2) = 20, while (10 + 5) × 2 = 30.</p></div></section>
+<section class="chapter" id="ch3"><p class="label">PART 03</p><h2>Assignment operators: putting results into variables</h2><p>The <code>=</code> operator assigns a value. It does not ask whether two sides are mathematically equal; it stores the right-hand value in the variable on the left.</p><pre><code>let balance = 1000;
+balance += 500;
+console.log(balance); // 1500</code></pre><p><code>balance += 500</code> is shorthand for <code>balance = balance + 500</code>. The same idea works with other arithmetic operators:</p><div class="table-wrap"><table><tr><th>Operator</th><th>Equivalent</th></tr><tr><td><code>+=</code></td><td><code>x = x + value</code></td></tr><tr><td><code>-=</code></td><td><code>x = x - value</code></td></tr><tr><td><code>*=</code></td><td><code>x = x * value</code></td></tr><tr><td><code>/=</code></td><td><code>x = x / value</code></td></tr><tr><td><code>%=</code></td><td><code>x = x % value</code></td></tr><tr><td><code>**=</code></td><td><code>x = x ** value</code></td></tr></table></div><pre><code>let number = 10;
+number += 5;  // 15
+number -= 3;  // 12
+number *= 2;  // 24
+number /= 4;  // 6
+console.log(number); // 6</code></pre><p>Read each line in order. Assignment operators update the value currently stored in the variable.</p></section>
+<section class="chapter" id="ch4"><p class="label">PART 04</p><h2>Increment and decrement: one step forward, one step back</h2><p><code>++</code> increases a variable by one. <code>--</code> decreases it by one.</p><pre><code>let patients = 10;
+patients++;
+console.log(patients); // 11
+
+patients--;
+console.log(patients); // 10</code></pre><h3>Prefix versus postfix</h3><p>Both forms change the variable by one, but they return different values when used inside a larger expression.</p><pre><code>// Postfix: return old value, then increment
+let x = 5;
+let oldResult = x++;
+console.log(oldResult); // 5
+console.log(x);         // 6
+
+// Prefix: increment first, then return new value
+let y = 5;
+let newResult = ++y;
+console.log(newResult); // 6
+console.log(y);         // 6</code></pre><p>Beginner tip: use <code>count++</code> as a standalone statement when you simply want to add one. Avoid hiding multiple changes inside complicated expressions; readable code is easier to debug.</p></section>
+<section class="chapter" id="ch5"><p class="label">PART 05</p><h2>Comparison operators: asking JavaScript questions</h2><p>Comparison operators compare values and produce a Boolean result: <code>true</code> or <code>false</code>.</p><div class="table-wrap"><table><tr><th>Operator</th><th>Meaning</th><th>Example</th></tr><tr><td><code>&gt;</code></td><td>Greater than</td><td><code>10 &gt; 5</code> → true</td></tr><tr><td><code>&lt;</code></td><td>Less than</td><td><code>5 &lt; 10</code> → true</td></tr><tr><td><code>&gt;=</code></td><td>Greater than or equal</td><td><code>10 &gt;= 10</code> → true</td></tr><tr><td><code>&lt;=</code></td><td>Less than or equal</td><td><code>5 &lt;= 10</code> → true</td></tr><tr><td><code>===</code></td><td>Strict equality</td><td><code>10 === 10</code> → true</td></tr><tr><td><code>!==</code></td><td>Strict inequality</td><td><code>10 !== 5</code> → true</td></tr></table></div><pre><code>console.log(10 > 5);    // true
+console.log(10 < 5);    // false
+console.log(10 >= 10);  // true
+console.log(10 <= 9);   // false
+console.log(10 === 10); // true
+console.log(10 !== 5);  // true</code></pre><h3>The important distinction: = versus ===</h3><pre><code>let age = 25;                 // assignment
+console.log(25 == "25");      // true — loose equality
+console.log(25 === "25");     // false — strict equality</code></pre><p><code>==</code> may convert types before comparing. <code>===</code> checks without that type coercion: the number <code>25</code> and the string <code>"25"</code> are different types. Prefer <code>===</code> and <code>!==</code> in ordinary application code unless you have a deliberate reason to use loose equality.</p><pre><code>console.log(5 === 5);          // true
+console.log(5 === "5");        // false
+console.log("Ravi" === "Ravi"); // true
+console.log("Ravi" === "ravi"); // false</code></pre><p>String comparisons are case-sensitive. Uppercase R and lowercase r are not the same character.</p></section>
+<section class="chapter" id="ch6"><p class="label">PART 06</p><h2>Logical operators: connecting conditions</h2><p>Logical operators combine or reverse conditions. Imagine a discharge workflow: discharge may proceed only if the doctor has approved it AND the bill is paid. This is an illustrative programming rule, not medical advice.</p><div class="table-wrap"><table><tr><th>Operator</th><th>Name</th><th>Meaning</th></tr><tr><td><code>&amp;&amp;</code></td><td>AND</td><td>Both sides must be truthy</td></tr><tr><td><code>||</code></td><td>OR</td><td>At least one side is truthy</td></tr><tr><td><code>!</code></td><td>NOT</td><td>Reverses truthiness</td></tr></table></div><h3>AND: &&</h3><pre><code>const doctorApproved = true;
+const billPaid = true;
+console.log(doctorApproved && billPaid); // true
+
+const anotherBillPaid = false;
+console.log(doctorApproved && anotherBillPaid); // false</code></pre><p>Truth table for AND:</p><div class="table-wrap"><table><tr><th>A</th><th>B</th><th>A && B</th></tr><tr><td>true</td><td>true</td><td>true</td></tr><tr><td>true</td><td>false</td><td>false</td></tr><tr><td>false</td><td>true</td><td>false</td></tr><tr><td>false</td><td>false</td><td>false</td></tr></table></div><h3>OR: ||</h3><pre><code>const cashPayment = false;
+const cardPayment = true;
+console.log(cashPayment || cardPayment); // true</code></pre><p>OR is true when at least one side is truthy. It is false only when both sides are falsy.</p><div class="table-wrap"><table><tr><th>A</th><th>B</th><th>A || B</th></tr><tr><td>true</td><td>true</td><td>true</td></tr><tr><td>true</td><td>false</td><td>true</td></tr><tr><td>false</td><td>true</td><td>true</td></tr><tr><td>false</td><td>false</td><td>false</td></tr></table></div><h3>NOT: !</h3><pre><code>const paymentCompleted = true;
+console.log(!paymentCompleted); // false
+
+const patientDischarged = false;
+console.log(!patientDischarged); // true</code></pre><p>NOT flips truthiness. If a value is truthy, <code>!</code> produces false; if it is falsy, it produces true.</p></section>
+<section class="chapter" id="ch7"><p class="label">PART 07</p><h2>Short-circuit evaluation: JavaScript sometimes stops early</h2><p>With AND, if the left side is falsy, JavaScript already knows the whole AND expression cannot be truthy, so it does not evaluate the right side. With OR, if the left side is truthy, JavaScript already knows the OR result.</p><pre><code>console.log(false && "not checked"); // false
+console.log(true || "not needed");   // true</code></pre><p>Important twist: <code>&amp;&amp;</code> and <code>||</code> can return one of their actual operand values, not necessarily the Boolean words true or false.</p><pre><code>console.log("Hello" && "World"); // "World"
+console.log(0 || "Default value"); // "Default value"
+console.log("" && "Continue"); // ""</code></pre><p>Why? <code>"Hello"</code> is truthy, so AND moves on and returns the second operand. <code>0</code> is falsy, so OR returns the fallback text. This is useful for default values and guarded expressions, but remember the result may not be a Boolean.</p></section>
+<section class="chapter" id="ch8"><p class="label">PART 08</p><h2>Nullish coalescing: ??</h2><p>The nullish coalescing operator returns its right-hand value only when the left-hand value is <code>null</code> or <code>undefined</code>.</p><pre><code>let patientName = null;
+let displayName = patientName ?? "Unknown patient";
+console.log(displayName); // "Unknown patient"
+
+let optionalNote = "";
+console.log(optionalNote ?? "No note"); // ""</code></pre><p>Compare it with OR:</p><pre><code>let note = "";
+console.log(note || "Unknown"); // "Unknown"
+console.log(note ?? "Unknown"); // ""</code></pre><p><code>||</code> falls back for any falsy value, including zero and an empty string. <code>??</code> falls back only for null or undefined. This matters when zero or an empty string is a valid value. JavaScript does not allow unparenthesized mixing of <code>??</code> with <code>&amp;&amp;</code> or <code>||</code>; use parentheses to make the intended grouping clear.</p></section>
+<section class="chapter" id="ch9"><p class="label">PART 09 · MATHEMATICS</p><h2>Percentages and discounts</h2><p>Percentage means “per hundred”. A 10% discount on ₹2,000 means 10 divided by 100, multiplied by 2,000.</p><div class="equation">10% = 10 / 100 = 0.10<br>Discount = 2000 × 0.10 = ₹200<br>Final bill = 2000 − 200 = ₹1800</div><pre><code>const bill = 2000;
+const discountPercentage = 10;
+const discount = bill * discountPercentage / 100;
+const finalBill = bill - discount;
+
+console.log(discount);  // 200
+console.log(finalBill); // 1800</code></pre><h3>Percentage increase</h3><p>Medicine rises from ₹100 to ₹120. The increase is ₹20. Percentage increase is (increase ÷ old price) × 100 = 20%.</p><pre><code>const oldPrice = 100;
+const newPrice = 120;
+const increase = newPrice - oldPrice;
+const percentageIncrease = increase / oldPrice * 100;
+console.log(percentageIncrease); // 20</code></pre><h3>Percentage decrease</h3><pre><code>const oldPrice = 500;
+const newPrice = 400;
+const decrease = oldPrice - newPrice;
+const percentageDecrease = decrease / oldPrice * 100;
+console.log(percentageDecrease); // 20</code></pre><p>For either formula, the original value must not be zero. Real billing software also needs validated rates, a defined rounding policy and a reliable money representation.</p></section>
+<section class="chapter" id="calculator"><p class="label">PART 10 · INTERACTIVE PROJECT</p><h2>Build an interactive calculator</h2><p>Choose two numbers and an operation. The calculator validates the inputs and blocks division or remainder by zero to demonstrate a safer user interface.</p><div class="interactive"><h3>🥔 JAVASCRIPT CALCULATOR</h3><div class="lab-fields"><label for="calcA">First number<input type="number" id="calcA" value="100" step="any"></label><label for="calcB">Second number<input type="number" id="calcB" value="25" step="any"></label><label for="calcOperation">Choose operation<select id="calcOperation"><option value="+">Addition (+)</option><option value="-">Subtraction (−)</option><option value="*">Multiplication (×)</option><option value="/">Division (÷)</option><option value="%">Remainder (%)</option></select></label></div><div class="detective-output"><small>EXPRESSION</small><strong id="calcExpression">100 + 25</strong><span>RESULT</span><b class="big-result" id="calcResult">125</b><p id="calcMessage" role="status">Ready. Change a value or operation.</p></div><div class="quick-tests"><button type="button" class="secondary" id="calcReset">Reset</button><button type="button" class="secondary" id="calcZero">Test zero division</button><button type="button" class="secondary" id="calcRemainder">Test remainder</button></div></div><p>Try 100 + 25, 100 − 25, 100 × 25, 100 ÷ 25, 100 % 25, and then try dividing by zero. JavaScript returns <code>Infinity</code> for a nonzero number divided by zero, but this demo displays a friendly validation message instead.</p></section>
+<section class="chapter" id="discount"><p class="label">PART 11 · MINI PROJECT</p><h2>Hospital bill + discount calculator</h2><p>Enter an original bill and a discount percentage. The app calculates the discount and final amount. This is a learning demonstration only, not a real billing or payment system.</p><div class="interactive"><h3>🏥 HOSPITAL BILL + DISCOUNT</h3><div class="lab-fields"><label for="billInput">Total bill (₹)<input type="number" id="billInput" min="0" step="0.01" value="2500"></label><label for="discountInput">Discount (%)<input type="number" id="discountInput" min="0" max="100" step="0.1" value="10"></label></div><div class="bill-breakdown"><div><span>Original bill</span><strong id="originalBill">₹2,500.00</strong></div><div><span>Discount</span><strong id="discountAmount">− ₹250.00</strong></div><div class="bill-final"><span>Final amount payable</span><strong id="finalBill">₹2,250.00</strong></div></div><p id="billMessage" role="status">Demonstration calculation.</p><button type="button" class="secondary" id="billReset">Reset example</button></div><p>A real application needs server-side validation, access controls, audit records, privacy protections and carefully specified rounding rules. Never treat a browser-only demo as an authoritative bill.</p></section>
+<section class="chapter" id="ch12"><p class="label">PART 12</p><h2>Operator precedence: a more advanced example</h2><pre><code>const result = 10 + 20 * 3 - 5 / 5;
+console.log(result); // 69</code></pre><p>Multiply first: 20 × 3 = 60. Divide: 5 ÷ 5 = 1. Then add and subtract from left to right: 10 + 60 − 1 = 69.</p><pre><code>const anotherResult = (10 + 20) * (3 - 5) / 5;
+console.log(anotherResult); // -12</code></pre><p>Parentheses first: 30 × (−2) ÷ 5 = −12. Professional habit: use parentheses when expressions become complicated. Even if you know precedence, clear code is easier for other people (and future-you) to read.</p></section>
+<section class="chapter" id="mistakes"><p class="label">PART 13</p><h2>Common operator mistakes</h2><div class="table-wrap"><table><tr><th>Mistake</th><th>What to remember</th></tr><tr><td>Using <code>=</code> instead of <code>===</code></td><td>Assignment is not comparison.</td></tr><tr><td>Using <code>==</code> everywhere</td><td>Type coercion can create surprising comparisons; prefer strict equality.</td></tr><tr><td>Writing <code>10 ^ 2</code> for powers</td><td><code>^</code> is bitwise XOR. Use <code>10 ** 2</code>.</td></tr><tr><td>Forgetting parentheses</td><td>Precedence may change the calculation order.</td></tr><tr><td>Dividing by zero</td><td>Nonzero number / 0 gives Infinity; 0 / 0 gives NaN.</td></tr><tr><td>Assuming <code>%</code> means percentage</td><td>It means remainder in JavaScript.</td></tr><tr><td>Assuming <code>&amp;&amp;</code> always returns Boolean</td><td>Logical operators can return operand values.</td></tr><tr><td>Ignoring input types</td><td>Form values often arrive as strings; validate and convert them.</td></tr></table></div><pre><code>console.log(10 / 0); // Infinity
+console.log(0 / 0);  // NaN
+console.log(10 % 0); // NaN
+console.log(2 ** 3); // 8
+console.log(2 ^ 3);  // 1 — bitwise XOR, not power</code></pre></section>
+<section class="chapter" id="exam"><p class="label">PART 14 · FINAL EXAM</p><h2>Operator boss battle</h2><p>10 questions · 10 marks. Answer all questions and submit to see your score and explanations.</p><form id="examForm">
+<div class="question" data-answer="b" data-explain="Multiplication has higher precedence than addition: 10 + (5 × 2) = 20."><b>1. What is 10 + 5 × 2?</b><label><input type="radio" name="q1" value="a"> 30</label><label><input type="radio" name="q1" value="b"> 20</label><label><input type="radio" name="q1" value="c"> 25</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="10 divided by 3 is 3 remainder 1."><b>2. What does 10 % 3 return?</b><label><input type="radio" name="q2" value="a"> 3</label><label><input type="radio" name="q2" value="b"> 1</label><label><input type="radio" name="q2" value="c"> 0</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="The exponentiation operator is **. The ^ symbol is bitwise XOR."><b>3. Which operator performs exponentiation?</b><label><input type="radio" name="q3" value="a"> ^</label><label><input type="radio" name="q3" value="b"> **</label><label><input type="radio" name="q3" value="c"> //</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="x += 5 is shorthand for x = x + 5."><b>4. What does x += 5 mean?</b><label><input type="radio" name="q4" value="a"> x = 5</label><label><input type="radio" name="q4" value="b"> x = x + 5</label><label><input type="radio" name="q4" value="c"> x = x * 5</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="Strict equality checks type as well as value. A number and a string are not strictly equal."><b>5. What does 5 === "5" return?</b><label><input type="radio" name="q5" value="a"> true</label><label><input type="radio" name="q5" value="b"> false</label><label><input type="radio" name="q5" value="c"> undefined</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="AND is truthy only when both operands are truthy."><b>6. What does true && false return?</b><label><input type="radio" name="q6" value="a"> true</label><label><input type="radio" name="q6" value="b"> false</label><label><input type="radio" name="q6" value="c"> null</label><p class="explanation"></p></div>
+<div class="question" data-answer="a" data-explain="OR is truthy when at least one operand is truthy."><b>7. What does false || true return?</b><label><input type="radio" name="q7" value="a"> true</label><label><input type="radio" name="q7" value="b"> false</label><label><input type="radio" name="q7" value="c"> undefined</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="The NOT operator reverses true to false."><b>8. What does !true return?</b><label><input type="radio" name="q8" value="a"> true</label><label><input type="radio" name="q8" value="b"> false</label><label><input type="radio" name="q8" value="c"> 1</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="10% of ₹2,000 is 2,000 × 10 / 100 = ₹200."><b>9. What is the 10% discount on ₹2,000?</b><label><input type="radio" name="q9" value="a"> ₹10</label><label><input type="radio" name="q9" value="b"> ₹200</label><label><input type="radio" name="q9" value="c"> ₹1,800</label><p class="explanation"></p></div>
+<div class="question" data-answer="c" data-explain="Dividing a nonzero JavaScript number by zero produces Infinity."><b>10. What does 10 / 0 produce?</b><label><input type="radio" name="q10" value="a"> 0</label><label><input type="radio" name="q10" value="b"> NaN</label><label><input type="radio" name="q10" value="c"> Infinity</label><p class="explanation"></p></div>
+<button class="primary" type="submit">Submit final examination</button><button class="secondary" type="button" id="retryExam">Try again</button><div class="exam-result" id="examResult" role="status" aria-live="polite"></div></form></section>
+<section class="chapter" id="homework"><p class="label">PART 15 · HOMEWORK</p><h2>Programmer training</h2><p>Try these independently before checking your code in the Practice Lab.</p><h3>Exercise 1 — Predict the output</h3><pre><code>let x = 10;
+x += 5;
+x *= 2;
+x -= 10;
+console.log(x);</code></pre><h3>Exercise 2 — Comparison</h3><pre><code>console.log(20 > 10);
+console.log(20 === "20");
+console.log(50 <= 50);
+console.log(100 !== 100);</code></pre><h3>Exercise 3 — Logical operations</h3><pre><code>const doctor = true;
+const payment = false;
+console.log(doctor && payment);
+console.log(doctor || payment);
+console.log(!doctor);</code></pre><h3>Exercise 4 — Hospital bill</h3><p>Consultation ₹500, medicines ₹750, laboratory tests ₹350, discount 10%. Write JavaScript to calculate the final amount.</p><h3>Exercise 5 — Even or odd</h3><p>Create a variable containing a whole number. Use <code>% 2</code> to determine whether it is even or odd.</p><div class="definition"><b>Challenge extension:</b> Open the <a href="practice.html"><u>Practice Lab</u></a> and recreate the calculator using your own code. Add a check for invalid input and explain what should happen if someone enters zero as the second number.</div></section>
+</article></div>
+<section class="next"><small>LESSON 004 COMPLETE · NEXT UP</small><h2>LESSON 005 — CONDITIONALS</h2><p>Teach JavaScript to make decisions. We will learn if, else, else if, nested conditions, truthy and falsy conditions, the ternary operator, switch statements and build an interactive decision-making application.</p><span>LEARN · PRACTISE · BUILD 🥔</span><p><a href="index.html#curriculum">← Back to the course curriculum</a> · <a href="lesson-003.html">Revisit Lesson 003 →</a> · <a href="practice.html">Open Practice Lab ↗</a></p></section>
+</main><footer><span>🥔 JAVASCRIPT UNIVERSITY</span><span>LESSON 004 · OPERATORS</span><a href="index.html">Back to campus ↑</a></footer>
+</body></html>
