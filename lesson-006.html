@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 006: Learn JavaScript for, while and do...while loops, iteration, nested loops, accumulators, factorials and interactive practice."><title>Lesson 006 — Loops | JavaScript University</title><link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-006.css"><link rel="icon" type="image/png" href="./javascript-logo.png?v=20261204"><link rel="apple-touch-icon" href="./javascript-logo.png?v=20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329"><link rel="stylesheet" href="design-system.css"><script src="lesson-006.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-005.html">Lesson 005</a><a href="practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap"><section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 006</p><h1>LOOPS: HOW TO MAKE JAVASCRIPT <em>REPEAT ITSELF</em></h1><p class="subtitle">JavaScript + Mathematics · Repetition without emotional damage</p><div class="meta"><span>🥔 ZERO TO INTERMEDIATE</span><span>HOSPITAL EXAMPLES</span><span>INTERACTIVE LOOP LAB</span></div></section>
+<aside class="teaching-note"><b>Welcome back, programmer.</b><p>JavaScript can store information, calculate, compare and make decisions. Now it can repeat instructions automatically. A loop saves you from writing the same instruction 100 times like a keyboard-powered potato.</p></aside>
+<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#ch1">01 · Why loops exist</a><a href="#ch2">02 · for loops</a><a href="#ch3">03 · Trace a loop</a><a href="#ch4">04 · Sequences & maths</a><a href="#ch5">05 · Off-by-one errors</a><a href="#ch6">06 · while loops</a><a href="#ch7">07 · do...while</a><a href="#ch8">08 · break</a><a href="#ch9">09 · continue</a><a href="#ch10">10 · Infinite loops</a><a href="#ch11">11 · Nested loops</a><a href="#ch12">12 · Multiplication tables</a><a href="#ch13">13 · Summation</a><a href="#ch14">14 · Factorials</a><a href="#ch15">15 · Patient processor</a><a href="#loopLab">Interactive loop lab</a><a href="#ch17">Common mistakes</a><a href="#exam">Final exam</a><a href="#homework">Homework</a></aside>
+<article id="chapters">
+<section class="chapter" id="ch1"><p class="label">PART 01</p><h2>Why do loops exist?</h2><p>Suppose a hospital has 100 patients and you need to print every patient number. Writing 100 separate <code>console.log()</code> statements is possible, but deeply unpleasant.</p><pre><code>for (let i = 1; i &lt;= 5; i++) {
+  console.log("Hello!");
+}</code></pre><p>A <b>loop</b> repeatedly executes a block of code while its condition allows it. One complete run of the loop body is an <b>iteration</b>. Five repetitions means five iterations.</p><div class="equation">START → CHECK CONDITION → RUN BODY → UPDATE → CHECK AGAIN → STOP WHEN FALSE</div><p>Think of a washing machine: continue the cycle while the clothes are not clean; stop when the cycle is finished.</p></section>
+<section class="chapter" id="ch2"><p class="label">PART 02</p><h2>Your first <code>for</code> loop</h2><pre><code>for (let i = 1; i &lt;= 5; i++) {
+  console.log(i);
+}
+// 1  2  3  4  5</code></pre><p>The declaration has three sections: <b>initialization</b>, <b>condition</b> and <b>update</b>.</p><div class="table-wrap"><table><tr><th>Section</th><th>Example</th><th>Job</th></tr><tr><td>Initialization</td><td><code>let i = 1</code></td><td>Create the counter, starting at 1</td></tr><tr><td>Condition</td><td><code>i &lt;= 5</code></td><td>Continue while this is true</td></tr><tr><td>Update</td><td><code>i++</code></td><td>Increase the counter after the body</td></tr></table></div><p><code>i</code> is an ordinary variable. Programmers commonly use it as a counter, but <code>potato</code> works too if you use the name consistently.</p><pre><code>i++   // i = i + 1
+i--   // i = i - 1
+i += 2 // i = i + 2</code></pre><p>A countdown uses a decreasing counter:</p><pre><code>for (let i = 10; i &gt;= 1; i--) {
+  console.log(i);
+}</code></pre></section>
+<section class="chapter" id="ch3"><p class="label">PART 03</p><h2>Watch a loop think</h2><p>The body executes first, then the update happens, then JavaScript checks the condition again.</p><div class="table-wrap"><table><tr><th>Check</th><th>i</th><th>i &lt;= 5?</th><th>Result</th></tr><tr><td>1</td><td>1</td><td>Yes</td><td>Print 1</td></tr><tr><td>2</td><td>2</td><td>Yes</td><td>Print 2</td></tr><tr><td>3</td><td>3</td><td>Yes</td><td>Print 3</td></tr><tr><td>4</td><td>4</td><td>Yes</td><td>Print 4</td></tr><tr><td>5</td><td>5</td><td>Yes</td><td>Print 5</td></tr><tr><td>6</td><td>6</td><td>No</td><td>Stop; 6 is not printed</td></tr></table></div><p>Changing the condition or update changes the sequence. For example, <code>i += 2</code> generates 2, 4, 6, 8, 10 when the loop starts at 2.</p></section>
+<section class="chapter" id="ch4"><p class="label">PART 04</p><h2>Mathematics: counting and sequences</h2><p>A loop can generate an <b>arithmetic sequence</b>, where consecutive terms have a constant difference.</p><div class="table-wrap"><table><tr><th>Sequence</th><th>Common difference</th></tr><tr><td>1, 2, 3, 4, 5</td><td>+1</td></tr><tr><td>2, 4, 6, 8, 10</td><td>+2</td></tr><tr><td>5, 10, 15, 20</td><td>+5</td></tr><tr><td>100, 90, 80, 70</td><td>−10</td></tr></table></div><pre><code>// Multiples of 5
+for (let i = 5; i &lt;= 50; i += 5) console.log(i);
+
+// 100 down to 50, in steps of 10
+for (let i = 100; i &gt;= 50; i -= 10) console.log(i);</code></pre><p>The nth term of an arithmetic sequence is:</p><div class="equation">aₙ = a₁ + (n − 1)d</div><p>For 3, 7, 11, 15, 19: the first term is 3 and the common difference is 4. The fifth term is <code>3 + (5 − 1) × 4 = 19</code>.</p><pre><code>for (let i = 3; i &lt;= 19; i += 4) console.log(i);</code></pre><p>Mathematics gives us the pattern. JavaScript automates it.</p></section>
+<section class="chapter" id="ch5"><p class="label">PART 05</p><h2>Off-by-one errors: where did 5 go?</h2><pre><code>for (let i = 1; i &lt; 5; i++) console.log(i);
+// 1, 2, 3, 4</code></pre><p><code>&lt; 5</code> means strictly less than 5, so 5 is excluded. Use <code>&lt;= 5</code> to include it. An <b>off-by-one error</b> happens when a loop runs one time too many or too few.</p><div class="table-wrap"><table><tr><th>Condition</th><th>Meaning</th></tr><tr><td><code>i &lt; 5</code></td><td>Less than 5</td></tr><tr><td><code>i &lt;= 5</code></td><td>Less than or equal to 5</td></tr><tr><td><code>i &gt; 5</code></td><td>Greater than 5</td></tr><tr><td><code>i &gt;= 5</code></td><td>Greater than or equal to 5</td></tr></table></div></section>
+<section class="chapter" id="ch6"><p class="label">PART 06</p><h2>The <code>while</code> loop</h2><p>A <code>while</code> loop repeats as long as its condition is true. Initialize and update the counter separately.</p><pre><code>let i = 1;
+while (i &lt;= 5) {
+  console.log(i);
+  i++;
+}</code></pre><p>Use <code>for</code> when you generally know the number of repetitions. Use <code>while</code> when repetition depends on a condition and the number of repetitions may not be known in advance.</p><pre><code>let password = "";
+while (password !== "potato123") {
+  password = "potato123"; // Demonstration only
+}
+console.log("Access granted!");</code></pre><p>This example assigns a value only to demonstrate the condition changing. A real login must obtain input and validate credentials securely on a server.</p></section>
+<section class="chapter" id="ch7"><p class="label">PART 07</p><h2>The <code>do...while</code> loop</h2><p>A <code>do...while</code> checks its condition after running the body, so the body always executes at least once.</p><pre><code>let i = 100;
+do {
+  console.log("Hello!");
+} while (i &lt; 5);
+// Prints Hello! once
+
+let j = 100;
+while (j &lt; 5) {
+  console.log("This never prints");
+}</code></pre><div class="table-wrap"><table><tr><th>Loop</th><th>When condition is checked</th><th>Runs at least once?</th></tr><tr><td>for</td><td>Before each iteration</td><td>No</td></tr><tr><td>while</td><td>Before each iteration</td><td>No</td></tr><tr><td>do...while</td><td>After each iteration</td><td>Yes</td></tr></table></div></section>
+<section class="chapter" id="ch8"><p class="label">PART 08</p><h2><code>break</code>: escape the loop</h2><p><code>break</code> immediately terminates the nearest loop.</p><pre><code>for (let i = 1; i &lt;= 10; i++) {
+  if (i === 5) break;
+  console.log(i);
+}
+// 1, 2, 3, 4</code></pre><p>Patient search example:</p><pre><code>const patientIDs = [101, 102, 103, 104, 105];
+const targetID = 103;
+
+for (let i = 0; i &lt; patientIDs.length; i++) {
+  if (patientIDs[i] === targetID) {
+    console.log("Patient found!");
+    break;
+  }
+  console.log("Checking patient:", patientIDs[i]);
+}</code></pre><p>Once the target is found, there is no reason to keep checking later entries. The square brackets and arrays will be explored in depth in a future lesson.</p></section>
+<section class="chapter" id="ch9"><p class="label">PART 09</p><h2><code>continue</code>: skip this iteration</h2><p><code>continue</code> skips the rest of the current iteration and moves to the next one.</p><pre><code>for (let i = 1; i &lt;= 5; i++) {
+  if (i === 3) continue;
+  console.log(i);
+}
+// 1, 2, 4, 5</code></pre><p>Imagine patient record 3 is incomplete and should be skipped:</p><pre><code>for (let i = 1; i &lt;= 5; i++) {
+  if (i === 3) continue;
+  console.log("Processing patient:", i);
+}</code></pre><p><b>Remember:</b> <code>break</code> = leave the building. <code>continue</code> = skip this potato and inspect the next one.</p></section>
+<section class="chapter" id="ch10"><p class="label">PART 10</p><h2>Infinite loops: the computer has lost its mind</h2><pre><code>let i = 1;
+while (i &lt;= 5) {
+  console.log(i);
+  // Forgot i++ — i never changes!
+}</code></pre><p>The condition remains true forever because <code>i</code> stays at 1. This is an <b>infinite loop</b>. Always check that the loop has a starting value, a condition that can become false, and an update that moves toward the stopping point.</p><pre><code>let i = 1;
+while (i &lt;= 5) {
+  console.log(i);
+  i++;
+}</code></pre><p>Test unknown loops with a small limit before using them in a real application.</p></section>
+<section class="chapter" id="ch11"><p class="label">PART 11</p><h2>Nested loops: a loop inside a loop</h2><pre><code>for (let i = 1; i &lt;= 3; i++) {
+  for (let j = 1; j &lt;= 2; j++) {
+    console.log("i =", i, "j =", j);
+  }
+}</code></pre><p>The inner loop completes all its iterations for every single outer-loop iteration. The outer loop runs 3 times and the inner loop runs 2 times each time.</p><div class="equation">Total inner executions = 3 × 2 = 6</div><p>If the outer loop runs 10 times and the inner loop runs 5 times per outer iteration, the inner body runs 10 × 5 = 50 times.</p></section>
+<section class="chapter" id="ch12"><p class="label">PART 12</p><h2>Build a multiplication table</h2><pre><code>for (let i = 1; i &lt;= 10; i++) {
+  console.log("5 x " + i + " = " + (5 * i));
+}</code></pre><p>Nested loops can generate every table from 1 through 10:</p><pre><code>for (let table = 1; table &lt;= 10; table++) {
+  console.log("TABLE OF", table);
+  for (let i = 1; i &lt;= 10; i++) {
+    console.log(table + " x " + i + " = " + (table * i));
+  }
+  console.log("---------------");
+}</code></pre><p>The changing counter is multiplied by the table number. Your mathematics teacher has just been replaced by a loop.</p></section>
+<section class="chapter" id="ch13"><p class="label">PART 13</p><h2>Mathematics: sum of numbers</h2><p>We can add the numbers from 1 to 100 with an <b>accumulator</b> — a variable that collects a running result.</p><pre><code>let total = 0;
+for (let i = 1; i &lt;= 100; i++) {
+  total = total + i;
+}
+console.log(total); // 5050</code></pre><p>After the first five iterations, the running totals are 1, 3, 6, 10 and 15. Accumulators can collect sums, bills, marks, patients or completed tasks.</p><p>There is also a mathematical shortcut for the first n positive integers:</p><div class="equation">S = n(n + 1) / 2</div><pre><code>const n = 100;
+const sum = n * (n + 1) / 2;
+console.log(sum); // 5050</code></pre><p>One method uses repetition; the other uses a formula. Both produce the same answer.</p></section>
+<section class="chapter" id="ch14"><p class="label">PART 14</p><h2>Factorial: mathematics gets weird</h2><p>Factorial is written with an exclamation mark. <code>5!</code> means 5 × 4 × 3 × 2 × 1 = 120. Factorials appear in probability, combinations and permutations.</p><pre><code>let number = 5;
+let factorial = 1;
+
+for (let i = 1; i &lt;= number; i++) {
+  factorial = factorial * i;
+}
+console.log(factorial); // 120</code></pre><p>The accumulator starts at 1 because multiplying by 0 would make every result zero. A special mathematical definition is <code>0! = 1</code>.</p><div class="table-wrap"><table><tr><th>i</th><th>Calculation</th><th>Factorial</th></tr><tr><td>1</td><td>1 × 1</td><td>1</td></tr><tr><td>2</td><td>1 × 2</td><td>2</td></tr><tr><td>3</td><td>2 × 3</td><td>6</td></tr><tr><td>4</td><td>6 × 4</td><td>24</td></tr><tr><td>5</td><td>24 × 5</td><td>120</td></tr></table></div><p>JavaScript's ordinary <code>Number</code> type cannot represent very large factorials exactly. Later, we will learn about <code>BigInt</code>.</p></section>
+<section class="chapter" id="ch15"><p class="label">PART 15 · MINI PROJECT</p><h2>Patient list processor 🏥</h2><p>An array is an ordered collection. Array positions (indexes) start at zero.</p><pre><code>const patients = ["Amit", "Riya", "Rahul", "Neha", "Vikram"];
+
+for (let i = 0; i &lt; patients.length; i++) {
+  console.log("Patient:", patients[i]);
+}</code></pre><p><code>patients.length</code> gives the number of entries. <code>patients[i]</code> accesses the entry at position i. For five entries, valid indexes are 0 through 4, so use <code>i &lt; patients.length</code>, not <code>i &lt;= patients.length</code>.</p><h3>Calculate total patient bills</h3><pre><code>const bills = [500, 750, 1200, 300, 900];
+let totalRevenue = 0;
+
+for (let i = 0; i &lt; bills.length; i++) {
+  totalRevenue += bills[i];
+}
+console.log("Total revenue:", totalRevenue); // 3650</code></pre><h3>Count bills above ₹700</h3><pre><code>let expensiveBills = 0;
+for (let i = 0; i &lt; bills.length; i++) {
+  if (bills[i] &gt; 700) expensiveBills++;
+}
+console.log(expensiveBills); // 3</code></pre><p>We combined variables, arrays, loops, conditions, comparisons and arithmetic. This is how programming concepts work together. These are teaching examples, not real patient-record or billing software.</p></section>
+<section class="chapter" id="loopLab"><p class="label">INTERACTIVE LAB</p><h2>JavaScript Loop Laboratory</h2><p>Change the starting number, ending number and step size. The lab generates the sequence and shows how many iterations occur. It supports increasing sequences.</p><div class="interactive loop-lab"><h3>🔁 LOOP MACHINE</h3><div class="lab-fields"><label for="loopStart">Starting number<input id="loopStart" type="number" value="1"></label><label for="loopEnd">Ending number<input id="loopEnd" type="number" value="10"></label><label for="loopStep">Step size<input id="loopStep" type="number" min="1" value="1"></label></div><div class="quick-tests"><button type="button" class="secondary" data-loop="1,20,2">Odd numbers</button><button type="button" class="secondary" data-loop="5,50,5">Multiples of 5</button><button type="button" class="secondary" data-loop="10,10,1">One iteration</button><button type="button" class="secondary" data-loop="0,30,3">Steps of 3</button><button type="button" class="secondary" id="resetLoop">Reset experiment</button></div><div class="detective-output"><small>LOOP OUTPUT</small><strong id="loopCount">10 iterations</strong><span id="loopOutput">1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10</span></div><p class="lab-note" id="loopMessage" aria-live="polite">Change any value to run the experiment again.</p></div></section>
+<section class="chapter" id="ch17"><p class="label">PART 17</p><h2>Common loop mistakes</h2><div class="table-wrap"><table><tr><th>Mistake</th><th>Problem</th><th>Correction</th></tr><tr><td>Forgetting <code>i++</code></td><td>Possible infinite loop</td><td>Update the counter</td></tr><tr><td>Using <code>&lt;</code> instead of <code>&lt;=</code></td><td>Last value excluded</td><td>Check the boundary</td></tr><tr><td>Starting array index at 1</td><td>First element skipped</td><td>Start at 0</td></tr><tr><td>Using <code>&lt;= array.length</code></td><td>Nonexistent index accessed</td><td>Use <code>&lt; array.length</code></td></tr><tr><td>Using <code>i--</code> accidentally</td><td>Counter moves wrong way</td><td>Check update direction</td></tr><tr><td>Confusing break and continue</td><td>Wrong control flow</td><td>Break exits; continue skips</td></tr></table></div></section>
+<section class="chapter" id="exam"><p class="label">FINAL EXAM · 10 QUESTIONS</p><h2>Loop survival test</h2><p>Choose one answer per question, then submit. Read the explanations and aim for at least 70%.</p><form id="examForm">
+<div class="question" data-answer="b" data-explain="A loop repeatedly executes a block of code while its condition allows it."><b>1. What does a loop do?</b><label><input type="radio" name="q1" value="a"> Stores a picture</label><label><input type="radio" name="q1" value="b"> Repeats code</label><label><input type="radio" name="q1" value="c"> Deletes variables</label><label><input type="radio" name="q1" value="d"> Changes HTML automatically</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="The increment operator increases a numeric variable by one."><b>2. What does i++ mean?</b><label><input type="radio" name="q2" value="a"> i becomes zero</label><label><input type="radio" name="q2" value="b"> i increases by 1</label><label><input type="radio" name="q2" value="c"> i decreases by 1</label><label><input type="radio" name="q2" value="d"> i is multiplied by itself</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="The values 1, 2, 3, 4 and 5 satisfy i <= 5. The next check fails."><b>3. How many times does for (let i=1; i&lt;=5; i++) run?</b><label><input type="radio" name="q3" value="a"> 4</label><label><input type="radio" name="q3" value="b"> 5</label><label><input type="radio" name="q3" value="c"> 6</label><label><input type="radio" name="q3" value="d"> Infinite</label><p class="explanation"></p></div>
+<div class="question" data-answer="c" data-explain="do...while checks the condition after executing its body."><b>4. Which loop always executes its body at least once?</b><label><input type="radio" name="q4" value="a"> for</label><label><input type="radio" name="q4" value="b"> while</label><label><input type="radio" name="q4" value="c"> do...while</label><label><input type="radio" name="q4" value="d"> None</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="break immediately terminates the nearest loop."><b>5. What does break do?</b><label><input type="radio" name="q5" value="a"> Skips one iteration</label><label><input type="radio" name="q5" value="b"> Stops the loop</label><label><input type="radio" name="q5" value="c"> Restarts the program</label><label><input type="radio" name="q5" value="d"> Adds one to the counter</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="continue skips the rest of this iteration and proceeds to the next one."><b>6. What does continue do?</b><label><input type="radio" name="q6" value="a"> Stops the whole loop</label><label><input type="radio" name="q6" value="b"> Skips the current iteration</label><label><input type="radio" name="q6" value="c"> Deletes the counter</label><label><input type="radio" name="q6" value="d"> Prints the next number twice</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="The loop starts at 2 and adds 2 each time, stopping after 6."><b>7. What does for(let i=2; i&lt;=6; i+=2) print?</b><label><input type="radio" name="q7" value="a"> 1, 2, 3, 4, 5, 6</label><label><input type="radio" name="q7" value="b"> 2, 4, 6</label><label><input type="radio" name="q7" value="c"> 2, 3, 4, 5, 6</label><label><input type="radio" name="q7" value="d"> 2, 4</label><p class="explanation"></p></div>
+<div class="question" data-answer="d" data-explain="5! = 5 × 4 × 3 × 2 × 1 = 120."><b>8. What is 5! (5 factorial)?</b><label><input type="radio" name="q8" value="a"> 15</label><label><input type="radio" name="q8" value="b"> 25</label><label><input type="radio" name="q8" value="c"> 100</label><label><input type="radio" name="q8" value="d"> 120</label><p class="explanation"></p></div>
+<div class="question" data-answer="a" data-explain="An accumulator stores a running result, such as a sum or total."><b>9. What does an accumulator do?</b><label><input type="radio" name="q9" value="a"> Collects a running result</label><label><input type="radio" name="q9" value="b"> Stops the loop</label><label><input type="radio" name="q9" value="c"> Creates an HTML page</label><label><input type="radio" name="q9" value="d"> Changes a string to a number</label><p class="explanation"></p></div>
+<div class="question" data-answer="b" data-explain="The inner loop runs 3 times for each of 4 outer iterations: 4 × 3 = 12."><b>10. An outer loop runs 4 times and an inner loop runs 3 times per outer iteration. How many inner executions occur?</b><label><input type="radio" name="q10" value="a"> 7</label><label><input type="radio" name="q10" value="b"> 12</label><label><input type="radio" name="q10" value="c"> 4</label><label><input type="radio" name="q10" value="d"> 3</label><p class="explanation"></p></div>
+<button class="primary" type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Try again</button><div class="exam-result" id="examResult" role="status">0/10 answered</div></form></section>
+<section class="chapter" id="homework"><p class="label">HOMEWORK</p><h2>The loop challenge</h2><ol><li>Print numbers from 1 to 100.</li><li>Print every even number between 1 and 50. Hint: increase by 2 or use <code>%</code>.</li><li>Generate the multiplication table of a chosen number from 1 to 10.</li><li>Calculate the sum of all numbers from 1 to 500.</li><li>Calculate the factorial of 7.</li><li>For <code>const bills = [250, 500, 750, 1000, 1250]</code>, calculate total revenue, count bills greater than ₹500 and calculate the average bill.</li><li>Use nested loops to produce a triangle: <code>*</code>, <code>**</code>, <code>***</code>, <code>****</code>, <code>*****</code>. Hint: <code>"*".repeat(3)</code> produces <code>***</code>.</li></ol><h3>What you learned</h3><p>Iteration, for/while/do...while, counters, sequences, off-by-one errors, break, continue, infinite and nested loops, multiplication tables, accumulators, summation, factorials and processing arrays.</p><div class="next-lesson"><span>NEXT LESSON · 007</span><h2>Functions: stop writing the same code 47 times 🧠</h2><p>Learn reusable code blocks, declarations, expressions, parameters, arguments, return values, scope, default parameters and arrow functions.</p><a href="index.html#curriculum">Back to the course curriculum ↗</a></div></section>
+</article></div></main><footer><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><p>Learn · Practise · Build · Repeat.</p><a href="#top">Back to top ↑</a></footer></body></html>
