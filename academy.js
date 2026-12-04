@@ -1,6 +1,17 @@
 (() => {
   const KEY = "jsu_academy_v1";
-  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { lessons: {}, challenges: {}, saved: [] }; } catch { return { lessons: {}, challenges: {}, saved: [] }; } };
+  const empty = () => ({ lessons: {}, challenges: {}, saved: [] });
+  const read = () => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!stored || typeof stored !== "object" || Array.isArray(stored)) return empty();
+      return {
+        lessons: stored.lessons && typeof stored.lessons === "object" && !Array.isArray(stored.lessons) ? stored.lessons : {},
+        challenges: stored.challenges && typeof stored.challenges === "object" && !Array.isArray(stored.challenges) ? stored.challenges : {},
+        saved: Array.isArray(stored.saved) ? stored.saved.filter(item => item && typeof item === "object" && typeof item.code === "string") : []
+      };
+    } catch { return empty(); }
+  };
   const write = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
   const lessonNames = ["Programming basics", "Variables", "Data types", "Operators", "Conditionals", "Loops", "Functions", "Arrays", "Objects", "DOM", "Events", "Strings", "Numbers & Math", "Type Conversion & Coercion", "Error Handling & Debugging", "Numbers & the Math Object", "Strings & Text Processing", "Scope, Hoisting & the Temporal Dead Zone", "Closures", "Callbacks & Higher-Order Functions", "Asynchronous JavaScript & the Event Loop", "Promises & Promise Chaining"];
   const lessonFiles = ["lesson-001.html", "lesson-002.html", "lesson-003.html", "lesson-004.html", "lesson-005.html", "lesson-006.html", "lesson-007.html", "lesson-008.html", "lesson-009.html", "lesson-010.html", "lesson-011.html", "lesson-012.html", "lesson-013.html", "lesson-014.html", "lesson-015.html", "lesson-016.html", "lesson-017.html", "lesson-018.html", "lesson-019.html", "lesson-020.html", "lesson-021.html", "lesson-022.html"];
@@ -32,7 +43,7 @@
       questions.forEach(q => { const selected = q.querySelector("input:checked"); if (selected && selected.value === q.dataset.answer) score++; });
       if (score / questions.length >= .7) {
         const current = read(); current.lessons[id] = { done: true, score, total: questions.length, at: new Date().toISOString(), source: "exam" }; write(current);
-        const state = document.getElementById("lessonProgressState"); if (state) state.textContent = "Lesson ' + id + ' completed · exam passed (" + score + "/" + questions.length + ")";
+        const state = document.getElementById("lessonProgressState"); if (state) state.textContent = "Lesson " + id + " completed · exam passed (" + score + "/" + questions.length + ")";
         const widget = document.querySelector(".lesson-progress-widget"); if (widget) { widget.classList.add("completed"); widget.querySelector("button").textContent = "Completed ✓"; }
       }
     });
