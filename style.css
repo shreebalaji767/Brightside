@@ -28,3 +28,4 @@ h1,h2,h3,p{margin-top:0}h1{font-size:clamp(3.4rem,6vw,6.2rem);line-height:.99;le
 .course-promo-note>span:not(.potato-mark){font-family:'Playfair Display',serif;font-size:2rem;line-height:1.2}
 .course-promo-note small{font-size:.62rem;letter-spacing:.12em;color:#68765c;margin-top:15px}
 @media(max-width:650px){.course-promo{padding-top:65px;padding-bottom:70px}.course-promo-inner{grid-template-columns:1fr;gap:30px}.course-promo-note{min-height:210px}}
+\n.course-links{display:flex;flex-wrap:wrap;gap:12px}.course-links .button{margin-top:8px}\n
