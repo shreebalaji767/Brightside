@@ -37,7 +37,7 @@ header nav a:hover{background:rgba(255,255,255,.55)}
   box-shadow:0 10px 30px rgba(34,58,43,.055),inset 0 1px rgba(255,255,255,.78)
 }
 .lesson-grid,.cards{align-items:stretch}
-.lesson-card,.card,.feature-card,.challenge-panel,.editor-card,.output-card,.challenge-tip,
+.lesson-card,.card,.feature-card,.chapter,.challenge-panel,.editor-card,.output-card,.challenge-tip,
 .interactive,.project-preview,.billing-card,.variable-lab,.exam-form,.lab-card,.lab-panel,
 .practice-card,.workspace-card,.toc,.teaching-note,.next,.next-lesson,.next-preview,
 .how-grid article,.coming-soon,.code-window,.editor-shell,.result-card,.question-card{
@@ -78,15 +78,25 @@ footer{background:rgba(255,255,255,.32)!important;border-color:rgba(255,255,255,
   header nav{background:rgba(249,253,250,.9)!important;backdrop-filter:blur(22px)}
   header nav.open,header nav.mobile-open{display:flex}
   .toc{position:static}
-  .lesson-card{border-radius:16px!important}
+  .lesson-card,.chapter{border-radius:16px!important}
+  .chapter{padding:20px!important}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
 }
 
-/* Shared animated glass cards for every lesson page — visual-only layer. */
+/* Every lesson section is a complete glass card, consistently across lessons 001–032. */
 .chapter{
   position:relative;
+  display:flow-root;
+  padding:clamp(22px,3.2vw,38px)!important;
+  margin-bottom:clamp(22px,3vw,34px)!important;
+  border:1px solid var(--glass-line)!important;
+  border-bottom:1px solid var(--glass-line)!important;
+  border-radius:20px!important;
+  background:var(--glass-surface)!important;
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:var(--glass-shadow),inset 0 1px rgba(255,255,255,.82)!important;
   overflow:hidden;
   transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease;
   animation:glass-card-arrive .48s cubic-bezier(.2,.7,.25,1) both;
