@@ -48,6 +48,51 @@
       }
     });
   }
+  // Curriculum finder: search every lesson card without changing the lesson content.
+  const lessonSearch = document.getElementById("lessonSearch");
+  const lessonCategory = document.getElementById("lessonCategory");
+  const lessonResultCount = document.getElementById("lessonResultCount");
+  const lessonEmpty = document.getElementById("lessonEmpty");
+  const lessonGrid = document.querySelector(".curriculum .lesson-grid");
+  if (lessonSearch && lessonCategory && lessonGrid) {
+    const lessonCards = [...lessonGrid.querySelectorAll(".lesson-card")];
+    const categoryFor = card => {
+      const number = Number(card.querySelector(".lesson-number")?.textContent.match(/\\d+/)?.[0] || 0);
+      if (number <= 9) return "foundation";
+      if (number <= 20) return "core";
+      if (number <= 31) return "advanced";
+      return "fullstack";
+    };
+    const filterLessons = () => {
+      const query = lessonSearch.value.trim().toLocaleLowerCase();
+      const category = lessonCategory.value;
+      let visible = 0;
+      lessonCards.forEach(card => {
+        const matchesText = !query || card.textContent.toLocaleLowerCase().includes(query);
+        const matchesCategory = category === "all" || categoryFor(card) === category;
+        const show = matchesText && matchesCategory;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      if (lessonResultCount) lessonResultCount.textContent = visible + (visible === 1 ? " lesson" : " lessons");
+      if (lessonEmpty) lessonEmpty.hidden = visible !== 0;
+    };
+    lessonSearch.addEventListener("input", filterLessons);
+    lessonCategory.addEventListener("change", filterLessons);
+    document.addEventListener("keydown", event => {
+      if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+          !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+        event.preventDefault();
+        lessonSearch.focus();
+      }
+      if (event.key === "Escape" && document.activeElement === lessonSearch) {
+        lessonSearch.value = "";
+        filterLessons();
+        lessonSearch.blur();
+      }
+    });
+    filterLessons();
+  }
   window.AcademyProgress = {
     markChallenge(id) { const current = read(); current.challenges[String(id)] = true; write(current); },
     get() { return read(); },
