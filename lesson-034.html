@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 034: learn databases and SQL, SQLite, tables, relationships, joins, transactions, indexes, normalization and connect Express to persistent storage.">
+<title>Lesson 034 — Databases & SQL | JavaScript University</title>
+<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-034.css"><link rel="stylesheet" href="design-system.css"><link rel="stylesheet" href="lesson-platform.css"><link rel="stylesheet" href="glass-system.css?v=1">
+<link rel="icon" type="image/png" href="./javascript-logo.png?v=logo-20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-034.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-033.html">Lesson 033</a><a href="practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 034 · BEGINNER → INTERMEDIATE</p><h1>Databases & SQL: teaching JavaScript to remember things <em>after the server restarts</em></h1><p class="subtitle">Store patients, doctors, appointments and billing records permanently using databases, SQL, tables, relationships and Node.js.</p><div class="meta"><span>JAVASCRIPT + SQL</span><span>DATABASE DEVELOPMENT</span><span>28 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 033, we built an Express.js hospital API. It could create, retrieve, update and delete patients. But our patient records lived in an ordinary JavaScript array:</p><pre><code>const patients = [
+  { id: 1, name: "Amit", age: 32 },
+  { id: 2, name: "Pooja", age: 28 }
+];</code></pre><p>Restart the server and that in-memory array disappears. The receptionist now has an empty screen.</p><p><strong>Patient:</strong> Where is my record?</p><p><strong>Receptionist:</strong> Have you tried being born again?</p><p>We need permanent storage. We need a <strong>DATABASE</strong>.</p></section>
+
+<section class="chapter" id="part-01"><p class="label">PART 01</p><h2>WHAT THE HELL IS A DATABASE?</h2><p>A database is an organized system for storing, managing and retrieving information. A hospital might store patients, doctors, appointments, bills, medicines, employees and payments.</p><p>Separate paper notebooks become difficult to search, update and keep consistent. Databases provide structure, querying, concurrency controls and rules for relationships.</p><h3>JavaScript array vs database</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>In-memory array</th><th>Database</th></tr></thead><tbody><tr><td>Usually lives in application memory</td><td>Designed for persistent storage</td></tr><tr><td>Lost when process ends unless separately saved</td><td>Committed data survives ordinary server restarts</td></tr><tr><td>Search with JavaScript code</td><td>Queries and indexes</td></tr><tr><td>No automatic relational constraints</td><td>Can enforce keys, constraints and relationships</td></tr></tbody></table></div><p>A database is not simply a giant array. It is a system designed to manage information reliably.</p><h3>Database vocabulary</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody><tr><td>Database</td><td>Organized collection of data</td></tr><tr><td>Table</td><td>Collection of related records</td></tr><tr><td>Row / record</td><td>One individual entry</td></tr><tr><td>Column</td><td>One attribute or field</td></tr><tr><td>Query</td><td>Request to read or modify data</td></tr><tr><td>Schema</td><td>Structure and rules</td></tr><tr><td>Index</td><td>Structure that can speed up selected searches</td></tr><tr><td>Primary key</td><td>Unique identifier for a row</td></tr><tr><td>Foreign key</td><td>Reference to a row in another table</td></tr></tbody></table></div></section>
+
+<section class="chapter" id="part-02"><p class="label">PART 02</p><h2>WHAT IS SQL?</h2><p>SQL means <strong>Structured Query Language</strong>. It is used to communicate with relational databases.</p><pre><code>console.log("Find all patients"); // JavaScript only prints text
+
+SELECT * FROM patients;           -- SQL asks the database for rows</code></pre><p>A relational database stores information in tables and connects tables through relationships. Popular systems include:</p><ul><li><strong>SQLite:</strong> lightweight database stored in a file; excellent for learning and embedded applications.</li><li><strong>PostgreSQL:</strong> powerful open-source relational database, common in professional backend systems.</li><li><strong>MySQL:</strong> widely used relational database system.</li></ul><p>We will begin with SQLite, then move to PostgreSQL in Lesson 035.</p></section>
+
+<section class="chapter" id="part-03"><p class="label">PART 03</p><h2>UNDERSTANDING TABLES, ROWS AND COLUMNS</h2><p>Imagine a <code>patients</code> table:</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>id</th><th>name</th><th>age</th><th>city</th></tr></thead><tbody><tr><td>1</td><td>Amit</td><td>32</td><td>Hansi</td></tr><tr><td>2</td><td>Pooja</td><td>28</td><td>Hisar</td></tr><tr><td>3</td><td>Ravi</td><td>45</td><td>Ambala</td></tr><tr><td>4</td><td>Neha</td><td>35</td><td>Chandigarh</td></tr></tbody></table></div><p><code>patients</code> is the table. <code>id</code>, <code>name</code>, <code>age</code> and <code>city</code> are columns. Each horizontal entry is a row, representing one patient.</p><p>Compare <code>Amit 32 Hansi</code> with <code>name = Amit, age = 32, city = Hansi</code>. The column labels tell us what each value means. A schema defines the expected structure and types.</p></section>
+
+<section class="chapter" id="part-04"><p class="label">PART 04</p><h2>SQL DATA TYPES</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Type</th><th>Purpose</th><th>Example</th></tr></thead><tbody><tr><td>INTEGER</td><td>Whole numbers</td><td><code>32</code></td></tr><tr><td>REAL</td><td>Floating-point values</td><td><code>98.6</code></td></tr><tr><td>TEXT</td><td>Text</td><td><code>'Amit'</code></td></tr><tr><td>BLOB</td><td>Binary data</td><td>File bytes</td></tr><tr><td>BOOLEAN</td><td>True/false concept in databases that support it</td><td><code>TRUE</code></td></tr><tr><td>DATE / TIMESTAMP</td><td>Date or date-time values in databases that support them</td><td><code>2026-12-05</code></td></tr></tbody></table></div><p>SQLite uses a flexible type system with storage classes INTEGER, REAL, TEXT, BLOB and NULL. Other systems, including PostgreSQL, provide richer and stricter types.</p><h3>JavaScript and SQL</h3><pre><code>const patient = { name: "Amit", age: 32, active: true };</code></pre><pre><code>CREATE TABLE patients (
+  name TEXT,
+  age INTEGER,
+  active BOOLEAN
+);</code></pre><p>JavaScript <code>Number</code> maps conceptually to numeric SQL types; <code>String</code> to TEXT/VARCHAR; <code>null</code> to SQL NULL; and JavaScript <code>Date</code> to a database date/time representation. The mapping depends on the database and driver.</p></section>
+
+<section class="chapter" id="part-05"><p class="label">PART 05</p><h2>INSTALL SQLITE AND CREATE A NODE PROJECT</h2><p>Create a project and install the packages:</p><pre><code>mkdir database-hospital
+cd database-hospital
+npm init -y
+npm install express better-sqlite3
+npm install --save-dev nodemon</code></pre><p>Suggested structure:</p><pre><code>database-hospital/
+├── server.js
+├── hospital.db              # created automatically
+├── database/
+│   ├── connection.js
+│   └── createTables.js
+├── routes/
+│   └── patientRoutes.js
+└── controllers/
+    └── patientController.js</code></pre><p>For this lesson we use <code>better-sqlite3</code>. It has a simple synchronous API that is convenient for learning and small local applications. For larger concurrent workloads, consider the database and driver architecture carefully.</p><h3>Create database/connection.js</h3><pre><code>const Database = require("better-sqlite3");
+const path = require("node:path");
+
+const db = new Database(path.join(__dirname, "..", "hospital.db"));
+db.pragma("foreign_keys = ON");
+
+module.exports = db;</code></pre><p>Opening a database file creates it if it does not exist. Using a path based on <code>__dirname</code> avoids accidentally creating the file in a different working directory. Foreign-key enforcement is enabled for this connection.</p></section>
+
+<section class="chapter" id="part-06"><p class="label">PART 06</p><h2>CREATE YOUR FIRST SQL TABLE</h2><p>Create <code>database/createTables.js</code>:</p><pre><code>const db = require("./connection");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS patients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    age INTEGER NOT NULL CHECK (age BETWEEN 0 AND 130),
+    city TEXT NOT NULL CHECK (length(trim(city)) > 0)
+  );
+`);
+
+console.log("Patients table created!");</code></pre><p>Run <code>node database/createTables.js</code>.</p><ul><li><code>CREATE TABLE</code> defines a table.</li><li><code>IF NOT EXISTS</code> avoids an error if the table already exists.</li><li><code>INTEGER PRIMARY KEY AUTOINCREMENT</code> gives each row an automatically generated unique integer ID in SQLite.</li><li><code>NOT NULL</code> forbids SQL NULL. It does not, by itself, forbid an empty string.</li><li><code>CHECK</code> adds a database-level rule. Application validation is still useful.</li></ul><p>Congratulations. You have created a database table. The computer has acquired a filing cabinet and a tiny clipboard.</p></section>
+
+<section class="chapter" id="part-07"><p class="label">PART 07</p><h2>INSERT: PUTTING DATA INTO THE DATABASE</h2><p>SQL inserts a row with <code>INSERT INTO</code>:</p><pre><code>INSERT INTO patients (name, age, city)
+VALUES ('Amit', 32, 'Hansi');
+
+INSERT INTO patients (name, age, city)
+VALUES ('Pooja', 28, 'Hisar');</code></pre><p>We did not supply IDs; SQLite generated them. From JavaScript:</p><pre><code>const db = require("./connection");
+
+const insertPatient = db.prepare(`
+  INSERT INTO patients (name, age, city)
+  VALUES (?, ?, ?)
+`);
+
+const result = insertPatient.run("Ravi", 45, "Ambala");
+console.log("New patient ID:", result.lastInsertRowid);</code></pre><p>The question marks are placeholders in a prepared statement. Values are supplied separately.</p><h3>SQL injection: do not concatenate untrusted input</h3><p><strong>Dangerous:</strong></p><pre><code>const sql = `
+  SELECT * FROM patients
+  WHERE name = '${userInput}'
+`;</code></pre><p><strong>Safer:</strong></p><pre><code>const statement = db.prepare(
+  "SELECT * FROM patients WHERE name = ?"
+);
+const patientRows = statement.all(userInput);</code></pre><p>Prepared statements keep SQL instructions separate from user-supplied values and help prevent SQL injection.</p></section>
+
+<section class="chapter" id="part-08"><p class="label">PART 08</p><h2>SELECT: READING DATA</h2><p>Retrieve every column and row:</p><pre><code>SELECT * FROM patients;</code></pre><p>Prefer specific columns when you only need some fields:</p><pre><code>SELECT name, age FROM patients;</code></pre><p>In JavaScript:</p><pre><code>const patients = db.prepare(`
+  SELECT id, name, age, city
+  FROM patients
+  ORDER BY id
+`).all();
+
+console.log(patients);</code></pre><p>Three useful <code>better-sqlite3</code> methods:</p><ul><li><code>.all()</code> returns all matching rows as an array.</li><li><code>.get()</code> returns the first matching row or <code>undefined</code>.</li><li><code>.run()</code> executes a statement that changes data and returns change metadata.</li></ul><p>Do not expose every column just because <code>SELECT *</code> is convenient. Return only information the caller is authorized to see.</p></section>
+
+<section class="chapter" id="part-09"><p class="label">PART 09</p><h2>WHERE: SEARCHING FOR SPECIFIC RECORDS</h2><pre><code>SELECT * FROM patients WHERE name = 'Amit';
+SELECT * FROM patients WHERE id = 2;
+SELECT * FROM patients WHERE age >= 30;
+SELECT * FROM patients WHERE city = 'Hansi';
+SELECT * FROM patients WHERE age >= 30 AND city = 'Hansi';</code></pre><p><code>WHERE</code> filters rows. Common operators:</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Operator</th><th>Meaning</th></tr></thead><tbody><tr><td><code>AND</code></td><td>Both conditions true</td></tr><tr><td><code>OR</code></td><td>At least one condition true</td></tr><tr><td><code>NOT</code></td><td>Negates a condition</td></tr><tr><td><code>=</code>, <code>!=</code>, <code>&lt;&gt;</code></td><td>Equal / not equal</td></tr><tr><td><code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td><td>Numeric or ordered comparisons</td></tr></tbody></table></div><p>Mathematics connection: if ages are [18, 25, 30, 32, 45], then <code>WHERE age &gt;= 30</code> returns [30, 32, 45]. SQL performs the filtering for us.</p></section>
+
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>ORDER BY: SORTING RECORDS</h2><pre><code>SELECT * FROM patients ORDER BY age ASC;
+SELECT * FROM patients ORDER BY age DESC;
+SELECT * FROM patients ORDER BY name ASC;
+SELECT * FROM patients
+WHERE age >= 30
+ORDER BY age DESC;</code></pre><p><code>ASC</code> means ascending; <code>DESC</code> means descending. Filtering selects matching rows, then ordering sorts the result. Add a stable tie-breaker when pagination or repeatable ordering matters, for example <code>ORDER BY age ASC, id ASC</code>.</p></section>
+
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>LIMIT AND OFFSET: PAGINATION</h2><p>Do not send 50,000 patients to one webpage. Return a manageable page:</p><pre><code>SELECT * FROM patients ORDER BY id LIMIT 10;
+SELECT * FROM patients ORDER BY id LIMIT 10 OFFSET 10;</code></pre><p>Formula:</p><p class="formula">offset = (page − 1) × limit</p><p>For page 3 with 10 items:</p><pre><code>const page = 3;
+const limit = 10;
+const offset = (page - 1) * limit; // 20
+
+const rows = db.prepare(`
+  SELECT id, name, age, city
+  FROM patients
+  ORDER BY id
+  LIMIT ? OFFSET ?
+`).all(limit, offset);</code></pre><p>Validate that page and limit are positive integers, cap the maximum page size, and use deterministic ordering. Very large offsets can become expensive; cursor/keyset pagination is another approach.</p></section>
+
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>UPDATE: MODIFYING DATA</h2><pre><code>UPDATE patients
+SET city = 'Hisar'
+WHERE id = 1;</code></pre><p>Without <code>WHERE</code>, every row would be updated. The hospital has relocated an entire population without buying a bus.</p><pre><code>const updatePatient = db.prepare(`
+  UPDATE patients SET city = ? WHERE id = ?
+`);
+
+const result = updatePatient.run("Hisar", 1);
+console.log("Updated rows:", result.changes);</code></pre><p><code>result.changes</code> reports how many rows were affected. Check the target ID and validate values before executing an update.</p></section>
+
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>DELETE: REMOVING DATA</h2><pre><code>DELETE FROM patients WHERE id = 2;</code></pre><p>Without <code>WHERE</code>, every row is deleted while the table remains. Be extremely careful.</p><p><strong>Medical-record warning:</strong> real systems should not casually delete clinical records. Retention, correction, audit, privacy and legal requirements need deliberate design. Archival or soft deletion may be appropriate in some workflows, but it is not a substitute for a compliant retention policy.</p></section>
+
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>PRIMARY KEYS: UNIQUE IDENTIFIERS</h2><p>Two patients can both be named Amit. Names can be duplicated, changed or misspelled, so use a stable identifier.</p><pre><code>CREATE TABLE doctors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  specialization TEXT NOT NULL
+);</code></pre><p>A primary key uniquely identifies each row and cannot be NULL. A patient ID is an identifier; it is not proof that the current user is allowed to access that patient.</p></section>
+
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>FOREIGN KEYS: CONNECTING TABLES</h2><p>A hospital has patients, doctors and appointments. An appointment should refer to an existing patient and doctor.</p><pre><code>CREATE TABLE appointments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER NOT NULL,
+  doctor_id INTEGER NOT NULL,
+  appointment_date TEXT NOT NULL,
+  FOREIGN KEY (patient_id) REFERENCES patients(id),
+  FOREIGN KEY (doctor_id) REFERENCES doctors(id)
+);</code></pre><p><code>patient_id</code> and <code>doctor_id</code> are foreign keys. With SQLite foreign-key enforcement enabled, an appointment referring to a nonexistent patient or doctor is rejected.</p><p>Remember: in SQLite, foreign-key enforcement must be enabled on each database connection, for example with <code>db.pragma("foreign_keys = ON")</code>.</p></section>
+
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>UNDERSTANDING RELATIONSHIPS</h2><ul><li><strong>One-to-one:</strong> one person and one passport record in a simplified model. Enforce the one-to-one side with a UNIQUE constraint.</li><li><strong>One-to-many:</strong> one doctor can have many appointments. The appointment rows carry the doctor's foreign key.</li><li><strong>Many-to-many:</strong> many patients can see many doctors. An appointments table links patients and doctors and can store details such as date, status and reason.</li></ul><pre><code>patients 1 ──── * appointments * ──── 1 doctors</code></pre><p>The linking table is a central idea in relational design.</p></section>
+
+<section class="chapter" id="part-17"><p class="label">PART 17</p><h2>JOIN: COMBINING INFORMATION FROM TABLES</h2><p>We want a report with patient and doctor names for each appointment:</p><pre><code>SELECT
+  patients.name AS patient_name,
+  doctors.name AS doctor_name,
+  appointments.appointment_date
+FROM appointments
+JOIN patients
+  ON appointments.patient_id = patients.id
+JOIN doctors
+  ON appointments.doctor_id = doctors.id;</code></pre><p><code>FROM appointments</code> starts with appointments. Each <code>JOIN</code> finds the matching related row. This is an INNER JOIN: only rows with matching join conditions appear.</p><p><code>AS</code> gives an output column an alias, such as <code>patient_name</code>. Later, we will also learn LEFT JOIN for keeping unmatched rows from the left table.</p></section>
+
+<section class="chapter" id="part-18"><p class="label">PART 18</p><h2>COUNT, SUM, AVG, MIN AND MAX</h2><p>SQL can calculate across rows:</p><pre><code>SELECT COUNT(*) FROM patients;
+SELECT AVG(age) FROM patients;
+SELECT MIN(age) FROM patients;
+SELECT MAX(age) FROM patients;
+SELECT SUM(age) FROM patients;</code></pre><p>For ages 32, 28, 45 and 35:</p><p class="formula">Average = (32 + 28 + 45 + 35) / 4 = 35</p><p>These aggregate functions are useful for patient counts, average ages, revenue totals, minimum/maximum values and hospital statistics. For financial values, choose appropriate exact numeric representations rather than relying blindly on floating-point arithmetic.</p></section>
+
+<section class="chapter" id="part-19"><p class="label">PART 19</p><h2>GROUP BY AND HAVING</h2><p>Count patients in each city:</p><pre><code>SELECT city, COUNT(*) AS total_patients
+FROM patients
+GROUP BY city;</code></pre><p>Rows are grouped by city, then each group is counted. To keep only groups with at least three patients:</p><pre><code>SELECT city, COUNT(*) AS total
+FROM patients
+GROUP BY city
+HAVING COUNT(*) >= 3;</code></pre><p><code>WHERE</code> filters individual rows before grouping. <code>HAVING</code> filters groups after aggregation. Use this for appointments per doctor, revenue by department and admissions by ward.</p></section>
+
+<section class="chapter" id="part-20"><p class="label">PART 20</p><h2>CONNECT EXPRESS TO SQLITE</h2><p>Now we replace the in-memory array with persistent storage. Create <code>controllers/patientController.js</code>:</p><pre><code>const db = require("../database/connection");
+
+function getAllPatients(req, res) {
+  const patients = db.prepare(`
+    SELECT id, name, age, city
+    FROM patients ORDER BY id DESC
+  `).all();
+
+  res.json({ count: patients.length, patients });
+}
+
+function getPatientById(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid patient ID" });
+  }
+
+  const patient = db.prepare(
+    "SELECT id, name, age, city FROM patients WHERE id = ?"
+  ).get(id);
+
+  if (!patient) return res.status(404).json({ error: "Patient not found" });
+  res.json(patient);
+}
+
+function createPatient(req, res) {
+  const { name, age, city } = req.body || {};
+
+  if (typeof name !== "string" || !name.trim() ||
+      !Number.isInteger(age) || age < 0 || age > 130 ||
+      typeof city !== "string" || !city.trim()) {
+    return res.status(400).json({
+      error: "Valid name, age and city are required"
+    });
+  }
+
+  const result = db.prepare(`
+    INSERT INTO patients (name, age, city) VALUES (?, ?, ?)
+  `).run(name.trim(), age, city.trim());
+
+  const patient = db.prepare(
+    "SELECT id, name, age, city FROM patients WHERE id = ?"
+  ).get(result.lastInsertRowid);
+
+  res.status(201).json({ message: "Patient created", patient });
+}
+
+function updatePatient(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid patient ID" });
+  }
+
+  const existing = db.prepare(
+    "SELECT id FROM patients WHERE id = ?"
+  ).get(id);
+  if (!existing) return res.status(404).json({ error: "Patient not found" });
+
+  const { name, age, city } = req.body || {};
+  if ((name !== undefined && (typeof name !== "string" || !name.trim())) ||
+      (age !== undefined && (!Number.isInteger(age) || age < 0 || age > 130)) ||
+      (city !== undefined && (typeof city !== "string" || !city.trim()))) {
+    return res.status(400).json({ error: "Invalid patient information" });
+  }
+
+  const fields = [];
+  const values = [];
+  if (name !== undefined) { fields.push("name = ?"); values.push(name.trim()); }
+  if (age !== undefined) { fields.push("age = ?"); values.push(age); }
+  if (city !== undefined) { fields.push("city = ?"); values.push(city.trim()); }
+
+  if (!fields.length) {
+    return res.status(400).json({ error: "Provide at least one field to update" });
+  }
+
+  values.push(id);
+  db.prepare(`UPDATE patients SET ${fields.join(", ")} WHERE id = ?`).run(...values);
+
+  const updated = db.prepare(
+    "SELECT id, name, age, city FROM patients WHERE id = ?"
+  ).get(id);
+
+  res.json({ message: "Patient updated", patient: updated });
+}
+
+function deletePatient(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid patient ID" });
+  }
+
+  const result = db.prepare("DELETE FROM patients WHERE id = ?").run(id);
+  if (!result.changes) return res.status(404).json({ error: "Patient not found" });
+
+  res.json({ message: "Patient deleted" });
+}
+
+module.exports = {
+  getAllPatients, getPatientById, createPatient, updatePatient, deletePatient
+};</code></pre><p>Notice that array methods such as <code>find()</code> have been replaced by SQL queries. The database retrieves and modifies the records.</p><h3>Dynamic SQL safety</h3><p>The update query builds its column fragment from fixed strings written in our own code. The user cannot supply column names. Actual values still use placeholders. Parameterize values and strictly control dynamic SQL identifiers or fragments.</p><p>In a production application, also add centralized error handling, logging, authorization, request validation and tests.</p></section>
+
+<section class="chapter" id="part-21"><p class="label">PART 21</p><h2>CREATE ROUTES AND START THE APPLICATION</h2><p>Create <code>routes/patientRoutes.js</code>:</p><pre><code>const express = require("express");
+const router = express.Router();
+
+const {
+  getAllPatients, getPatientById, createPatient,
+  updatePatient, deletePatient
+} = require("../controllers/patientController");
+
+router.get("/", getAllPatients);
+router.get("/:id", getPatientById);
+router.post("/", createPatient);
+router.patch("/:id", updatePatient);
+router.delete("/:id", deletePatient);
+
+module.exports = router;</code></pre><p>Now <code>server.js</code>:</p><pre><code>const express = require("express");
+const app = express();
+const patientRoutes = require("./routes/patientRoutes");
+
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+app.use("/patients", patientRoutes);
+
+app.get("/", (req, res) => {
+  res.json({ message: "Hospital API with SQLite is running" });
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found" });
+});
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: "Internal server error" });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});</code></pre><p>Run <code>node database/createTables.js</code>, then <code>node server.js</code>. Create a patient through POST <code>/patients</code>, restart the server, then retrieve that patient again. It remains because the row is stored in <code>hospital.db</code>.</p><p><strong>Important setup note:</strong> create the patients table before starting requests. In this teaching project, the setup script is run manually; larger applications should use migrations and controlled startup checks.</p></section>
+
+<section class="chapter" id="part-22"><p class="label">PART 22</p><h2>DATABASE TRANSACTIONS: ALL OR NOTHING</h2><p>Suppose a payment workflow must record a payment and update a bill. If the first operation succeeds but the second fails, records can disagree. A transaction groups operations into one logical unit: commit all of them or roll them back.</p><pre><code>const db = require("./database/connection");
+
+const payBill = db.transaction((billId, amount) => {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw new Error("Payment must be a positive amount in paise");
+  }
+
+  const bill = db.prepare(
+    "SELECT id, total_amount, paid_amount FROM bills WHERE id = ?"
+  ).get(billId);
+
+  if (!bill) throw new Error("Bill not found");
+  if (bill.paid_amount + amount > bill.total_amount) {
+    throw new Error("Payment exceeds outstanding balance");
+  }
+
+  db.prepare(
+    "INSERT INTO payments (bill_id, amount) VALUES (?, ?)"
+  ).run(billId, amount);
+
+  db.prepare(
+    "UPDATE bills SET paid_amount = paid_amount + ? WHERE id = ?"
+  ).run(amount, billId);
+});
+
+payBill(10, 50000); // ₹500.00 if amounts are stored in paise</code></pre><p>This is a pattern demonstration: it assumes <code>bills</code> and <code>payments</code> tables exist and store money as integer paise. A real payment system must also verify the payment provider's confirmation, handle duplicate callbacks/idempotency, validate authorization and audit every operation.</p><h3>ACID</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Property</th><th>Meaning</th></tr></thead><tbody><tr><td>Atomicity</td><td>All operations succeed or none are committed</td></tr><tr><td>Consistency</td><td>Rules remain satisfied</td></tr><tr><td>Isolation</td><td>Concurrent transactions are controlled</td></tr><tr><td>Durability</td><td>Committed changes survive failures within the database's durability guarantees</td></tr></tbody></table></div><p>These are the four famous ACID properties. <code>better-sqlite3</code>'s <code>db.transaction()</code> wraps the callback in a transaction; an exception causes rollback.</p></section>
+
+<section class="chapter" id="part-23"><p class="label">PART 23</p><h2>DATABASE INDEXES: FASTER SEARCHING</h2><p>For a large table, a search such as <code>WHERE city = 'Hansi'</code> may require examining many rows. An index can help:</p><pre><code>CREATE INDEX idx_patients_city
+ON patients(city);</code></pre><p>Think of a book index: instead of reading every page, you look up a topic and jump to the relevant page.</p><p>Indexes have costs:</p><ul><li>They use storage.</li><li>They must be maintained when rows change.</li><li>They can slow some writes.</li><li>They only help when the query planner can use them effectively.</li></ul><p>Do not index every column because it sounds impressive. Measure actual query patterns and inspect query plans.</p></section>
+
+<section class="chapter" id="part-24"><p class="label">PART 24</p><h2>NORMALIZATION: STOP DUPLICATING EVERYTHING</h2><p>Imagine an appointments table repeats a patient's name and city in every appointment. If the patient moves, many rows need updates. Forget one and your database disagrees with itself.</p><p>Instead, store patient details once in <code>patients</code>, doctor details once in <code>doctors</code>, and references in <code>appointments</code>. This reduces unnecessary duplication and update anomalies.</p><h3>First three normal forms — introduction</h3><ul><li><strong>1NF:</strong> each field holds one value per row; avoid repeating groups.</li><li><strong>2NF:</strong> be in 1NF and ensure non-key attributes depend on the whole candidate key, not only part of a composite key.</li><li><strong>3NF:</strong> be in 2NF and avoid non-key attributes depending transitively on candidate keys.</li></ul><p>Normalization is about sound data structure, not blindly splitting every table into microscopic pieces. Real design balances integrity, query needs and maintainability.</p></section>
+
+<section class="chapter" id="part-25"><p class="label">PART 25</p><h2>DATABASE SECURITY: IMPORTANT RULES</h2><p>Hospital records are sensitive. Never:</p><ul><li>Store passwords as plain text.</li><li>Build SQL by concatenating untrusted input.</li><li>Expose private patient data through public endpoints.</li><li>Give every user administrator permissions.</li><li>Commit database credentials or secrets to GitHub.</li><li>Assume hiding a button protects an API endpoint.</li><li>Assume CORS is authentication.</li><li>Treat a tutorial database as a production medical-record system.</li></ul><p>A real system needs authentication, authorization, least-privilege access, audit trails, encryption, tested backups, monitoring and applicable legal compliance.</p><p><strong>A primary key identifies a record. It does not prove that a user is allowed to see that record.</strong></p></section>
+
+<section class="chapter" id="part-26"><p class="label">PART 26</p><h2>SQL PRACTICE LAB</h2><p>Assume this table:</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>id</th><th>name</th><th>age</th><th>city</th></tr></thead><tbody><tr><td>1</td><td>Amit</td><td>32</td><td>Hansi</td></tr><tr><td>2</td><td>Pooja</td><td>28</td><td>Hisar</td></tr><tr><td>3</td><td>Ravi</td><td>45</td><td>Hansi</td></tr><tr><td>4</td><td>Neha</td><td>35</td><td>Chandigarh</td></tr><tr><td>5</td><td>Karan</td><td>22</td><td>Hisar</td></tr></tbody></table></div><ol><li>Retrieve all patients: <code>SELECT * FROM patients;</code></li><li>Retrieve names only: <code>SELECT name FROM patients;</code></li><li>Find patients older than 30: <code>SELECT * FROM patients WHERE age &gt; 30;</code></li><li>Find patients from Hansi: <code>SELECT * FROM patients WHERE city = 'Hansi';</code></li><li>Sort youngest to oldest: <code>SELECT * FROM patients ORDER BY age ASC;</code></li><li>Count all patients: <code>SELECT COUNT(*) FROM patients;</code></li><li>Find average age: <code>SELECT AVG(age) FROM patients;</code></li><li>Count patients per city: <code>SELECT city, COUNT(*) FROM patients GROUP BY city;</code></li></ol></section>
+
+<section class="chapter" id="exam"><p class="label">PART 27 · INTERACTIVE KNOWLEDGE TEST</p><h2>LESSON 034 QUIZ</h2><p>Eight questions. Pass mark: 6/8.</p><form id="examForm" class="exam-form">
+<div class="question" data-answer="b"><b>1. What does SQL stand for?</b><label><input type="radio" name="q1" value="a" required> Simple Query Logic</label><label><input type="radio" name="q1" value="b"> Structured Query Language</label><label><input type="radio" name="q1" value="c"> System Question Language</label><label><input type="radio" name="q1" value="d"> Server Query Library</label></div>
+<div class="question" data-answer="c"><b>2. Which command retrieves data?</b><label><input type="radio" name="q2" value="a" required> INSERT</label><label><input type="radio" name="q2" value="b"> DELETE</label><label><input type="radio" name="q2" value="c"> SELECT</label><label><input type="radio" name="q2" value="d"> UPDATE</label></div>
+<div class="question" data-answer="a"><b>3. What is a primary key?</b><label><input type="radio" name="q3" value="a" required> A unique row identifier</label><label><input type="radio" name="q3" value="b"> A password</label><label><input type="radio" name="q3" value="c"> A table name</label><label><input type="radio" name="q3" value="d"> A database backup</label></div>
+<div class="question" data-answer="b"><b>4. Which SQL clause filters rows?</b><label><input type="radio" name="q4" value="a" required> ORDER BY</label><label><input type="radio" name="q4" value="b"> WHERE</label><label><input type="radio" name="q4" value="c"> GROUP BY</label><label><input type="radio" name="q4" value="d"> LIMIT</label></div>
+<div class="question" data-answer="b"><b>5. What does a foreign key do?</b><label><input type="radio" name="q5" value="a" required> Encrypts a database</label><label><input type="radio" name="q5" value="b"> Connects records across tables</label><label><input type="radio" name="q5" value="c"> Deletes duplicate rows</label><label><input type="radio" name="q5" value="d"> Sorts a table</label></div>
+<div class="question" data-answer="c"><b>6. Which command changes existing data?</b><label><input type="radio" name="q6" value="a" required> SELECT</label><label><input type="radio" name="q6" value="b"> CREATE</label><label><input type="radio" name="q6" value="c"> UPDATE</label><label><input type="radio" name="q6" value="d"> JOIN</label></div>
+<div class="question" data-answer="a"><b>7. What does JOIN do?</b><label><input type="radio" name="q7" value="a" required> Combines related data from tables</label><label><input type="radio" name="q7" value="b"> Restarts a server</label><label><input type="radio" name="q7" value="c"> Deletes a table</label><label><input type="radio" name="q7" value="d"> Creates a password</label></div>
+<div class="question" data-answer="b"><b>8. What is the purpose of a transaction?</b><label><input type="radio" name="q8" value="a" required> Make text bold</label><label><input type="radio" name="q8" value="b"> Group operations into an all-or-nothing unit</label><label><input type="radio" name="q8" value="c"> Create a frontend</label><label><input type="radio" name="q8" value="d"> Rename a database</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/8 answered</p></form></section>
+
+<section class="chapter" id="part-28"><p class="label">PART 28 · HOMEWORK</p><h2>BUILD A REAL DATABASE-POWERED HOSPITAL</h2><p>Create these tables after creating <code>patients</code>:</p><pre><code>CREATE TABLE doctors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  specialization TEXT NOT NULL,
+  experience INTEGER NOT NULL CHECK (experience >= 0)
+);
+
+CREATE TABLE appointments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER NOT NULL,
+  doctor_id INTEGER NOT NULL,
+  appointment_date TEXT NOT NULL,
+  FOREIGN KEY (patient_id) REFERENCES patients(id),
+  FOREIGN KEY (doctor_id) REFERENCES doctors(id)
+);</code></pre><p>Build these endpoints:</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Method</th><th>Endpoint</th><th>Task</th></tr></thead><tbody><tr><td>GET</td><td><code>/patients</code></td><td>Get all patients</td></tr><tr><td>POST</td><td><code>/patients</code></td><td>Create patient</td></tr><tr><td>GET</td><td><code>/doctors</code></td><td>Get all doctors</td></tr><tr><td>POST</td><td><code>/doctors</code></td><td>Create doctor</td></tr><tr><td>POST</td><td><code>/appointments</code></td><td>Create appointment</td></tr><tr><td>GET</td><td><code>/appointments</code></td><td>Join and return patient and doctor names</td></tr><tr><td>GET</td><td><code>/statistics</code></td><td>Calculate hospital statistics</td></tr></tbody></table></div><p>For <code>/statistics</code>, calculate total patients, total doctors, total appointments, average patient age and appointments per doctor. Use SQL wherever possible rather than loading every row and calculating everything manually in JavaScript.</p><p>Also add validation, prepared statements, authorization checks and meaningful error responses. Do not use real patient information in this learning project.</p></section>
+
+<section class="chapter" id="learned"><p class="label">LESSON 034 · COMPLETION CHECKLIST</p><h2>WHAT YOU NOW KNOW</h2><p><strong>Your database toolkit</strong></p><ul class="learning-checklist"><li>What databases are and why they matter</li><li>Relational databases and SQL</li><li>Tables, rows, columns and data types</li><li>Creating tables and constraints</li><li>INSERT, SELECT, UPDATE and DELETE</li><li>WHERE, ORDER BY, LIMIT and OFFSET</li><li>Primary keys and foreign keys</li><li>One-to-one, one-to-many and many-to-many relationships</li><li>INNER JOIN</li><li>COUNT, SUM, AVG, MIN and MAX</li><li>GROUP BY and HAVING</li><li>Connecting Express to SQLite</li><li>Prepared statements and SQL injection prevention</li><li>Transactions and ACID</li><li>Indexes and normalization</li><li>Database security fundamentals</li></ul></section>
+
+<section class="chapter" id="next-035"><p class="label">NEXT · LESSON 035</p><h2>POSTGRESQL: MOVING TO PROFESSIONAL BACKEND DATABASE DEVELOPMENT</h2><p>Next, we move from a small local database to PostgreSQL.</p><ul><li>Why PostgreSQL is widely used.</li><li>Installation and database creation.</li><li>PostgreSQL vs SQLite.</li><li><code>psql</code> terminal commands.</li><li>Schemas, tables and PostgreSQL data types.</li><li>UUIDs, constraints and relationships.</li><li>Advanced SQL and joins.</li><li>Connecting Express to PostgreSQL with <code>pg</code>.</li><li>Connection pooling and environment variables.</li><li>Database migrations.</li><li>Building a persistent hospital backend.</li></ul><p><strong>Your server has finally learned to remember things. Now we're going to teach it to remember things professionally.</strong></p><p><a class="btn btn-primary" href="index.html#curriculum">Back to course map</a></p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-033.html">← Previous: Lesson 033</a><a href="lesson-035.html">Next: Lesson 035 →</a><a href="index.html">JavaScript University home</a><span>LESSON 034 · DATABASES & SQL</span><small>© <span id="year"></span> JavaScript University</small></footer>
+</body></html>
