@@ -83,3 +83,32 @@ footer{background:rgba(255,255,255,.32)!important;border-color:rgba(255,255,255,
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
 }
+
+/* Shared animated glass cards for every lesson page — visual-only layer. */
+.chapter{
+  position:relative;
+  overflow:hidden;
+  transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease;
+  animation:glass-card-arrive .48s cubic-bezier(.2,.7,.25,1) both;
+}
+.chapter::before{
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:2px;
+  pointer-events:none;
+  background:linear-gradient(90deg,rgba(116,157,113,.5),rgba(135,175,204,.42),transparent 78%);
+  opacity:.72;
+}
+.chapter:hover{
+  transform:translateY(-3px);
+  box-shadow:0 20px 46px rgba(34,58,43,.105),inset 0 1px rgba(255,255,255,.92)!important;
+}
+@keyframes glass-card-arrive{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .chapter{animation:none!important;transition:none!important}
+  .chapter:hover{transform:none}
+}
