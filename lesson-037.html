@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 037: learn PostgreSQL transactions, ACID, concurrency, race conditions, row locks, isolation levels, deadlocks, idempotent payments and safe hospital appointment booking.">
+<title>Lesson 037 — Database Transactions, ACID & Concurrency | JavaScript University</title>
+<link rel="stylesheet" href="lesson.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lesson-037.css"><link rel="stylesheet" href="design-system.css"><link rel="stylesheet" href="lesson-platform.css"><link rel="stylesheet" href="glass-system.css?v=1">
+<link rel="icon" type="image/png" href="./javascript-logo.png?v=logo-20261204"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-037.js" defer></script><script src="academy.js" defer></script><script src="pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a class="brand" href="index.html"><img class="brand-logo" src="./javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="index.html">Home</a><a href="lesson-036.html">Lesson 036</a><a href="practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 037 · BEGINNER → INTERMEDIATE → ADVANCED</p><h1>Database transactions, ACID, concurrency <em>& race conditions</em></h1><p class="subtitle">Prevent double bookings, double payments, corrupted inventory and simultaneous-update disasters when hundreds of people use your hospital system.</p><div class="meta"><span>JAVASCRIPT + POSTGRESQL</span><span>NODE.JS + EXPRESS</span><span>15 PARTS</span><span>BACKEND ENGINEERING</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 036, we designed a complete hospital database: patients, doctors, appointments, admissions, medicines, prescriptions, invoices and payments.</p><p>Then the hospital hired two receptionists. Both tried to book the final appointment slot. The database received two requests, both saw an available slot, and chaos entered wearing a name badge.</p><p><strong>Today we teach the database to handle multiple users safely.</strong> We will use transactions, constraints, locks, isolation levels and idempotency. These are not optional decorations: they protect important business rules.</p></section>
+<nav class="toc"><b>IN THIS LESSON</b>
+<a href="#part-01">PART 01 · RACE CONDITIONS</a><a href="#part-02">PART 02 · CONCURRENCY & PARALLELISM</a><a href="#part-03">PART 03 · TRANSACTIONS</a><a href="#part-04">PART 04 · ACID PROPERTIES</a><a href="#part-05">PART 05 · MEDICINE STOCK & ATOMIC UPDATES</a><a href="#part-06">PART 06 · ROW-LEVEL LOCKING</a><a href="#part-07">PART 07 · ISOLATION LEVELS & MVCC</a><a href="#part-08">PART 08 · DEADLOCKS</a><a href="#part-09">PART 09 · DOUBLE-BOOKING PROTECTION</a><a href="#part-10">PART 10 · PAYMENT IDEMPOTENCY</a><a href="#part-11">PART 11 · NODE.JS TRANSACTION HELPER</a><a href="#part-12">PART 12 · RETRIES & SAFE ERROR HANDLING</a><a href="#part-13">PART 13 · MATHEMATICS & CAPACITY</a><a href="#part-14">PART 14 · HOSPITAL BOOKING PROJECT</a><a href="#exam">PART 15 · QUIZ</a><a href="#homework">HOMEWORK</a><a href="#learned">COMPLETION CHECKLIST</a><a href="#next-038">NEXT · LESSON 038</a></nav>
+<section class="chapter" id="part-01"><p class="label">PART 01</p><h2>WHAT THE HELL IS A RACE CONDITION?</h2><p>A race condition occurs when correctness depends on the unpredictable timing or ordering of concurrent operations. Two requests can read the same old value before either writes its update.</p><pre><code>Doctor: Dr. Sharma
+Date: 5 December
+Time: 10:00 AM
+Available slots: 1
+
+Receptionist A checks → available
+Receptionist B checks → available
+A books Rahul
+B books Priya
+DISASTER: two bookings for one slot</code></pre><p>Consider this JavaScript:</p><pre><code>let seats = 1;
+function book(name) {
+  if (seats > 0) {
+    seats--;
+    console.log(name + " booked");
+  }
+}
+book("Rahul");
+book("Priya");</code></pre><p>This exact synchronous example does <strong>not</strong> race: JavaScript runs each function to completion, so Rahul consumes the seat before Priya checks. The real race appears when the check and update are separate asynchronous database requests, or when multiple server processes share the same database.</p><pre><code>// Two independent requests can interleave:
+Request A: SELECT stock → 1
+Request B: SELECT stock → 1
+Request A: UPDATE stock = 0
+Request B: UPDATE stock = 0
+// Two sales recorded; only one item existed.</code></pre><p>The bug is not that JavaScript is randomly changing its mind. It is that the check and the action are not protected as one indivisible operation.</p></section>
+<section class="chapter" id="part-02"><p class="label">PART 02</p><h2>CONCURRENCY VS PARALLELISM</h2><p><strong>Concurrency</strong> means tasks make progress during overlapping periods. <strong>Parallelism</strong> means tasks literally execute at the same time, typically on different CPU cores.</p><pre><code>One chef switches between several dishes → concurrency
+Two chefs cook different dishes simultaneously → parallelism
+
+Request A ─┐
+Request B ─┤
+Request C ─┼──► Express API ───► PostgreSQL
+Request D ─┤
+Request E ─┘</code></pre><p>A Node.js process can handle many overlapping requests while PostgreSQL serves concurrent clients. PostgreSQL uses transactions, locks and MVCC (multiversion concurrency control) to coordinate work. Your application must still express business rules correctly.</p></section>
+<section class="chapter" id="part-03"><p class="label">PART 03</p><h2>DATABASE TRANSACTIONS: ONE LOGICAL UNIT</h2><p>A transaction groups database operations so they succeed together or are rolled back together. Imagine transferring ₹1,000 from Account A to Account B.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Account</th><th>Before</th><th>After</th></tr></thead><tbody><tr><td>A</td><td>₹5,000</td><td>₹4,000</td></tr><tr><td>B</td><td>₹2,000</td><td>₹3,000</td></tr><tr><td>Total</td><td>₹7,000</td><td>₹7,000</td></tr></tbody></table></div><p>Without a transaction, the debit could succeed and the credit fail. Money would appear to vanish into the database's suspiciously convenient black hole.</p><pre><code>BEGIN;
+
+UPDATE accounts
+SET balance = balance - 1000
+WHERE account_id = 1;
+
+UPDATE accounts
+SET balance = balance + 1000
+WHERE account_id = 2;
+
+COMMIT;</code></pre><p>If something fails before commit:</p><pre><code>BEGIN;
+UPDATE accounts SET balance = balance - 1000
+WHERE account_id = 1;
+
+-- Something went wrong.
+ROLLBACK;</code></pre><ul><li><code>BEGIN</code> starts the transaction.</li><li><code>COMMIT</code> makes its changes permanent.</li><li><code>ROLLBACK</code> cancels its uncommitted changes.</li></ul><p>PostgreSQL transactions are connection-scoped. All statements in one transaction must run on the same checked-out client when using node-postgres.</p></section>
+<section class="chapter" id="part-04"><p class="label">PART 04</p><h2>THE FOUR ACID PROPERTIES</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Letter</th><th>Property</th><th>Meaning</th></tr></thead><tbody><tr><td>A</td><td>Atomicity</td><td>All operations succeed, or none of the transaction's changes do.</td></tr><tr><td>C</td><td>Consistency</td><td>Committed work preserves constraints and defined business invariants.</td></tr><tr><td>I</td><td>Isolation</td><td>Concurrent transactions are controlled to prevent forbidden interference.</td></tr><tr><td>D</td><td>Durability</td><td>Committed changes survive failures within PostgreSQL's configured durability guarantees.</td></tr></tbody></table></div><h3>4.1 Atomicity</h3><p>If recording a payment succeeds but updating the invoice fails, roll back both database changes. A real invoice should be marked paid only when verified valid payments cover the amount due—not merely because one payment row was inserted.</p><h3>4.2 Consistency</h3><pre><code>ALTER TABLE accounts
+ADD CONSTRAINT non_negative_balance
+CHECK (balance >= 0);</code></pre><p>PostgreSQL rejects a transaction that leaves the row violating this constraint. Consistency is not magic: it depends on the rules you actually define, including constraints, foreign keys and carefully implemented business logic.</p><h3>4.3 Isolation</h3><p>Isolation governs what concurrent transactions can see and how conflicting operations interact. We will compare the levels in Part 07.</p><h3>4.4 Durability</h3><p>PostgreSQL uses write-ahead logging (WAL) to support crash recovery. Durability still depends on correct database configuration, reliable storage and the guarantees of the infrastructure. Do not treat a successful response as a substitute for backups and recovery testing.</p></section>
+<section class="chapter" id="part-05"><p class="label">PART 05</p><h2>STOP OVERSelling THE LAST MEDICINE</h2><p>Suppose one pharmacy batch has exactly one tablet. Avoid a separate read-then-write sequence. Let PostgreSQL test and decrement the stock in one atomic statement:</p><pre><code>UPDATE medicine_batches
+SET quantity_available = quantity_available - 1
+WHERE batch_id = $1
+  AND quantity_available > 0
+RETURNING quantity_available;</code></pre><p>If the first request changes stock from 1 to 0, the next request no longer matches the condition. It receives zero returned rows.</p><pre><code>async function sellOne(batchId) {
+  const result = await pool.query(
+    `UPDATE medicine_batches
+     SET quantity_available = quantity_available - 1
+     WHERE batch_id = $1 AND quantity_available > 0
+     RETURNING quantity_available`,
+    [batchId]
+  );
+
+  if (result.rowCount === 0) {
+    throw new Error("Out of stock");
+  }
+
+  return { remaining: result.rows[0].quantity_available };
+}</code></pre><p>This protects the single-row decrement. A real sale must also insert its sale/stock-movement record in the <strong>same transaction</strong>. Validate that quantity is a positive integer, and add database constraints such as <code>CHECK (quantity_available &gt;= 0)</code>.</p></section>
+<section class="chapter" id="part-06"><p class="label">PART 06</p><h2>ROW-LEVEL LOCKING: SELECT FOR UPDATE</h2><p>Sometimes a workflow must inspect a row, make a decision and then perform several related writes. Use a transaction and lock the row:</p><pre><code>SELECT quantity_available
+FROM medicine_batches
+WHERE batch_id = $1
+FOR UPDATE;</code></pre><p><code>FOR UPDATE</code> locks the selected rows against conflicting updates and row-locking operations until the transaction ends. Another transaction that needs a conflicting lock waits.</p><pre><code>async function sellMedicine(batchId, quantity) {
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    throw new Error("Quantity must be a positive integer");
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const found = await client.query(
+      `SELECT quantity_available
+       FROM medicine_batches
+       WHERE batch_id = $1
+       FOR UPDATE`,
+      [batchId]
+    );
+
+    if (found.rowCount === 0) throw new Error("Batch not found");
+
+    const available = found.rows[0].quantity_available;
+    if (available < quantity) throw new Error("Insufficient stock");
+
+    const updated = await client.query(
+      `UPDATE medicine_batches
+       SET quantity_available = quantity_available - $1
+       WHERE batch_id = $2
+       RETURNING quantity_available`,
+      [quantity, batchId]
+    );
+
+    // INSERT the sale and stock movement here, using this client.
+    await client.query("COMMIT");
+    return { remaining: updated.rows[0].quantity_available };
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {
+      error.rollbackError = rollbackError;
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}</code></pre><p>Use one checked-out <code>client</code> for every statement. Do not mix <code>pool.query()</code> calls into this transaction: they may use different connections. Keep transactions short. If multiple batches are involved, choose an explicit policy such as earliest-expiry-first and lock rows in a consistent order.</p></section>
+<section class="chapter" id="part-07"><p class="label">PART 07</p><h2>ISOLATION LEVELS, SNAPSHOTS & MVCC</h2><p>PostgreSQL supports the SQL-standard names READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ and SERIALIZABLE. In PostgreSQL, READ UNCOMMITTED behaves like READ COMMITTED: dirty reads are not allowed.</p><h3>7.1 Dirty reads</h3><p>A dirty read would expose another transaction's uncommitted change. If that transaction later rolls back, the reader has seen a value that never became committed. PostgreSQL prevents dirty reads.</p><h3>7.2 Non-repeatable reads</h3><p>At READ COMMITTED, each statement gets a fresh committed snapshot. Transaction A reads a balance of 5,000; Transaction B changes it to 4,000 and commits; A reads again and may now see 4,000.</p><h3>7.3 Phantom rows</h3><p>Transaction A queries unpaid invoices and gets 10 rows. Transaction B inserts another unpaid invoice and commits. A repeats the query and may see 11 rows at READ COMMITTED. The new matching row is called a phantom.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Level</th><th>PostgreSQL behavior</th></tr></thead><tbody><tr><td>READ UNCOMMITTED</td><td>Behaves as READ COMMITTED; no dirty reads.</td></tr><tr><td>READ COMMITTED</td><td>Each statement sees a fresh committed snapshot.</td></tr><tr><td>REPEATABLE READ</td><td>Transaction uses a stable snapshot; concurrent writes can cause serialization failures.</td></tr><tr><td>SERIALIZABLE</td><td>Prevents outcomes that cannot be explained by a serial order; may abort a transaction that must be retried.</td></tr></tbody></table></div><pre><code>BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+
+SELECT *
+FROM invoices
+WHERE status = 'unpaid';
+
+COMMIT;</code></pre><p>MVCC means multiversion concurrency control. PostgreSQL keeps row versions so readers can work from snapshots while writers create new versions. This reduces reader/writer blocking, but it does not mean locks or conflicts disappear. Serializable transactions may fail with SQLSTATE <code>40001</code>; retry the <strong>entire transaction</strong> when safe.</p></section>
+<section class="chapter" id="part-08"><p class="label">PART 08</p><h2>DEADLOCKS: TWO TRANSACTIONS HOLD EACH OTHER HOSTAGE</h2><p>A deadlock occurs when transactions form a waiting cycle. A locks Row 1 and wants Row 2. B locks Row 2 and wants Row 1. Neither can continue.</p><pre><code>Transaction A:                 Transaction B:
+BEGIN;                          BEGIN;
+UPDATE account 1;               UPDATE account 2;
+UPDATE account 2;  ← waits      UPDATE account 1; ← waits</code></pre><p>PostgreSQL detects the cycle and aborts one transaction so the other can proceed. Prevent deadlocks where practical:</p><ul><li>Lock rows in a consistent order, such as ascending account ID.</li><li>Keep transactions short and avoid unnecessary locks.</li><li>Do not wait for user input or call slow external APIs while holding locks.</li><li>Handle deadlock errors (SQLSTATE <code>40P01</code>) and retry safely when appropriate.</li></ul><p>For transfers, lock both account rows in sorted ID order before changing either balance. Consistent ordering reduces deadlock risk; it does not eliminate every possible deadlock in a complex application.</p></section>
+<section class="chapter" id="part-09"><p class="label">PART 09</p><h2>PREVENT DOUBLE BOOKINGS IN THE DATABASE</h2><p>A JavaScript availability check is useful for the user interface, but it is not a guarantee. Enforce the rule in PostgreSQL:</p><pre><code>CREATE UNIQUE INDEX unique_doctor_active_appointment
+ON appointments (doctor_id, scheduled_at)
+WHERE status IN ('scheduled', 'confirmed');</code></pre><p>For the same doctor and exact scheduled timestamp, only one active appointment can exist. If two inserts race, one succeeds and the other gets SQLSTATE <code>23505</code> (unique violation).</p><pre><code>import { pool } from "../config/database.js";
+
+export async function bookAppointment(req, res, next) {
+  try {
+    const { patientId, doctorId, scheduledAt } = req.body;
+
+    const result = await pool.query(
+      `INSERT INTO appointments
+       (patient_id, doctor_id, scheduled_at, status)
+       VALUES ($1, $2, $3, 'scheduled')
+       RETURNING *`,
+      [patientId, doctorId, scheduledAt]
+    );
+
+    res.status(201).json({ success: true, data: result.rows[0] });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "This appointment slot is already booked"
+      });
+    }
+    next(error);
+  }
+}</code></pre><p>HTTP 409 means Conflict. Important limitation: this index prevents duplicate start timestamps, not overlapping appointments of different durations. For real scheduling, model time ranges and use an appropriate exclusion constraint (for example, a range with a GiST index) or a carefully designed slot model. Validate patient/doctor existence and authorization as well.</p></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>PAYMENTS: DON'T PROCESS THE SAME REQUEST TWICE</h2><p>A payment provider processes ₹2,000, but the network drops the response. The browser retries. Without protection, your application might create duplicate payment records or even initiate another charge.</p><p>An operation is <strong>idempotent</strong> when repeating the same logical request has the same intended effect as doing it once. A unique idempotency key gives the server a stable identity for that request.</p><pre><code>CREATE TABLE payment_requests (
+  request_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  idempotency_key VARCHAR(150) NOT NULL UNIQUE,
+  invoice_id UUID NOT NULL REFERENCES invoices(invoice_id),
+  amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  status VARCHAR(30) NOT NULL DEFAULT 'pending',
+  provider_reference TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre><ol><li>Client creates and reuses the same key for retries of one payment attempt.</li><li>Server inserts or finds the existing request using the unique key.</li><li>Use the payment provider's idempotency feature too, where supported.</li><li>Verify payment status server-to-server; never trust a browser's “success” flag.</li><li>Process webhooks idempotently and store provider event IDs uniquely.</li><li>Record the verified result and update invoice balances in a database transaction.</li></ol><p>A database key alone cannot guarantee an external provider charged only once. External calls and database commits are separate systems; robust designs use provider idempotency, webhook verification, durable request state and reconciliation.</p></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>BUILD A REUSABLE NODE.JS TRANSACTION HELPER</h2><p>File: <code>src/utils/transaction.js</code></p><pre><code>import { pool } from "../config/database.js";
+
+export async function withTransaction(callback) {
+  const client = await pool.connect();
+  let committed = false;
+
+  try {
+    await client.query("BEGIN");
+    const result = await callback(client);
+    await client.query("COMMIT");
+    committed = true;
+    return result;
+  } catch (error) {
+    if (!committed) {
+      try { await client.query("ROLLBACK"); }
+      catch (rollbackError) { error.rollbackError = rollbackError; }
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}</code></pre><p>Use it for a transfer:</p><pre><code>import { withTransaction } from "../utils/transaction.js";
+
+export function transferMoney(fromId, toId, amount) {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error("Amount must be positive");
+  }
+  if (fromId === toId) throw new Error("Accounts must differ");
+
+  return withTransaction(async client => {
+    const ids = [fromId, toId].sort();
+
+    // Lock both rows in a consistent order.
+    const locked = await client.query(
+      `SELECT account_id FROM accounts
+       WHERE account_id = ANY($1::uuid[])
+       ORDER BY account_id
+       FOR UPDATE`,
+      [ids]
+    );
+    if (locked.rowCount !== 2) throw new Error("Account not found");
+
+    const debit = await client.query(
+      `UPDATE accounts SET balance = balance - $1
+       WHERE account_id = $2 AND balance >= $1
+       RETURNING balance`,
+      [amount, fromId]
+    );
+    if (debit.rowCount !== 1) throw new Error("Insufficient funds");
+
+    const credit = await client.query(
+      `UPDATE accounts SET balance = balance + $1
+       WHERE account_id = $2
+       RETURNING balance`,
+      [amount, toId]
+    );
+    if (credit.rowCount !== 1) throw new Error("Destination account missing");
+
+    // Insert an immutable ledger entry here, with a unique operation ID.
+    return { senderBalance: debit.rows[0].balance,
+             receiverBalance: credit.rows[0].balance };
+  });
+}</code></pre><p>Production money movement needs an immutable ledger, idempotency/operation ID, authorization, audit records, numeric precision and carefully tested invariants. Never use JavaScript floating-point arithmetic as the authoritative representation of money; use integer minor units or PostgreSQL NUMERIC with deliberate conversion.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>RETRIES: DON'T REPEAT RANDOMLY</h2><p>Some database failures are expected under concurrency. PostgreSQL commonly reports:</p><ul><li><code>23505</code> — unique violation: usually return a conflict; do not blindly retry.</li><li><code>40001</code> — serialization failure: retry the whole transaction when the operation is safe.</li><li><code>40P01</code> — deadlock detected: a bounded retry may be appropriate.</li></ul><p>Retries should be bounded, use a small backoff with jitter, and preserve the same logical idempotency key. Do not retry validation errors, authorization failures or every unknown error. Never repeat an external payment charge merely because a database transaction failed; reconcile with the provider.</p><pre><code>const RETRYABLE = new Set(["40001", "40P01"]);
+
+async function retryTransaction(work, maxAttempts = 3) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await withTransaction(work);
+    } catch (error) {
+      if (!RETRYABLE.has(error.code) || attempt >= maxAttempts) throw error;
+      const delay = 40 * attempt + Math.random() * 60;
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+}</code></pre><p>This is a teaching pattern. Production retry policy must account for request deadlines, cancellation, observability and whether the transaction has any external side effects. Keep external network calls outside retryable database transactions whenever possible.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>MATHEMATICS: HOW MUCH WORK IS IN THE SYSTEM?</h2><p>Suppose a hospital backend receives 120 requests per minute:</p><div class="formula">λ = 120 ÷ 60 = 2 requests/second</div><p>If each request spends an average of 0.5 seconds in the system, Little's Law gives:</p><div class="formula">L = λ × W = 2 × 0.5 = 1 request</div><p>Where λ is the average arrival rate, W is average time in the system, and L is average number of requests in the system. At 600 requests per minute, λ = 10 requests/second; if W remains 0.5 seconds, L = 5 on average.</p><p>This helps reason about connection pools and queues, but it does not mean five database connections are always enough. Requests vary, traffic arrives in bursts, and a single request may run multiple queries. Measure query latency, pool wait time, lock waits, throughput and error rates before tuning.</p></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>MINI PROJECT: HOSPITAL APPOINTMENT BOOKING</h2><p>Build <code>POST /api/appointments</code>. Your endpoint should validate input, insert the appointment and let the database's unique index decide the winner when two requests race.</p><pre><code>{
+  "patientId": "00000000-0000-0000-0000-000000000001",
+  "doctorId": "00000000-0000-0000-0000-000000000002",
+  "scheduledAt": "2026-12-06T10:00:00Z"
+}</code></pre><p>Expected outcomes:</p><ul><li><strong>201 Created:</strong> booking inserted successfully.</li><li><strong>409 Conflict:</strong> the doctor/time slot is already booked.</li><li><strong>400 Bad Request:</strong> malformed or invalid input.</li><li><strong>404 Not Found:</strong> patient or doctor does not exist, if your API uses that distinction.</li></ul><p>Test with two simultaneous requests for the same doctor and timestamp. Exactly one should succeed. Keep the unique index in the database; a frontend check is only a convenience, not protection.</p></section>
+<section class="chapter" id="exam"><p class="label">PART 15 · INTERACTIVE QUIZ</p><h2>CAN YOU SURVIVE DATABASE CHAOS?</h2><p>0/8 answered · Pass mark: 6/8</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="a"><b>1. What does ACID stand for?</b><label><input type="radio" name="q1" value="a"> Atomicity, Consistency, Isolation, Durability</label><label><input type="radio" name="q1" value="b"> Accuracy, Control, Indexing, Data</label><label><input type="radio" name="q1" value="c"> Atomicity, Concurrency, Integration, Deployment</label></div>
+<div class="question" data-answer="b"><b>2. Two requests both read stock = 1 before either updates it. What can occur?</b><label><input type="radio" name="q2" value="a"> Syntax error</label><label><input type="radio" name="q2" value="b"> Race condition</label><label><input type="radio" name="q2" value="c"> CSS conflict</label></div>
+<div class="question" data-answer="b"><b>3. What does ROLLBACK do?</b><label><input type="radio" name="q3" value="a"> Permanently saves changes</label><label><input type="radio" name="q3" value="b"> Cancels uncommitted transaction changes</label><label><input type="radio" name="q3" value="c"> Deletes the database</label></div>
+<div class="question" data-answer="a"><b>4. What does SELECT ... FOR UPDATE do?</b><label><input type="radio" name="q4" value="a"> Locks selected rows against conflicting updates and row locks</label><label><input type="radio" name="q4" value="b"> Deletes selected rows</label><label><input type="radio" name="q4" value="c"> Creates an index</label></div>
+<div class="question" data-answer="b"><b>5. Which PostgreSQL isolation level prevents dirty reads?</b><label><input type="radio" name="q5" value="a"> None</label><label><input type="radio" name="q5" value="b"> READ COMMITTED and stronger levels</label><label><input type="radio" name="q5" value="c"> Only READ UNCOMMITTED</label></div>
+<div class="question" data-answer="b"><b>6. What happens when PostgreSQL detects a deadlock?</b><label><input type="radio" name="q6" value="a"> It waits forever</label><label><input type="radio" name="q6" value="b"> It aborts one transaction to break the cycle</label><label><input type="radio" name="q6" value="c"> It deletes both tables</label></div>
+<div class="question" data-answer="a"><b>7. What does a unique appointment index protect against?</b><label><input type="radio" name="q7" value="a"> Duplicate active doctor/start-time combinations</label><label><input type="radio" name="q7" value="b"> All overlapping appointment durations automatically</label><label><input type="radio" name="q7" value="c"> Slow internet</label></div>
+<div class="question" data-answer="b"><b>8. Why use an idempotency key for payments?</b><label><input type="radio" name="q8" value="a"> To make the screen colorful</label><label><input type="radio" name="q8" value="b"> To help prevent duplicate processing of one logical request</label><label><input type="radio" name="q8" value="c"> To increase the payment amount</label></div>
+<div class="exam-actions"><button type="submit">Check answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/8 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">HOMEWORK</p><h2>THE DATABASE CHAOS CHALLENGE</h2><ol><li><strong>Prevent overselling:</strong> sell a positive quantity with an atomic update, never allow negative stock, return remaining stock and reject insufficient stock.</li><li><strong>Prevent double booking:</strong> create a partial unique index for active doctor/start-time combinations. Explain what it does not protect.</li><li><strong>Transfer money:</strong> debit and credit in one transaction; reject insufficient balance and roll back if the destination is missing.</li><li><strong>Deadlock lab:</strong> demonstrate two transactions locking rows in opposite orders, then fix the ordering.</li><li><strong>Explain:</strong> transaction, ACID, race condition, dirty read, deadlock, MVCC, database constraint vs JavaScript check, and payment idempotency.</li></ol></section>
+<section class="chapter" id="learned"><p class="label">LESSON 037 COMPLETION CHECKLIST</p><h2>WHAT YOU CAN NOW EXPLAIN</h2><ul class="learning-checklist"><li>Transactions: BEGIN, COMMIT, ROLLBACK</li><li>ACID properties</li><li>Concurrency vs parallelism</li><li>Race conditions</li><li>Atomic SQL updates</li><li>SELECT FOR UPDATE</li><li>Isolation levels and MVCC</li><li>Dirty, non-repeatable and phantom reads</li><li>Deadlocks and consistent lock ordering</li><li>Unique indexes for booking protection</li><li>Payment idempotency and retries</li><li>Node.js transaction helpers</li><li>Little's Law and request capacity</li></ul></section>
+<section class="chapter" id="next-038"><p class="label">NEXT · LESSON 038</p><h2>AUTHENTICATION & AUTHORIZATION: BUILDING A REAL LOGIN SYSTEM</h2><p>Next, we build secure user accounts for the hospital application.</p><ul><li>Authentication vs authorization.</li><li>Password hashing with bcrypt and Argon2.</li><li>Registration, login and password reset.</li><li>JWT access tokens and refresh-token rotation.</li><li>Cookies vs local storage and session security.</li><li>Express authentication middleware.</li><li>Roles: admin, doctor, receptionist and pharmacist.</li><li>Role-based access control and protecting patient records.</li></ul><p><strong>Keep the appointment-booking project from this lesson; we will secure it in the next application build.</strong></p><p><a class="btn btn-primary" href="lesson-038.html">Lesson 038 coming next →</a></p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-036.html">← Previous: Lesson 036</a><a href="index.html#curriculum">Course map</a><a href="#top">Back to top ↑</a><span>LESSON 037 · DATABASE TRANSACTIONS & CONCURRENCY</span><small>© <span id="year"></span> JavaScript University</small></footer>
+</body></html>
