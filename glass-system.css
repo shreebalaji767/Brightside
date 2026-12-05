@@ -122,3 +122,61 @@ footer{background:rgba(255,255,255,.32)!important;border-color:rgba(255,255,255,
   .chapter{animation:none!important;transition:none!important}
   .chapter:hover{transform:none}
 }
+
+
+/* HARDENED UNIVERSAL LESSON CARD UI — applies to every .chapter in lessons 001–032. */
+main .chapter,
+main article .chapter,
+main .layout .chapter{
+  display:flow-root!important;
+  position:relative!important;
+  box-sizing:border-box!important;
+  width:100%;
+  padding:clamp(22px,3.2vw,38px)!important;
+  margin:0 0 clamp(22px,3vw,34px)!important;
+  border:1px solid rgba(255,255,255,.98)!important;
+  border-bottom:1px solid rgba(255,255,255,.98)!important;
+  border-radius:22px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(244,250,246,.76))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
+  backdrop-filter:blur(22px) saturate(155%)!important;
+  box-shadow:0 14px 36px rgba(31,57,42,.105),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  scroll-margin-top:100px;
+  overflow:hidden;
+  transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease!important;
+  animation:lesson-card-enter .42s ease both;
+}
+main .chapter::before,
+main article .chapter::before,
+main .layout .chapter::before{
+  content:""!important;
+  position:absolute!important;
+  top:0!important;left:0!important;right:0!important;
+  height:3px!important;
+  background:linear-gradient(90deg,rgba(104,151,111,.82),rgba(139,178,202,.7),rgba(255,255,255,0))!important;
+  pointer-events:none!important;
+  opacity:1!important;
+}
+main .chapter:hover,
+main article .chapter:hover,
+main .layout .chapter:hover{
+  transform:translateY(-3px)!important;
+  box-shadow:0 22px 48px rgba(31,57,42,.15),inset 0 1px 0 #fff!important;
+}
+@keyframes lesson-card-enter{
+  from{opacity:.72;transform:translateY(9px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:600px){
+  main .chapter,main article .chapter,main .layout .chapter{
+    padding:20px!important;
+    margin-bottom:20px!important;
+    border-radius:17px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  main .chapter,main article .chapter,main .layout .chapter{
+    animation:none!important;transition:none!important;
+  }
+  main .chapter:hover,main article .chapter:hover,main .layout .chapter:hover{transform:none!important}
+}
