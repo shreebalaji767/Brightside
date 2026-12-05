@@ -57,7 +57,7 @@
   if (lessonSearch && lessonCategory && lessonGrid) {
     const lessonCards = [...lessonGrid.querySelectorAll(".lesson-card")];
     const categoryFor = card => {
-      const number = Number(card.querySelector(".lesson-number")?.textContent.match(/\\d+/)?.[0] || 0);
+      const number = Number(card.querySelector(".lesson-number")?.textContent.trim().slice(-3) || 0);
       if (number <= 9) return "foundation";
       if (number <= 20) return "core";
       if (number <= 31) return "advanced";
