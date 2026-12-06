@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 042: React forms, controlled inputs, validation, custom hooks, file uploads, patient editing, API integration and database persistence.">
+<title>Lesson 042 — React Forms & Patient Registration | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-042.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-042.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-041.html">Lesson 041</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 042 · INTERMEDIATE → ADVANCED</p><h1>React forms: <em>advanced validation, custom hooks, file uploads & a complete patient registration module</em></h1><p class="subtitle">Build professional forms that collect patient information, validate inputs, handle errors, upload documents, edit records and save everything through a backend API.</p><div class="meta"><span>REACT</span><span>FORMS + VALIDATION</span><span>CUSTOM HOOKS</span><span>20 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 041, we built a multi-page hospital management application using React Router. Our Patients page can display patients, but how does a receptionist actually register one?</p><p>We need to collect a name, date of birth, gender, phone, email, address, emergency contact, notes and permitted supporting documents. Then we validate, submit, save, confirm and refresh the patient list.</p><p>Today we build that workflow. JavaScript will help prevent a patient record whose entire name is just <code>"          POTATO          "</code>.</p></section>
+<nav class="toc"><b>IN THIS LESSON</b>
+<a href="#part-01">PART 01 · WHAT IS A FORM?</a><a href="#part-02">PART 02 · CONTROLLED COMPONENTS</a><a href="#part-03">PART 03 · UNCONTROLLED COMPONENTS</a><a href="#part-04">PART 04 · VALIDATION MATHEMATICS</a><a href="#part-05">PART 05 · VALIDATION FUNCTION</a><a href="#part-06">PART 06 · COMPLETE REACT FORM</a><a href="#part-07">PART 07 · NATIVE VS CUSTOM VALIDATION</a><a href="#part-08">PART 08 · REGULAR EXPRESSIONS</a><a href="#part-09">PART 09 · CUSTOM HOOKS</a><a href="#part-10">PART 10 · DATE OF BIRTH + AGE</a><a href="#part-11">PART 11 · EDIT PATIENT RECORDS</a><a href="#part-12">PART 12 · BACKEND API</a><a href="#part-13">PART 13 · FILE UPLOADS</a><a href="#part-14">PART 14 · DATABASE PERSISTENCE</a><a href="#part-15">PART 15 · SEARCH + PAGINATION</a><a href="#part-16">PART 16 · VALIDATION WITH ZOD</a><a href="#part-17">PART 17 · COMPLETE WORKFLOW</a><a href="#part-18">PART 18 · INTERACTIVE PRACTICE</a><a href="#exam">PART 19 · KNOWLEDGE TEST</a><a href="#homework">HOMEWORK · MISSION 042</a><a href="#learned">FINAL RECAP</a><a href="#next-043">NEXT · LESSON 043</a></nav>
+<section class="chapter" id="part-01"><p class="label">PART 01</p><h2>WHAT EXACTLY IS A FORM?</h2><p>A form is a collection of input controls that lets a user submit information. HTML provides <code>&lt;form&gt;</code>, <code>&lt;input&gt;</code>, <code>&lt;label&gt;</code>, <code>&lt;select&gt;</code>, <code>&lt;option&gt;</code>, <code>&lt;textarea&gt;</code> and <code>&lt;button&gt;</code>.</p><pre><code>&lt;form&gt;
+  &lt;label for="patientName"&gt;Patient Name&lt;/label&gt;
+  &lt;input id="patientName" type="text" /&gt;
+  &lt;button type="submit"&gt;Register&lt;/button&gt;
+&lt;/form&gt;</code></pre><p>The label's <code>for</code> value connects to the input's <code>id</code>. A button inside a form defaults to submit, so explicitly use <code>type="button"</code> for actions such as opening a modal. Otherwise, you may submit a form while merely trying to open a window. Congratulations: accidental form submission.</p></section>
+<section class="chapter" id="part-02"><p class="label">PART 02</p><h2>CONTROLLED COMPONENTS: REACT WANTS TO KNOW EVERYTHING</h2><p>A controlled input gets its displayed value from React state. Its <code>onChange</code> handler updates that state.</p><pre><code>import { useState } from "react";
+
+function PatientNameField() {
+  const [name, setName] = useState("");
+
+  return (
+    &lt;label&gt;
+      Patient name
+      &lt;input
+        value={name}
+        onChange={event =&gt; setName(event.target.value)}
+      /&gt;
+    &lt;/label&gt;
+  );
+}</code></pre><p><code>name</code> stores the current value. <code>setName</code> updates it. If the user types <code>Victoria</code>, React receives the event, reads <code>event.target.value</code>, updates state and renders the new value.</p><p>Controlled inputs are useful for live validation, error messages, disabled buttons, formatting, synchronization and JavaScript submission. For a controlled text input, keep the value a string rather than switching between <code>undefined</code> and a string.</p></section>
+<section class="chapter" id="part-03"><p class="label">PART 03</p><h2>UNCONTROLLED COMPONENTS: THE INPUT HAS ITS OWN LIFE</h2><p>An uncontrolled input keeps its current value in the DOM. React can read it through a ref.</p><pre><code>import { useRef } from "react";
+
+function QuickForm() {
+  const nameRef = useRef(null);
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    console.log(nameRef.current.value);
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;input ref={nameRef} type="text" /&gt;
+      &lt;button type="submit"&gt;Register&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre><p><code>useRef(null)</code> creates the reference, <code>ref={nameRef}</code> connects it to the DOM input, and <code>nameRef.current.value</code> reads its current value.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Controlled</th><th>Uncontrolled</th></tr></thead><tbody><tr><td>React state owns the value</td><td>DOM owns the value</td></tr><tr><td><code>value</code> + <code>onChange</code></td><td>Often <code>defaultValue</code> + <code>useRef</code></td></tr><tr><td>Convenient for validation and synchronization</td><td>Convenient for simple DOM access</td></tr></tbody></table></div><p>For our registration form, use controlled inputs for predictable state and validation. File inputs are commonly accessed through a ref or the form's elements.</p></section>
+<section class="chapter" id="part-04"><p class="label">PART 04</p><h2>THE MATHEMATICS OF FORM VALIDATION</h2><p>Validation checks whether submitted information follows defined rules. Boolean expressions are its building blocks.</p><pre><code>const age = 25;
+console.log(age &gt;= 18); // true
+
+const name = "Victoria";
+const phone = "9876543210";
+const valid = name !== "" &amp;&amp; phone !== "";
+
+const email = "";
+const hasContact = email !== "" || phone !== "";
+
+const isValid = false;
+console.log(!isValid); // true</code></pre><p><code>&amp;&amp;</code> means AND: both conditions must be true. <code>||</code> means OR: at least one must be true. <code>!</code> reverses a Boolean.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>A</th><th>B</th><th>A &amp;&amp; B</th><th>A || B</th></tr></thead><tbody><tr><td>true</td><td>true</td><td>true</td><td>true</td></tr><tr><td>true</td><td>false</td><td>false</td><td>true</td></tr><tr><td>false</td><td>true</td><td>false</td><td>true</td></tr><tr><td>false</td><td>false</td><td>false</td><td>false</td></tr></tbody></table></div><p>Think of validation as a security guard checking every condition before letting a suspicious potato into the database.</p></section>
+<section class="chapter" id="part-05"><p class="label">PART 05</p><h2>BUILD A REUSABLE VALIDATION FUNCTION</h2><pre><code>function validatePatient(patient) {
+  const errors = {};
+
+  if (!patient.name.trim()) {
+    errors.name = "Patient name is required";
+  }
+  if (!/^\d{10}$/.test(patient.phone)) {
+    errors.phone = "Enter a 10-digit phone number";
+  }
+  if (patient.email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patient.email)) {
+    errors.email = "Enter a valid email address";
+  }
+  if (!patient.dateOfBirth) {
+    errors.dateOfBirth = "Date of birth is required";
+  }
+  if (!patient.gender) {
+    errors.gender = "Please select gender";
+  }
+  if (!patient.address.trim()) {
+    errors.address = "Address is required";
+  }
+
+  return errors;
+}</code></pre><p>The empty <code>errors</code> object receives a property for each invalid field. If the name and phone are invalid, it might become <code>{ name: "Patient name is required", phone: "Enter a 10-digit phone number" }</code>.</p><p><code>.trim()</code> removes whitespace at the beginning and end. A string containing five spaces has length 5, but <code>"     ".trim()</code> becomes an empty string. Do not over-restrict names: real names can contain internal spaces, hyphens, apostrophes and characters from many languages.</p></section>
+<section class="chapter" id="part-06"><p class="label">PART 06</p><h2>BUILD A COMPLETE REACT PATIENT FORM</h2><p>Create <code>src/components/PatientForm.jsx</code>. Keep each input's <code>name</code> attribute aligned with the corresponding state property.</p><pre><code>import { useState } from "react";
+
+const initialPatient = {
+  name: "", phone: "", email: "",
+  dateOfBirth: "", gender: "", address: ""
+};
+
+function validatePatient(patient) {
+  const errors = {};
+  if (!patient.name.trim()) errors.name = "Name is required";
+  if (!/^\d{10}$/.test(patient.phone)) errors.phone = "Enter a 10-digit phone number";
+  if (patient.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patient.email)) {
+    errors.email = "Enter a valid email address";
+  }
+  if (!patient.dateOfBirth) errors.dateOfBirth = "Date of birth is required";
+  if (!patient.gender) errors.gender = "Please select gender";
+  if (!patient.address.trim()) errors.address = "Address is required";
+  return errors;
+}
+
+export default function PatientForm() {
+  const [patient, setPatient] = useState(initialPatient);
+  const [errors, setErrors] = useState({});
+  const [success, setSuccess] = useState("");
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setPatient(previous => ({ ...previous, [name]: value }));
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    setSuccess("");
+    const validationErrors = validatePatient(patient);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
+
+    console.log("Patient submitted:", patient);
+    setSuccess("Patient information is valid!");
+    setPatient(initialPatient);
+    setErrors({});
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;h2&gt;Patient Registration&lt;/h2&gt;
+      &lt;label&gt;Full Name
+        &lt;input name="name" value={patient.name} onChange={handleChange} /&gt;
+      &lt;/label&gt;
+      {errors.name &amp;&amp; &lt;p role="alert"&gt;{errors.name}&lt;/p&gt;}
+
+      &lt;label&gt;Phone
+        &lt;input name="phone" value={patient.phone} onChange={handleChange} /&gt;
+      &lt;/label&gt;
+      {errors.phone &amp;&amp; &lt;p role="alert"&gt;{errors.phone}&lt;/p&gt;}
+
+      &lt;label&gt;Email
+        &lt;input name="email" value={patient.email} onChange={handleChange} /&gt;
+      &lt;/label&gt;
+      {errors.email &amp;&amp; &lt;p role="alert"&gt;{errors.email}&lt;/p&gt;}
+
+      &lt;label&gt;Date of birth
+        &lt;input type="date" name="dateOfBirth" value={patient.dateOfBirth} onChange={handleChange} /&gt;
+      &lt;/label&gt;
+      {errors.dateOfBirth &amp;&amp; &lt;p role="alert"&gt;{errors.dateOfBirth}&lt;/p&gt;}
+
+      &lt;label&gt;Gender
+        &lt;select name="gender" value={patient.gender} onChange={handleChange}&gt;
+          &lt;option value=""&gt;Select&lt;/option&gt;
+          &lt;option value="female"&gt;Female&lt;/option&gt;
+          &lt;option value="male"&gt;Male&lt;/option&gt;
+          &lt;option value="other"&gt;Other&lt;/option&gt;
+          &lt;option value="undisclosed"&gt;Prefer not to say&lt;/option&gt;
+        &lt;/select&gt;
+      &lt;/label&gt;
+      {errors.gender &amp;&amp; &lt;p role="alert"&gt;{errors.gender}&lt;/p&gt;}
+
+      &lt;label&gt;Address
+        &lt;textarea name="address" value={patient.address} onChange={handleChange} /&gt;
+      &lt;/label&gt;
+      {errors.address &amp;&amp; &lt;p role="alert"&gt;{errors.address}&lt;/p&gt;}
+
+      &lt;button type="submit"&gt;Register Patient&lt;/button&gt;
+      {success &amp;&amp; &lt;p role="status"&gt;{success}&lt;/p&gt;}
+    &lt;/form&gt;
+  );
+}</code></pre><h3>Why the spread operator and [name]?</h3><pre><code>setPatient(previous =&gt; ({
+  ...previous,
+  [name]: value
+}));</code></pre><p><code>...previous</code> copies existing properties. <code>[name]</code> is a computed property name. If <code>name</code> contains <code>"phone"</code>, the update changes only the phone property and preserves the rest of the patient object.</p></section>
+<section class="chapter" id="part-07"><p class="label">PART 07</p><h2>NATIVE HTML VALIDATION VS CUSTOM VALIDATION</h2><pre><code>&lt;input type="email" required /&gt;
+&lt;input type="number" min="1" max="120" /&gt;
+&lt;input type="text" required minlength="3" maxlength="80" /&gt;</code></pre><p>Useful attributes include <code>required</code>, <code>minlength</code>, <code>maxlength</code>, <code>min</code>, <code>max</code>, <code>pattern</code> and input types such as <code>email</code>. Native validation is convenient, but custom code is useful for conditional rules, related fields and tailored error messages.</p><p><strong>Important:</strong> browser validation is not security. A user can bypass it or send requests without your interface. The backend must independently validate every submitted value.</p></section>
+<section class="chapter" id="part-08"><p class="label">PART 08</p><h2>REGULAR EXPRESSIONS: THE TINY TEXT DETECTIVE</h2><p>A regular expression (regex) describes a text pattern. <code>/^\d{10}$/</code> means the entire string must contain exactly ten digits.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody><tr><td><code>^</code></td><td>Start of string</td></tr><tr><td><code>\d</code></td><td>A digit from 0 to 9</td></tr><tr><td><code>{10}</code></td><td>Exactly ten repetitions</td></tr><tr><td><code>$</code></td><td>End of string</td></tr><tr><td><code>+</code></td><td>One or more repetitions</td></tr><tr><td><code>{3,}</code></td><td>At least three repetitions</td></tr></tbody></table></div><pre><code>/^[A-Za-z]+$/       // ASCII letters only
+/^.{3,}$/           // At least three characters
+/^\d+$/             // Digits only
+/^[^\s@]+@[^\s@]+\.[^\s@]+$/ // Basic email-like check</code></pre><p><code>.test()</code> returns a Boolean. Email validation is more complicated than one regex; use sensible client-side checks and an authoritative verification workflow when needed.</p></section>
+<section class="chapter" id="part-09"><p class="label">PART 09</p><h2>CUSTOM HOOKS: STOP REPEATING YOURSELF</h2><p>Patient, doctor, staff, appointment and supplier forms all need state management. Instead of copying the same logic into five components, extract it into a custom hook. Custom hooks conventionally begin with <code>use</code>.</p><p>Create <code>src/hooks/useForm.js</code>:</p><pre><code>import { useState } from "react";
+
+export function useForm(initialValues, validate) {
+  const [values, setValues] = useState(initialValues);
+  const [errors, setErrors] = useState({});
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setValues(previous =&gt; ({ ...previous, [name]: value }));
+  }
+
+  function handleSubmit(callback) {
+    return function(event) {
+      event.preventDefault();
+      const validationErrors = validate(values);
+      setErrors(validationErrors);
+      if (Object.keys(validationErrors).length > 0) return;
+      callback(values);
+    };
+  }
+
+  function resetForm() {
+    setValues(initialValues);
+    setErrors({});
+  }
+
+  return { values, errors, handleChange, handleSubmit, resetForm };
+}</code></pre><p>Use it from a component:</p><pre><code>const initialValues = { name: "", phone: "" };
+
+function validate(values) {
+  const errors = {};
+  if (!values.name.trim()) errors.name = "Name is required";
+  if (!/^\d{10}$/.test(values.phone)) errors.phone = "Enter a 10-digit phone number";
+  return errors;
+}
+
+function PatientForm() {
+  const { values, errors, handleChange, handleSubmit, resetForm } =
+    useForm(initialValues, validate);
+
+  function savePatient(data) {
+    console.log("Saving:", data);
+    resetForm();
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit(savePatient)}&gt;
+      &lt;input name="name" value={values.name} onChange={handleChange} /&gt;
+      {errors.name &amp;&amp; &lt;p&gt;{errors.name}&lt;/p&gt;}
+      &lt;input name="phone" value={values.phone} onChange={handleChange} /&gt;
+      {errors.phone &amp;&amp; &lt;p&gt;{errors.phone}&lt;/p&gt;}
+      &lt;button type="submit"&gt;Save Patient&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre><p>Rules of Hooks: call hooks at the top level of React components or custom hooks. Never call them inside conditions, loops or ordinary event handlers. A custom hook follows the same rules.</p><p>For production use, consider cloning or resetting initial values carefully if the caller passes objects that may later be mutated. Keep state updates immutable.</p></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>DATE OF BIRTH AND THE MATHEMATICS OF AGE</h2><p>Age is not always simply current year minus birth year. If the birthday has not happened yet this year, subtract one more.</p><pre><code>function calculateAge(dateOfBirth, today = new Date()) {
+  const birth = new Date(dateOfBirth);
+  if (Number.isNaN(birth.getTime())) return null;
+
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDifference = today.getMonth() - birth.getMonth();
+  const birthdayNotReached =
+    monthDifference &lt; 0 ||
+    (monthDifference === 0 &amp;&amp; today.getDate() &lt; birth.getDate());
+
+  if (birthdayNotReached) age--;
+  return age;
+}
+
+console.log(calculateAge("2000-05-20"));</code></pre><p>For a reference date of December 6, 2026, someone born May 20, 2000 is 26; someone born December 20, 2000 is still 25.</p><p><strong>Date warning:</strong> JavaScript dates and time zones can produce surprises. A date-only value such as <code>YYYY-MM-DD</code> is a calendar date, not necessarily a moment in time. Establish a consistent date policy across frontend, backend and database. Age display is not a substitute for legally required identity or eligibility checks.</p></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>EDITING EXISTING PATIENT RECORDS</h2><p>Editing a patient should update the existing record, not create a duplicate.</p><pre><code>import { useEffect, useState } from "react";
+
+function EditPatient({ patient }) {
+  const [name, setName] = useState(patient.name);
+  const [phone, setPhone] = useState(patient.phone);
+
+  useEffect(() =&gt; {
+    setName(patient.name);
+    setPhone(patient.phone);
+  }, [patient]);
+
+  return (
+    &lt;form&gt;
+      &lt;input value={name} onChange={event =&gt; setName(event.target.value)} /&gt;
+      &lt;input value={phone} onChange={event =&gt; setPhone(event.target.value)} /&gt;
+    &lt;/form&gt;
+  );
+}</code></pre><p>This example assumes the patient prop is already available. A real page should handle loading, errors and not-found states. An API may expose <code>PUT /api/patients/101</code> or <code>PATCH /api/patients/101</code>. PUT generally replaces a resource representation; PATCH applies a partial update.</p><pre><code>async function updatePatient(id, patientData) {
+  const response = await fetch(`/api/patients/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(patientData)
+  });
+  if (!response.ok) throw new Error("Could not update patient");
+  return response.json();
+}</code></pre><p>The backend must authenticate the user, authorize access to this patient, confirm the record exists, validate fields and enforce business rules. Never trust the frontend merely because it displays an Edit button.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>CONNECT THE FORM TO THE BACKEND API</h2><p>Assume the backend exposes <code>POST /api/patients</code>. Put API code in <code>src/api/patients.js</code> so UI components do not need to know request details.</p><pre><code>export async function createPatient(patientData) {
+  const response = await fetch("/api/patients", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(patientData)
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Patient registration failed");
+  }
+  return data;
+}</code></pre><p>Connect it to the validated form's submit callback:</p><pre><code>const [loading, setLoading] = useState(false);
+const [error, setError] = useState("");
+const [success, setSuccess] = useState("");
+
+async function savePatient(patientData) {
+  setLoading(true);
+  setError("");
+  setSuccess("");
+
+  try {
+    const result = await createPatient(patientData);
+    console.log(result);
+    setSuccess("Patient registered successfully!");
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    setLoading(false);
+  }
+}</code></pre><p>Render a disabled submit button while loading and show the appropriate error or success message. The <code>finally</code> block runs whether the request succeeds or fails, so the interface does not remain stuck on “SAVING...” forever.</p><p>This is an integration fragment: connect <code>savePatient</code> to the validated form's submit callback. Also handle non-JSON error responses and network failures deliberately in a production API client.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>FILE UPLOADS: PATIENT DOCUMENTS</h2><p>Permitted supporting files might include referral documents, scanned forms and administrative attachments. First, HTML's file input:</p><pre><code>&lt;input type="file" accept=".pdf,.jpg,.jpeg,.png" /&gt;</code></pre><p>The <code>accept</code> attribute is only a browser hint. It does not guarantee a safe file.</p><pre><code>import { useState } from "react";
+
+function DocumentUpload() {
+  const [file, setFile] = useState(null);
+
+  function handleFileChange(event) {
+    const selectedFile = event.target.files?.[0] ?? null;
+    setFile(selectedFile);
+  }
+
+  return (
+    &lt;div&gt;
+      &lt;input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFileChange} /&gt;
+      {file &amp;&amp; &lt;p&gt;Selected: {file.name}&lt;/p&gt;}
+    &lt;/div&gt;
+  );
+}</code></pre><p>A selected <code>File</code> object exposes information such as <code>file.name</code>, <code>file.size</code> and <code>file.type</code>.</p><h3>Validate size and type</h3><p>Five mebibytes is <code>5 * 1024 * 1024 = 5,242,880</code> bytes.</p><pre><code>function validateFile(file) {
+  const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
+  const MAX_SIZE = 5 * 1024 * 1024;
+
+  if (!file) return "Please select a file";
+  if (!allowedTypes.includes(file.type)) return "Unsupported file type";
+  if (file.size &gt; MAX_SIZE) return "File must be 5 MB or smaller";
+  return null;
+}</code></pre><p><strong>Security warning:</strong> MIME types and extensions can be spoofed. The server must inspect actual content, apply file-signature checks, generate safe storage names, enforce size limits and consider malware scanning.</p><h3>Upload with FormData</h3><pre><code>async function uploadPatientDocument(patientId, file) {
+  const formData = new FormData();
+  formData.append("document", file);
+
+  const response = await fetch(`/api/patients/${patientId}/documents`, {
+    method: "POST",
+    credentials: "include",
+    body: formData
+  });
+
+  if (!response.ok) throw new Error("Document upload failed");
+  return response.json();
+}</code></pre><p>Do not manually set <code>Content-Type: multipart/form-data</code>. The browser generates the multipart boundary. Manually setting the header can break the upload.</p><p>Patient documents may contain sensitive information. Require authentication and authorization, use protected storage, avoid public or guessable URLs, validate content on the server, log relevant access and changes, apply retention policies, encrypt data in transit and at rest where required, and never store patient documents in browser localStorage. Do not put sensitive medical information in URL query parameters.</p></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>DATABASE PERSISTENCE: WHERE DOES THE PATIENT ACTUALLY GO?</h2><p>React sends a request. The backend authenticates, authorizes and validates it. PostgreSQL stores the approved record.</p><pre><code>CREATE TABLE patients (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  email VARCHAR(255),
+  date_of_birth DATE NOT NULL,
+  gender VARCHAR(30),
+  address TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);</code></pre><p>The backend should use parameterized SQL:</p><pre><code>const result = await pool.query(
+  `INSERT INTO patients
+    (name, phone, email, date_of_birth, gender, address)
+   VALUES ($1, $2, $3, $4, $5, $6)
+   RETURNING id, name, phone, email`,
+  [name, phone, email, dateOfBirth, gender, address]
+);</code></pre><p><code>$1</code>, <code>$2</code> and the other placeholders are parameters supplied separately through the database driver. Used correctly, parameterized queries help prevent SQL injection. Never build SQL by concatenating untrusted input.</p></section>
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>SEARCHING AND PAGINATING PATIENTS</h2><p>Displaying 50,000 records on one page is usually a terrible idea. Use pagination.</p><div class="formula">Pages = ceil(Total patients / Page size)</div><p>For 500 patients and 20 per page: <code>ceil(500 / 20) = 25</code> pages.</p><pre><code>const totalPatients = 500;
+const pageSize = 20;
+const totalPages = Math.ceil(totalPatients / pageSize); // 25</code></pre><div class="formula">Offset = (Page number - 1) × Page size</div><p>For page 3 with 20 records per page, the offset is <code>(3 - 1) * 20 = 40</code>.</p><pre><code>SELECT id, name, phone
+FROM patients
+ORDER BY id
+LIMIT 20
+OFFSET 40;</code></pre><p>Use a stable sort order so records do not jump unpredictably between pages. A search endpoint might be <code>GET /api/patients?search=Victoria&amp;page=1&amp;limit=20</code>.</p><pre><code>const params = new URLSearchParams({
+  search,
+  page: "1",
+  limit: "20"
+});
+const response = await fetch(`/api/patients?${params}`, {
+  credentials: "include"
+});
+if (!response.ok) throw new Error("Search failed");
+const data = await response.json();</code></pre><p>The backend must safely build its search query, enforce access restrictions and return only records the logged-in user may see.</p></section>
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>A BETTER WAY TO BUILD COMPLEX FORMS: ZOD</h2><p>As applications grow, manual validation can become repetitive. Zod is a popular schema-validation library.</p><pre><code>npm install zod</code></pre><pre><code>import { z } from "zod";
+
+const patientSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(120, "Name is too long"),
+  phone: z.string().regex(/^\d{10}$/, "Invalid phone number"),
+  email: z.string().email("Invalid email").or(z.literal("")),
+  dateOfBirth: z.string().min(1, "Date of birth is required"),
+  address: z.string().trim().min(1, "Address is required")
+});
+
+const result = patientSchema.safeParse(patientData);
+
+if (result.success) {
+  console.log(result.data);
+} else {
+  console.log(result.error.issues);
+}</code></pre><p>Zod returns structured validation information. Frontend Zod validation does not replace backend validation: the server must validate incoming data independently.</p></section>
+<section class="chapter" id="part-17"><p class="label">PART 17</p><h2>PUT IT ALL TOGETHER: THE REGISTRATION WORKFLOW</h2><ol><li><strong>Open registration page:</strong> receptionist navigates to <code>/patients/new</code>.</li><li><strong>Enter patient details:</strong> controlled inputs update React state.</li><li><strong>Validate form:</strong> required fields, phone, dates and business rules are checked.</li><li><strong>Submit:</strong> frontend sends <code>POST /api/patients</code>.</li><li><strong>Validate and authorize:</strong> backend checks permissions and submitted values.</li><li><strong>Save:</strong> PostgreSQL stores the approved record.</li><li><strong>Confirm:</strong> React displays success and refreshes the patient list.</li></ol><p>A useful project structure:</p><pre><code>src/
+├── api/
+│   └── patients.js
+├── components/
+│   ├── PatientForm.jsx
+│   ├── PatientSearch.jsx
+│   ├── PatientTable.jsx
+│   └── DocumentUpload.jsx
+├── hooks/
+│   ├── useForm.js
+│   └── usePatients.js
+├── pages/
+│   ├── PatientsPage.jsx
+│   ├── NewPatientPage.jsx
+│   └── EditPatientPage.jsx
+├── utils/
+│   ├── validation.js
+│   └── dateUtils.js
+└── App.jsx</code></pre><p><code>api</code> talks to the backend; <code>components</code> contain reusable interface pieces; <code>hooks</code> hold reusable React logic; <code>pages</code> are complete screens; <code>utils</code> contain ordinary JavaScript helpers.</p></section>
+<section class="chapter" id="part-18"><p class="label">PART 18</p><h2>INTERACTIVE PRACTICE: VALIDATE A PATIENT</h2><p>Enter a name and a ten-digit phone number. Try spaces-only names, letters in the phone field and a valid combination.</p><div class="form-playground" id="formPlayground"><label for="demoPatientName">Patient name</label><input id="demoPatientName" type="text" autocomplete="off" placeholder="e.g. Victoria Vale"><label for="demoPatientPhone">10-digit phone number</label><input id="demoPatientPhone" type="text" inputmode="numeric" maxlength="10" placeholder="9876543210"><button type="button" id="validatePatientDemo">Validate patient</button><p id="patientDemoResult" class="demo-result" aria-live="polite">Waiting for input. The imaginary receptionist is holding a pen.</p></div></section>
+<section class="chapter" id="exam"><p class="label">PART 19 · KNOWLEDGE TEST</p><h2>REACT FORMS EXAMINATION</h2><p class="exam-intro">0/10 answered · Pass mark: 7/10</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="a"><strong>1. What is a controlled React input?</strong><label><input type="radio" name="q1" value="a"> An input controlled by React state</label><label><input type="radio" name="q1" value="b"> An input controlled only by CSS</label><label><input type="radio" name="q1" value="c"> An input that cannot change</label><label><input type="radio" name="q1" value="d"> An input stored in PostgreSQL</label></div>
+<div class="question" data-answer="b"><strong>2. What does event.preventDefault() do during form submission?</strong><label><input type="radio" name="q2" value="a"> Deletes the form</label><label><input type="radio" name="q2" value="b"> Prevents the browser's default submission behavior</label><label><input type="radio" name="q2" value="c"> Saves data to SQL</label><label><input type="radio" name="q2" value="d"> Reloads React</label></div>
+<div class="question" data-answer="b"><strong>3. What does .trim() do to a string?</strong><label><input type="radio" name="q3" value="a"> Converts it to a number</label><label><input type="radio" name="q3" value="b"> Removes whitespace from both ends</label><label><input type="radio" name="q3" value="c"> Deletes every space</label><label><input type="radio" name="q3" value="d"> Changes it to uppercase</label></div>
+<div class="question" data-answer="b"><strong>4. What does /^\d{10}$/ check?</strong><label><input type="radio" name="q4" value="a"> Ten letters</label><label><input type="radio" name="q4" value="b"> Exactly ten digits</label><label><input type="radio" name="q4" value="c"> At least ten words</label><label><input type="radio" name="q4" value="d"> Any ten characters</label></div>
+<div class="question" data-answer="b"><strong>5. What is a custom React hook?</strong><label><input type="radio" name="q5" value="a"> A CSS selector</label><label><input type="radio" name="q5" value="b"> A reusable function that uses React hooks</label><label><input type="radio" name="q5" value="c"> A database table</label><label><input type="radio" name="q5" value="d"> An HTML attribute</label></div>
+<div class="question" data-answer="b"><strong>6. Why use FormData for file uploads?</strong><label><input type="radio" name="q6" value="a"> It converts files into SQL</label><label><input type="radio" name="q6" value="b"> It supports multipart form data</label><label><input type="radio" name="q6" value="c"> It encrypts every file automatically</label><label><input type="radio" name="q6" value="d"> It replaces authentication</label></div>
+<div class="question" data-answer="c"><strong>7. Where must security validation happen?</strong><label><input type="radio" name="q7" value="a"> Only in React</label><label><input type="radio" name="q7" value="b"> Only in the browser</label><label><input type="radio" name="q7" value="c"> On the backend, regardless of frontend validation</label><label><input type="radio" name="q7" value="d"> Only in CSS</label></div>
+<div class="question" data-answer="c"><strong>8. What is the offset for page 4 with 20 records per page?</strong><label><input type="radio" name="q8" value="a"> 20</label><label><input type="radio" name="q8" value="b"> 40</label><label><input type="radio" name="q8" value="c"> 60</label><label><input type="radio" name="q8" value="d"> 80</label></div>
+<div class="question" data-answer="c"><strong>9. What does finally do in a try/catch/finally block?</strong><label><input type="radio" name="q9" value="a"> Runs only after success</label><label><input type="radio" name="q9" value="b"> Runs only after failure</label><label><input type="radio" name="q9" value="c"> Runs after the try/catch flow whether it succeeds or fails</label><label><input type="radio" name="q9" value="d"> Deletes errors</label></div>
+<div class="question" data-answer="b"><strong>10. Does accept='.pdf' guarantee a safe PDF upload?</strong><label><input type="radio" name="q10" value="a"> Yes</label><label><input type="radio" name="q10" value="b"> No, server-side inspection is still required</label><label><input type="radio" name="q10" value="c"> Only on Chrome</label><label><input type="radio" name="q10" value="d"> Only when React is used</label></div>
+<div class="exam-actions"><button type="submit">Check answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">HOMEWORK · MISSION 042</p><h2>BUILD YOUR OWN PATIENT REGISTRATION MODULE</h2><p>Complete all 12 tasks. Your checklist progress is saved in this browser.</p><div class="homework-progress"><span id="homeworkCount">0 / 12 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-homework="0"><span>Create a reusable PatientForm component</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="1"><span>Use controlled inputs for patient details</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="2"><span>Validate required fields and phone number</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="3"><span>Calculate age from date of birth</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="4"><span>Create a reusable useForm custom hook</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="5"><span>Display field-specific error messages</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="6"><span>Connect the form to POST /api/patients</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="7"><span>Show loading, success and failure states</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="8"><span>Create an Edit Patient form</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="9"><span>Add patient search and pagination</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="10"><span>Add a protected document upload workflow</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="11"><span>Save patient records in PostgreSQL</span></label>
+</div></section>
+<section class="chapter" id="learned"><p class="label">LESSON 042 · FINAL RECAP</p><h2>WHAT YOU CAN NOW EXPLAIN</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody><tr><td>Controlled inputs</td><td>Keep input values synchronized with React state</td></tr><tr><td>Uncontrolled inputs</td><td>Read DOM-managed values through refs</td></tr><tr><td>Validation</td><td>Check data using Boolean rules and reusable functions</td></tr><tr><td>Regex</td><td>Describe text patterns</td></tr><tr><td>Custom hooks</td><td>Reuse stateful React logic</td></tr><tr><td>Date handling</td><td>Calculate calendar age carefully</td></tr><tr><td>API integration</td><td>Submit and update patient records</td></tr><tr><td>FormData</td><td>Send file data as multipart form data</td></tr><tr><td>PostgreSQL</td><td>Persist validated records with parameterized SQL</td></tr><tr><td>Pagination</td><td>Retrieve manageable result sets</td></tr><tr><td>Zod</td><td>Define reusable validation schemas</td></tr></tbody></table></div><p><strong>The big idea:</strong> a form is not merely a collection of boxes. It is a data workflow: collect, validate, authorize, process, store and display.</p></section>
+<section class="chapter" id="next-043"><p class="label">NEXT · LESSON 043</p><h2>REACT STATE MANAGEMENT, CONTEXT API, REDUX TOOLKIT, ZUSTAND, GLOBAL STATE & API CACHING</h2><p>Next, we'll share data across dozens of components without passing props through 47 layers of React components like a bureaucratic potato delivery service.</p><p><a class="btn btn-primary" href="lesson-043.html">Lesson 043 — coming soon</a></p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-041.html">← Previous: Lesson 041</a><a href="../index.html#curriculum">Course map</a><a href="#top">Back to top ↑</a><span>LESSON 042 · REACT FORMS & PATIENT REGISTRATION</span><small>© <span id="year"></span> JavaScript University</small></footer>
+</body></html>
