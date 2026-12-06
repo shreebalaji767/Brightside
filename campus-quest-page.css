@@ -72,3 +72,33 @@ body.cq-page-body{
 @media(prefers-reduced-motion:reduce){
   #campusQuest.cq-page *,#campusQuest.cq-page *::before,#campusQuest.cq-page *::after{animation:none!important;transition:none!important}
 }
+/* Bonus gameplay: daily reward, trophies, quiz and sound settings */
+#campusQuest.cq-page .cq-extra{display:grid;gap:16px;margin:10px 0 20px}
+#campusQuest.cq-page .cq-daily,#campusQuest.cq-page .cq-achievements,#campusQuest.cq-page .cq-quiz,#campusQuest.cq-page .cq-settings{min-width:0;padding:18px;border:1px solid rgba(173,132,25,.22);border-radius:19px;background:rgba(255,255,255,.58);box-shadow:inset 0 1px rgba(255,255,255,.9)}
+#campusQuest.cq-page .cq-daily{display:flex;justify-content:space-between;align-items:center;gap:14px}
+#campusQuest.cq-page .cq-daily>div,#campusQuest.cq-page .cq-extra-heading>div{display:grid;gap:5px}
+#campusQuest.cq-page .cq-daily small,#campusQuest.cq-page .cq-extra-heading small{color:#927018;font:800 9px 'DM Mono',monospace;letter-spacing:.12em}
+#campusQuest.cq-page .cq-daily b,#campusQuest.cq-page .cq-extra-heading b{color:#382b0d;font-size:16px}
+#campusQuest.cq-page .cq-daily button,#campusQuest.cq-page .cq-quiz-actions button,#campusQuest.cq-page .cq-settings button{min-height:42px;padding:9px 15px;border:1px solid #b28b2c66;border-radius:999px;background:linear-gradient(135deg,#fff3bd,#f4df9a);color:#382b0d;font-weight:800;cursor:pointer}
+#campusQuest.cq-page button:disabled{opacity:.55;cursor:not-allowed}
+#campusQuest.cq-page .cq-extra-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+#campusQuest.cq-page .cq-extra-heading>span{color:#78663b;font-size:12px;font-weight:750}
+#campusQuest.cq-page .cq-badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:9px}
+#campusQuest.cq-page .cq-badge{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border-radius:13px;border:1px solid rgba(173,132,25,.16);background:rgba(255,255,255,.55)}
+#campusQuest.cq-page .cq-badge>span{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#f4e7b8;color:#8b6918;font-size:17px}
+#campusQuest.cq-page .cq-badge>div{display:grid;gap:3px;min-width:0}
+#campusQuest.cq-page .cq-badge b{color:#40320f;font-size:12px}
+#campusQuest.cq-page .cq-badge small{color:#8a7b58;font-size:10px;line-height:1.4}
+#campusQuest.cq-page .cq-badge.locked{opacity:.55;filter:grayscale(.55)}
+#campusQuest.cq-page .cq-badge.unlocked{border-color:rgba(180,137,28,.42);background:rgba(255,242,194,.56)}
+#campusQuest.cq-page .cq-quiz>p{margin:0 0 13px;color:#3b2d0c;font-size:16px;font-weight:800;line-height:1.5}
+#campusQuest.cq-page .cq-answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#campusQuest.cq-page .cq-answer,#campusQuest.cq-page .cq-answer-result{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;border:1px solid rgba(173,132,25,.25);border-radius:12px;background:rgba(255,255,255,.76);color:#40320f;font-size:13px;font-weight:750;text-align:center;overflow-wrap:anywhere}
+#campusQuest.cq-page button.cq-answer{cursor:pointer}
+#campusQuest.cq-page .cq-answer.selected{border-color:#a77c19;background:#ffedaa;box-shadow:0 0 0 2px rgba(191,150,41,.16)}
+#campusQuest.cq-page .cq-answer-result.correct{border-color:#a77c19;background:#fff0b6}
+#campusQuest.cq-page .cq-quiz-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:14px}
+#campusQuest.cq-page #cqFeedback{flex:1 1 220px;color:#75643b;font-size:12px;line-height:1.5}
+#campusQuest.cq-page .cq-quiz-actions [hidden]{display:none!important}
+#campusQuest.cq-page .cq-settings{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#5e4a18;font-size:13px;font-weight:750}
+@media(max-width:560px){#campusQuest.cq-page .cq-daily{align-items:stretch;flex-direction:column}#campusQuest.cq-page .cq-daily button{width:100%}#campusQuest.cq-page .cq-answers{grid-template-columns:1fr}#campusQuest.cq-page .cq-extra-heading{align-items:flex-start;flex-direction:column}#campusQuest.cq-page .cq-quiz-actions{align-items:stretch;flex-direction:column}#campusQuest.cq-page .cq-quiz-actions button{width:100%}}
