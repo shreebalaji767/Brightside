@@ -7,7 +7,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 [![Repository validation](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml/badge.svg)](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml)
 
 - **Live site / landing page:** https://shreebalaji767.github.io/Brightside/
-- **Landing page:** Beginner-friendly overview, course roadmap, learning benefits, curriculum discovery, progress dashboard, practice lab and FAQs.
+- **Main homepage:** Full course overview, curriculum, progress dashboard, practice lab and learning resources.\n- **Minimal landing page:** https://shreebalaji767.github.io/Brightside/welcome.html — a separate, distraction-free starting page; the main homepage remains unchanged.
 - **Curriculum:** https://shreebalaji767.github.io/Brightside/#curriculum
 - **Practice Lab:** https://shreebalaji767.github.io/Brightside/practice.html
 - **Repository:** https://github.com/shreebalaji767/Brightside
@@ -67,7 +67,7 @@ You can also use a code editor's static-server extension. Serving the files over
 
 ```text
 Brightside/
-├── index.html              # Homepage and lesson catalogue
+├── index.html              # Main homepage and lesson catalogue\n├── welcome.html            # Separate minimal landing page\n├── welcome.css             # Minimal landing page styles
 ├── homepage.css            # Homepage layout
 ├── platform.css            # Shared site navigation and platform styles
 ├── platform.js             # Shared homepage navigation behavior
@@ -135,7 +135,7 @@ No license has been declared for this repository yet. Unless a license is added,
 
 ## Reliability checks
 
-The GitHub Actions validator checks lesson numbering, local links and fragments, duplicate live HTML IDs, label targets, lesson JavaScript DOM references, JavaScript syntax (including inline scripts), the PWA manifest and the complete service-worker precache list. The service worker only removes older caches belonging to this application and uses the homepage fallback only for failed page navigations.
+The GitHub Actions validator checks lesson numbering, local links and fragments, duplicate live HTML IDs, label targets, lesson JavaScript DOM references, JavaScript syntax (including inline scripts), the PWA manifest and the complete service-worker precache list. The service worker only removes older caches belonging to this application and keeps failed navigations on their requested URL without redirecting them to the homepage.
 
 
 ### Lesson 051 — Advanced SQL
