@@ -1,4 +1,4 @@
-const CACHE = "js-university-v123";
+const CACHE = "js-university-v124";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./campus.html","./welcome.html","./welcome.css","./homepage.css","./landing-page.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./campus-quest.js","./campus-quest.html","./campus-quest-page.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
@@ -87,6 +87,24 @@ self.addEventListener("fetch", event => {
 
   event.respondWith((async () => {
     const cached = await caches.match(request, { ignoreSearch: true });
+    // Navigation requests must be network-first. This prevents an old cached
+    // homepage from hiding the current landing page after a deployment while
+    // preserving the requested URL on refresh. Use the cached page only offline.
+    if (request.mode === "navigate") {
+      try {
+        const response = await fetch(new Request(request, { cache: "reload" }));
+        if (response.ok) {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
+          return response;
+        }
+        if (cached) return cached;
+        return response;
+      } catch {
+        if (cached) return cached;
+        return Response.error();
+      }
+    }
     // Always refresh the shared theme stylesheet so stale query-string URLs
     // from older lesson pages cannot keep serving the previous palette.
     // Game assets are network-first so old cached game markup cannot reappear.
