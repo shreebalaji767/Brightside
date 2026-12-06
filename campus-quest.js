@@ -13,7 +13,7 @@
       <span class="cq-orb" aria-hidden="true">✦</span><span>Campus Quest</span>
       <span class="cq-pulse" aria-hidden="true"></span>
     </a>`;
-  root.innerHTML = launcher + `
+  root.innerHTML = launcher + (isQuestPage ? `
     <section class="cq-panel" id="cqPanel" aria-label="Campus Quest game">
       <header class="cq-head"><div><small>JAVASCRIPT UNIVERSITY · MINI GAME</small><h2>Campus Quest</h2><p>Explore the campus. Collect stars. Unlock your next stop.</p></div><a class="cq-back" href="index.html">← Back to learning</a></header>
       <div class="cq-score" aria-live="polite"><div><b id="cqStars">0</b><small>STARS</small></div><div><b id="cqStops">0/5</b><small>CHECKPOINTS</small></div><b id="cqRank">ROOKIE</b></div>
@@ -29,7 +29,7 @@
       </div>
       <div class="cq-mission" aria-live="polite"><div><small id="cqMissionLabel">NEXT CHECKPOINT · 01 / 05</small><b id="cqTitle"></b><p id="cqText"></p></div><button id="cqGo" type="button">Collect 10 stars &amp; go ↗</button></div>
       <footer class="cq-footer"><span>Come back anytime to continue.</span><button id="cqReset" type="button">Reset progress</button></footer>
-    </section>`;
+    </section>` : "");
   const mount = isQuestPage ? document.getElementById("cqMount") : document.body;
   if (!mount) return;
   mount.append(root);
