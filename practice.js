@@ -139,7 +139,7 @@ document.getElementById("runButton").addEventListener("click",()=>{
   frame.setAttribute("aria-hidden","true");
   frame.style.cssText="position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
 
-  const runner='<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; connect-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:; object-src \'none\'; base-uri \'none\'; form-action \'none\'"></head><body><script>const send=(type,value)=>parent.postMessage({practiceLab:true,run:'+thisRun+',type,value},"*");const fmt=v=>{if(v===undefined)return "undefined";if(v===null)return "null";if(typeof v==="string")return v;if(typeof v==="object"){try{return JSON.stringify(v)}catch(e){return "[Object]"}}return String(v)};console.log=(...a)=>send("log",a.map(fmt).join(" "));console.error=(...a)=>send("error",a.map(fmt).join(" "));window.onerror=(m)=>{send("error",m);return true};window.onunhandledrejection=e=>{send("error","Unhandled promise rejection: "+fmt(e.reason));};try{const result=new Function('+payload+')();Promise.resolve(result).then(()=>send("done",""),e=>{send("error",e.name+": "+e.message);send("done","");});}catch(e){send("error",e.name+": "+e.message);send("done","");}<\\/script></body></html>';
+  const runner='<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; connect-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:; object-src \'none\'; base-uri \'none\'; form-action \'none\'"></head><body><script>let sent=0,truncated=false;const send=(type,value)=>{if(type!=="done"&&sent>=200){if(!truncated){truncated=true;parent.postMessage({practiceLab:true,run:'+thisRun+',type:"error",value:"Output limited to 200 messages."},"*");}return;}if(type!=="done")sent++;parent.postMessage({practiceLab:true,run:'+thisRun+',type,value:String(value).slice(0,2000)},"*");};const fmt=v=>{if(v===undefined)return "undefined";if(v===null)return "null";if(typeof v==="string")return v;if(typeof v==="object"){try{return JSON.stringify(v)}catch(e){return "[Object]"}}return String(v)};console.log=(...a)=>send("log",a.map(fmt).join(" "));console.error=(...a)=>send("error",a.map(fmt).join(" "));window.onerror=(m)=>{send("error",m);return true};window.onunhandledrejection=e=>{send("error","Unhandled promise rejection: "+fmt(e.reason));};try{const result=new Function('+payload+')();Promise.resolve(result).then(()=>send("done",""),e=>{send("error",e.name+": "+e.message);send("done","");});}catch(e){send("error",e.name+": "+e.message);send("done","");}<\\/script></body></html>';
 
   const logs=[];
   let finished=false,hasError=false;
@@ -166,7 +166,7 @@ document.getElementById("runButton").addEventListener("click",()=>{
     if(event.source!==frame.contentWindow||!event.data||!event.data.practiceLab||event.data.run!==thisRun)return;
     if(event.data.type==="log"||event.data.type==="error"){
       if(event.data.type==="error")hasError=true;
-      logs.push(String(event.data.value).slice(0,2000));
+      if(logs.length<200) logs.push(String(event.data.value).slice(0,2000));
       const joined=logs.join("\n");
       output.textContent=joined.length>12000?joined.slice(-12000)+"\n…output trimmed":joined;
     }
