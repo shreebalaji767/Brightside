@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 050: design a normalized hospital database with PostgreSQL, Prisma, keys, constraints, relationships, indexes, query plans and concurrency safeguards.">
+<title>Lesson 050 — Advanced Database Design | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-050.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=3">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-050.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html#curriculum">Curriculum</a><a href="lesson-049.html">Lesson 049</a><a href="lesson-051.html">Lesson 051</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 050 · INTERMEDIATE → ADVANCED</p><h1>Advanced Database Design: <em>build a hospital database that does not eat itself</em></h1><p class="subtitle">Normalize data, model one-to-one / one-to-many / many-to-many relationships, enforce constraints, design indexes, inspect query plans and protect concurrent hospital workflows.</p><div class="meta"><span>POSTGRESQL</span><span>PRISMA ORM</span><span>SQL</span><span>DATA MODELLING</span><span>20 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, DATABASE ARCHITECT</p><p>Lesson 049 gave our Express API a persistent PostgreSQL database. Today we design the structure properly. A hospital has patients, doctors, departments, appointments, admissions, rooms, prescriptions, medicines, lab orders, invoices and payments. Putting every fact in one giant table is not “efficient”; it is a spreadsheet wearing a fake moustache.</p><div class="callout"><strong>Mission:</strong> build a normalized, relational starting architecture. Use synthetic data only. This is an educational model, not a certified electronic health record, billing system or substitute for local legal, clinical, privacy and retention requirements.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#part-1">Why database design matters</a><a href="#part-2">Normalization + anomalies</a><a href="#part-3">1NF, 2NF, 3NF</a><a href="#part-4">Relationship types</a><a href="#part-5">Keys + referential integrity</a><a href="#part-6">Constraints</a><a href="#part-7">Hospital ER model</a><a href="#part-8">Prisma schema</a><a href="#part-9">Junction tables</a><a href="#part-10">One-to-one</a><a href="#part-11">Indexes</a><a href="#part-12">EXPLAIN ANALYZE</a><a href="#part-13">Billing model</a><a href="#part-14">Transactions + concurrency</a><a href="#part-15">Migrations</a><a href="#part-16">Query design</a><a href="#part-17">Testing relationships</a><a href="#part-18">Mathematics</a><a href="#homework">Homework</a><a href="#exam">Quiz</a></nav>
+<section class="chapter" id="part-1"><p class="label">PART 01</p><h2>WHY DATABASE DESIGN MATTERS</h2><p>Imagine storing each appointment with the patient's full name, phone, doctor name, department name, room name and invoice total. If a patient changes phone number, every historical appointment row must be updated. Miss one row and the database tells two different stories.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>patient</th><th>doctor</th><th>department</th><th>doctor phone</th></tr></thead><tbody><tr><td>Aarav</td><td>Dr. Rao</td><td>Cardiology</td><td>9876500001</td></tr><tr><td>Meera</td><td>Dr. Rao</td><td>Cardiology</td><td>9876500001</td></tr><tr><td>Riya</td><td>Dr. Rao</td><td>Cardiology</td><td>9876500001</td></tr><tr><td>Kabir</td><td>Dr. Mehta</td><td>Neurology</td><td>9876500002</td></tr></tbody></table></div><p>Doctor data is duplicated for every patient visit. Instead, store each fact in the table responsible for it, then connect rows using keys. Normalization reduces avoidable duplication; it does not mean “never repeat any value”. Historical snapshots, audit records and deliberate denormalization can be valid when their purpose is explicit.</p></section>
+<section class="chapter" id="part-2"><p class="label">PART 02</p><h2>THE THREE DATABASE ANOMALIES</h2><div class="comparison-grid"><article><h3>Insertion anomaly</h3><p>You cannot register a new department until a doctor is assigned because both facts are trapped in one table.</p></article><article><h3>Update anomaly</h3><p>Dr. Rao's phone appears in 300 rows. You update 299. Congratulations: one doctor now has two phone numbers.</p></article><article><h3>Deletion anomaly</h3><p>Deleting the only doctor assigned to a department accidentally deletes the only copy of the department's name.</p></article><article><h3>Better design</h3><p>Give patients, doctors and departments their own tables. Appointment and assignment tables connect them.</p></article></div><p>These are not merely theoretical annoyances. They are predictable consequences of mixing unrelated facts and repeating them without a reliable source of truth.</p></section>
+<section class="chapter" id="part-3"><p class="label">PART 03</p><h2>1NF, 2NF AND 3NF — NORMALIZATION WITHOUT THE HEADACHE</h2><h3>First Normal Form (1NF)</h3><p>Each column value should be atomic for the way the application uses it. Do not put a comma-separated phone-number list in one field and pretend it is a relational design.</p><pre><code>-- Bad: a list hidden inside one text value
+patient_id | name  | phone_numbers
+P001       | Aarav | "98765, 98766"
+
+-- Better: one phone per row
+CREATE TABLE patient_phones (
+  id UUID PRIMARY KEY,
+  patient_id UUID NOT NULL REFERENCES patients(id),
+  phone TEXT NOT NULL
+);</code></pre><p>Now each phone number is independently queryable and can have its own type or verification status if the requirements later demand it.</p><h3>Second Normal Form (2NF)</h3><p>First satisfy 1NF. Then every non-key attribute must depend on the whole candidate key, not merely part of a composite key. If a table's key is <code>(patient_id, doctor_id)</code>, patient_name depends only on patient_id and doctor_name only on doctor_id. Move those facts to Patients and Doctors.</p><h3>Third Normal Form (3NF)</h3><p>First satisfy 2NF. Non-key attributes should not depend transitively on another non-key attribute. If <code>doctor_id → department_id</code> and <code>department_id → department_name</code>, department_name belongs in Departments, not duplicated in Doctors.</p><pre><code>Departments(department_id, department_name)
+Doctors(doctor_id, doctor_name)
+DoctorDepartment(doctor_id, department_id)</code></pre><div class="callout"><strong>Exam shortcut:</strong> 1NF = atomic values; 2NF = no partial dependency on part of a candidate key; 3NF = no inappropriate transitive dependency of non-key attributes. Real normalization is based on functional dependencies and candidate keys, not just memorizing slogans.</div></section>
+<section class="chapter" id="part-4"><p class="label">PART 04</p><h2>THE THREE RELATIONSHIP TYPES</h2><div class="comparison-grid"><article><h3>One-to-one (1:1)</h3><p>One patient has at most one separate profile. Enforce this by making the profile's patient_id unique.</p><pre><code>Patient 1 ─── 0..1 Profile</code></pre></article><article><h3>One-to-many (1:N)</h3><p>One patient can have many appointments. Put patient_id on the Appointment row.</p><pre><code>Patient 1 ─── * Appointment</code></pre></article><article><h3>Many-to-many (M:N)</h3><p>A doctor can work in several departments; each department can have several doctors. Add a junction table.</p><pre><code>Doctor * ─── * Department</code></pre></article></div><p>In relational databases, a many-to-many relationship is implemented as two one-to-many relationships with a junction table in the middle.</p></section>
+<section class="chapter" id="part-5"><p class="label">PART 05</p><h2>PRIMARY KEYS, FOREIGN KEYS AND REFERENTIAL INTEGRITY</h2><p>A primary key uniquely identifies a row. A foreign key says that a value must match a referenced key (unless the relationship is optional and the foreign-key value is NULL).</p><pre><code>CREATE TABLE patients (
+  id UUID PRIMARY KEY,
+  patient_code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL
+);
+
+CREATE TABLE appointments (
+  id UUID PRIMARY KEY,
+  patient_id UUID NOT NULL,
+  scheduled_at TIMESTAMPTZ NOT NULL,
+  CONSTRAINT appointments_patient_fk
+    FOREIGN KEY (patient_id) REFERENCES patients(id)
+    ON DELETE RESTRICT
+);</code></pre><p>Try inserting an appointment with a patient_id that does not exist. PostgreSQL rejects it. The database refuses to create a dangling relationship. <code>ON DELETE RESTRICT</code> also prevents deleting a patient while referenced appointments remain. Choose delete behavior deliberately; healthcare records often require retention and audit trails rather than hard deletion.</p></section>
+<section class="chapter" id="part-6"><p class="label">PART 06</p><h2>CONSTRAINTS: DATABASE RULES THAT DO NOT TRUST YOUR UI</h2><pre><code>CREATE TABLE rooms (
+  id UUID PRIMARY KEY,
+  room_code TEXT NOT NULL UNIQUE,
+  capacity INTEGER NOT NULL CHECK (capacity > 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);</code></pre><ul><li><code>NOT NULL</code>: a value is required.</li><li><code>UNIQUE</code>: duplicate non-null values are rejected (PostgreSQL's ordinary unique constraint allows multiple NULLs).</li><li><code>CHECK</code>: a row must satisfy a Boolean rule.</li><li><code>DEFAULT</code>: supplies a value when one is omitted.</li><li><code>FOREIGN KEY</code>: preserves a valid reference to another table.</li></ul><p>For example, a positive room capacity is a sensible database rule. A fixed maximum patient age may not be: age limits are policy decisions and should not be invented as universal clinical rules. Validate incoming requests in Zod or another runtime validator too. Database constraints are the final integrity boundary, not a replacement for friendly API validation.</p></section>
+<section class="chapter" id="part-7"><p class="label">PART 07</p><h2>MAP THE HOSPITAL BEFORE WRITING MODELS</h2><p>Our simplified architecture has these entities and responsibilities:</p><div class="module-grid"><article><b>PATIENT</b><span>Demographics and registration identity</span><small>ONE → MANY</small></article><article><b>DOCTOR + DEPARTMENT</b><span>Clinicians and organizational units</span><small>MANY ↔ MANY</small></article><article><b>APPOINTMENT</b><span>Patient, doctor, scheduled time and status</span><small>LINKS PEOPLE</small></article><article><b>ADMISSION + ROOM</b><span>Hospital stay and assigned room</span><small>OCCUPANCY RULES</small></article><article><b>PRESCRIPTION + MEDICINE</b><span>Prescription header and medicine line items</span><small>ONE → MANY</small></article><article><b>LAB ORDER + LAB TEST</b><span>Requested test and result workflow</span><small>CATALOG + ORDERS</small></article><article><b>INVOICE + ITEMS</b><span>Bill header and immutable line snapshots</span><small>ONE → MANY</small></article><article><b>PAYMENT</b><span>Payment attempts and reconciliation state</span><small>ONE → MANY</small></article></div><p>This is a teaching ER model. A production system needs additional entities for staff identity, authorization, encounters, clinical observations, allergies, consent, audit events, inventory, refunds, payment-provider events and other domain requirements.</p></section>
+<section class="chapter" id="part-8"><p class="label">PART 08</p><h2>BUILD A CONSISTENT PRISMA SCHEMA</h2><p>The schema below is a compact reference design. It uses Prisma's modern client generator and PostgreSQL provider. It intentionally uses <code>dateOfBirth</code> instead of storing age, adds the reverse Patient.profile relation, and keeps money in Decimal columns.</p><pre><code>enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AdmissionStatus {
+  ADMITTED
+  DISCHARGED
+  TRANSFERRED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  NOT_SPECIFIED
+}
+
+model Patient {
+  id          String   @id @default(uuid())
+  patientCode String   @unique
+  name        String
+  dateOfBirth DateTime?
+  gender      Gender   @default(NOT_SPECIFIED)
+  phone       String
+  email       String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  archivedAt  DateTime?
+
+  profile       PatientProfile?
+  appointments  Appointment[]
+  admissions    Admission[]
+  prescriptions Prescription[]
+  labOrders     LabOrder[]
+  invoices      Invoice[]
+
+  @@index([name])
+  @@index([createdAt])
+}
+
+model PatientProfile {
+  id                 String  @id @default(uuid())
+  patientId          String  @unique
+  preferredLanguage  String?
+  emergencyContact   String?
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  doctors   DoctorDepartment[]
+}
+
+model Doctor {
+  id        String   @id @default(uuid())
+  name      String
+  licenseNo String   @unique
+  phone     String
+
+  departments   DoctorDepartment[]
+  appointments Appointment[]
+  admissions   Admission[]
+  prescriptions Prescription[]
+
+  @@index([name])
+}
+
+model DoctorDepartment {
+  doctorId     String
+  departmentId String
+  doctor       Doctor     @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  @@id([doctorId, departmentId])
+  @@index([departmentId, doctorId])
+}
+
+model Appointment {
+  id          String            @id @default(uuid())
+  patientId   String
+  doctorId    String
+  scheduledAt DateTime
+  status      AppointmentStatus @default(SCHEDULED)
+  reason      String
+  createdAt   DateTime          @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, scheduledAt])
+  @@index([doctorId, scheduledAt])
+  @@index([status, scheduledAt])
+}
+
+model Room {
+  id       String @id @default(uuid())
+  roomCode String @unique
+  capacity Int
+  admissions Admission[]
+
+  @@check(capacity > 0)
+}
+
+model Admission {
+  id           String          @id @default(uuid())
+  patientId    String
+  doctorId     String
+  roomId       String?
+  admittedAt   DateTime        @default(now())
+  dischargedAt DateTime?
+  status       AdmissionStatus @default(ADMITTED)
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  room    Room?   @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, admittedAt])
+  @@index([roomId, status])
+  @@index([status, admittedAt])
+}
+
+model Medicine {
+  id        String @id @default(uuid())
+  name      String
+  strength  String
+  unit      String
+  items     PrescriptionItem[]
+
+  @@unique([name, strength, unit])
+}
+
+model Prescription {
+  id           String   @id @default(uuid())
+  patientId    String
+  doctorId     String
+  prescribedAt DateTime @default(now())
+  notes        String?
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  items   PrescriptionItem[]
+
+  @@index([patientId, prescribedAt])
+}
+
+model PrescriptionItem {
+  id             String @id @default(uuid())
+  prescriptionId String
+  medicineId     String
+  dosage         String
+  frequency      String
+  durationDays   Int
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  medicine     Medicine     @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+
+  @@index([medicineId])
+  @@check(durationDays > 0)
+}
+
+model LabTest {
+  id    String @id @default(uuid())
+  name  String @unique
+  code  String @unique
+  orders LabOrder[]
+}
+
+model LabOrder {
+  id        String   @id @default(uuid())
+  patientId String
+  labTestId String
+  orderedAt DateTime @default(now())
+  result    String?
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  labTest LabTest @relation(fields: [labTestId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, orderedAt])
+  @@index([labTestId, orderedAt])
+}
+
+model Invoice {
+  id            String        @id @default(uuid())
+  patientId     String
+  invoiceNumber String        @unique
+  status        InvoiceStatus @default(DRAFT)
+  subtotal      Decimal       @db.Decimal(12, 2)
+  tax           Decimal       @default(0) @db.Decimal(12, 2)
+  total         Decimal       @db.Decimal(12, 2)
+  createdAt     DateTime      @default(now())
+
+  patient  Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  items    InvoiceItem[]
+  payments Payment[]
+
+  @@index([patientId, createdAt])
+  @@index([status, createdAt])
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid())
+  invoiceId   String
+  description String
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(12, 2)
+  lineTotal   Decimal @db.Decimal(12, 2)
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@check(quantity > 0)
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  invoiceId String
+  amount    Decimal       @db.Decimal(12, 2)
+  status    PaymentStatus @default(PENDING)
+  reference String?       @unique
+  createdAt DateTime      @default(now())
+  invoice   Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId, createdAt])
+  @@index([status, createdAt])
+}</code></pre><div class="callout"><strong>Prisma version note:</strong> <code>@@check</code> is available in current Prisma versions that support check constraints in the schema. If your installed version does not support it, add the CHECK constraint in a reviewed SQL migration. Always run <code>npx prisma validate</code> against the exact installed version. The schema is a teaching baseline; validate generated migrations before applying them.</div><p>In the Patient model, <code>profile PatientProfile?</code> is the reverse relation field. In PatientProfile, <code>patientId String @unique</code> enforces at most one profile per patient. In DoctorDepartment, the composite primary key prevents duplicate doctor/department assignments.</p></section>
+<section class="chapter" id="part-9"><p class="label">PART 09</p><h2>JUNCTION TABLES: THE MANY-TO-MANY BRIDGE</h2><p>DoctorDepartment contains two foreign keys. Its composite key is the pair of those values:</p><pre><code>@@id([doctorId, departmentId])</code></pre><p>This makes the pair unique. A doctor may appear in multiple rows for different departments, and each department may appear in multiple rows for different doctors. The additional index beginning with departmentId helps queries that start from a department.</p><pre><code>const doctor = await prisma.doctor.create({
+  data: {
+    name: "Dr. Rao",
+    licenseNo: "DEMO-LICENSE-001",
+    phone: "9000000001",
+    departments: {
+      create: [
+        { department: { connect: { id: cardiologyId } } },
+        { department: { connect: { id: generalMedicineId } } }
+      ]
+    }
+  }
+});</code></pre><p>Because this is an explicit junction model, nested creation uses the relation field <code>department</code> rather than inventing a direct implicit many-to-many relation.</p></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>ONE-TO-ONE: WHY UNIQUE IS THE MAGIC INGREDIENT</h2><pre><code>model PatientProfile {
+  patientId String @unique
+  patient   Patient @relation(fields: [patientId], references: [id])
+}</code></pre><p>A foreign key alone would allow many profiles to reference the same patient. The <code>@unique</code> constraint limits that to one profile row per patient. The relation is optional from the Patient side because a patient may not have a profile yet.</p></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>INDEXES: SPEED UP THE QUERIES YOU ACTUALLY RUN</h2><p>An index is an additional data structure PostgreSQL can use to locate rows without scanning every row. It is like a book index, except the database also has to maintain it when rows change.</p><pre><code>@@index([patientId, scheduledAt])</code></pre><p>This composite B-tree index is a good candidate for a query filtering by patientId and sorting or filtering by scheduledAt. The leftmost-prefix principle matters: it can support lookups starting with patientId, but it is not generally the ideal index for scheduledAt-only searches.</p><ul><li>Indexes consume storage.</li><li>Inserts, updates and deletes may become more expensive.</li><li>Low-selectivity columns may not benefit from a simple index.</li><li>PostgreSQL may correctly choose a sequential scan for a small table or a query returning many rows.</li></ul><p>Do not index every column. Start from measured query patterns and inspect the plan.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>EXPLAIN ANALYZE: ASK POSTGRESQL WHAT IT DID</h2><pre><code>EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, "scheduledAt", status
+FROM "Appointment"
+WHERE "patientId" = '00000000-0000-4000-8000-000000000001'
+ORDER BY "scheduledAt" DESC
+LIMIT 20;</code></pre><p>Look for node types such as Seq Scan, Index Scan, Index Only Scan, Sort and Bitmap Heap Scan. Compare estimated rows with actual rows; large differences can indicate stale statistics or inaccurate estimates. Buffers help show data-page activity.</p><div class="callout"><strong>Safety:</strong> <code>EXPLAIN ANALYZE</code> executes the query. Use it thoughtfully, especially with expensive statements or production workloads. For a write statement, it really does run the write unless wrapped and rolled back safely.</div><p>There is no rule that an Index Scan is always good or a Seq Scan is always bad. Measure representative data and workload.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>INVOICES, LINE ITEMS AND PAYMENTS</h2><p>One invoice has many invoice items and can receive multiple payments. Store each line's description and unit price as a historical snapshot so later catalog changes do not rewrite an old bill.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Line</th><th>Quantity</th><th>Unit price</th><th>Line total</th></tr></thead><tbody><tr><td>Consultation</td><td>1</td><td>₹1,000.00</td><td>₹1,000.00</td></tr><tr><td>Lab test</td><td>2</td><td>₹1,500.00</td><td>₹3,000.00</td></tr><tr><td>Registration</td><td>1</td><td>₹1,000.00</td><td>₹1,000.00</td></tr></tbody></table></div><p><strong>Line total = quantity × unit price.</strong> Invoice total = sum of line totals + applicable tax/adjustments. ₹1,000 + ₹3,000 + ₹1,000 = ₹5,000. If completed payments total ₹2,000 + ₹3,000, the example balance is ₹0.</p><p>Use PostgreSQL NUMERIC / Prisma Decimal for money, not binary floating-point. The server calculates totals from trusted catalog/pricing data; never accept a client-supplied invoice total as authoritative. Real payment flows also need idempotency keys, provider-event verification, refunds, reconciliation and an auditable ledger. Do not infer that a payment succeeded just because the browser says so.</p></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>TRANSACTIONS, CONCURRENCY AND THE LAST AVAILABLE BED</h2><p>Two receptionists check the same room at nearly the same time. Both see one bed free. Both attempt to admit a patient. A JavaScript check followed by a separate write is vulnerable to a race condition.</p><pre><code>UPDATE "Ward"
+SET "availableBeds" = "availableBeds" - 1
+WHERE id = $1
+  AND "availableBeds" > 0
+RETURNING "availableBeds";</code></pre><p>This conditional update is atomic: only one competing request can decrement the last available slot. If no row is returned, there was no capacity to claim. A real design should model actual bed/room occupancy, not rely on a counter alone.</p><p>For a single room that can hold only one active admission, a PostgreSQL partial unique index can enforce the rule:</p><pre><code>CREATE UNIQUE INDEX one_active_admission_per_room
+ON "Admission" ("roomId")
+WHERE "roomId" IS NOT NULL
+  AND status = 'ADMITTED';</code></pre><p>Check exact enum storage and quoted identifiers in the generated migration before using SQL like this. For multi-bed rooms, model beds explicitly and enforce one active admission per bed. Use transactions with suitable isolation or row locks for multi-step workflows. A transaction does not automatically solve every race condition; the invariant must be protected by constraints, locking or atomic statements.</p><pre><code>await prisma.$transaction(async tx => {
+  // Lock or atomically claim the capacity here.
+  // Create the admission only if the claim succeeded.
+  // Throw on failure so the transaction rolls back.
+});</code></pre><p>Keep transactions short. Do not make slow external HTTP calls while holding database locks.</p></section>
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>MIGRATIONS: CHANGE THE SCHEMA SAFELY</h2><pre><code># After editing schema.prisma
+npx prisma validate
+npx prisma migrate dev --name add_patient_profile
+
+# Deployment: apply reviewed migrations already committed
+npx prisma migrate deploy</code></pre><p>Commit migration SQL to version control. Review generated SQL, test upgrades against realistic data, and plan backups and recovery before destructive changes. For a large table, adding a NOT NULL column may require a staged migration: add nullable, backfill in batches, add/validate constraints, then enforce NOT NULL. Production migration design is an operational process, not just typing one command.</p></section>
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>WRITE QUERIES THAT MATCH THE INDEXES</h2><pre><code>const recentAppointments = await prisma.appointment.findMany({
+  where: {
+    patientId,
+    scheduledAt: { gte: startOfMonth, lt: startOfNextMonth }
+  },
+  orderBy: { scheduledAt: "desc" },
+  take: 20,
+  select: {
+    id: true,
+    scheduledAt: true,
+    status: true,
+    doctor: { select: { id: true, name: true } }
+  }
+});</code></pre><p>This query filters by patientId and a date range, sorts newest first, caps the result and selects only the fields the API needs. It aligns with the composite index on patientId + scheduledAt. Add authorization checks before returning patient-related records: possession of a UUID is not permission to read a medical record.</p></section>
+<section class="chapter" id="part-17"><p class="label">PART 17</p><h2>TEST RELATIONSHIPS WITH SYNTHETIC DATA</h2><pre><code>import { describe, it, expect } from "vitest";
+import { prisma } from "../src/config/prisma.js";
+
+describe("hospital relations", () => {
+  it("connects an appointment to an existing patient and doctor", async () => {
+    const department = await prisma.department.create({
+      data: { name: "Test Cardiology" }
+    });
+    const doctor = await prisma.doctor.create({
+      data: {
+        name: "Dr. Demo",
+        licenseNo: "TEST-LICENSE-050",
+        phone: "9000000001",
+        departments: {
+          create: {
+            department: { connect: { id: department.id } }
+          }
+        }
+      }
+    });
+    const patient = await prisma.patient.create({
+      data: {
+        patientCode: "TEST-P050",
+        name: "Synthetic Patient",
+        gender: "NOT_SPECIFIED",
+        phone: "9000000002"
+      }
+    });
+    const appointment = await prisma.appointment.create({
+      data: {
+        patientId: patient.id,
+        doctorId: doctor.id,
+        scheduledAt: new Date("2026-12-10T10:00:00.000Z"),
+        reason: "Synthetic integration test"
+      }
+    });
+
+    expect(appointment.patientId).toBe(patient.id);
+    expect(appointment.doctorId).toBe(doctor.id);
+  });
+});</code></pre><p>Use a dedicated test database, unique test identifiers, deterministic setup/cleanup and serial execution when tests share mutable rows. Do not run destructive <code>deleteMany()</code> cleanup against production or a shared database used by parallel test workers. Close the Prisma client after the test suite.</p><div class="callout"><strong>Schema consistency check:</strong> this test deliberately does not send an <code>age</code> field because the Patient model stores dateOfBirth instead. Keep fixtures aligned with the model you actually migrate.</div></section>
+<section class="chapter" id="part-18"><p class="label">PART 18</p><h2>MATHEMATICS FOR DATABASE DESIGN</h2><h3>A. Junction-table row estimate</h3><p>100 doctors × an average of 2 department assignments = approximately 200 DoctorDepartment rows.</p><div class="formula">100 × 2 = 200 assignments</div><h3>B. Storage estimate</h3><p>100,000 patient rows × 1.5 KB each = 150,000 KB. Using 1,024 KB per MiB: 150,000 ÷ 1,024 ≈ 146.48 MiB. This is a rough payload estimate before indexes, tuple overhead, related records, WAL, replicas and backups.</p><h3>C. Selectivity</h3><p>1,000 matching rows out of 1,000,000 total rows:</p><div class="formula">(1,000 ÷ 1,000,000) × 100 = 0.1%</div><p>A selective lookup may benefit from an index, but the best plan still depends on the full query, table statistics, caching and row layout.</p></section>
+<section class="chapter" id="part-19"><p class="label">PART 19</p><h2>SECURITY AND HEALTHCARE DATA RULES</h2><ul><li>Use synthetic data in lessons, demos, screenshots and tests.</li><li>Authenticate users and authorize every patient/encounter resource access.</li><li>Apply least-privilege database credentials and keep secrets out of Git.</li><li>Encrypt network connections and backups; manage encryption keys safely.</li><li>Audit access and sensitive changes without logging unnecessary clinical details.</li><li>Define retention, archival, correction and deletion policies according to applicable law and clinical requirements.</li><li>Back up regularly and test restoration; a backup never tested is only a hopeful file.</li><li>Review migrations and access controls before production deployment.</li></ul><p>Do not use this sample schema as a compliance checklist. Healthcare privacy, retention, consent, clinical safety and billing requirements vary by jurisdiction and deployment.</p></section>
+<section class="chapter" id="homework"><p class="label">YOUR BUILD CHALLENGE</p><h2>HOMEWORK — DESIGN THE HOSPITAL DATABASE</h2><p>Complete the tasks and track your progress. Use synthetic data only.</p><div class="homework-progress"><span id="homeworkCount">0 / 15 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-homework><span>Explain 1NF, 2NF and 3NF in your own words.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Draw an ER diagram for the 15 core entities.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Create Patient, Doctor and Department models.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Implement DoctorDepartment as a junction model.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Add Appointment and Admission relations.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Add PatientProfile with a unique patientId.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Add database constraints for valid values.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Model prescriptions, medicines and lab orders.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Model invoices, invoice items and payments using Decimal.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Design indexes from three real query patterns.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Inspect a query with EXPLAIN ANALYZE.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Protect room/bed assignment against race conditions.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Create and review a Prisma migration.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Write relationship integration tests with synthetic data.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Document backup, access and retention assumptions.</span></label>
+</div></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>DATABASE ARCHITECTURE EXAM</h2><p class="exam-intro">0/6 answered · Pass mark: 5/6</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><h3>1. Which normal form removes partial dependency on part of a composite candidate key?</h3><label><input type="radio" name="q1" value="a"> 1NF</label><label><input type="radio" name="q1" value="b"> 2NF</label><label><input type="radio" name="q1" value="c"> 3NF</label><label><input type="radio" name="q1" value="d"> 5NF</label></div>
+<div class="question" data-answer="b"><h3>2. How is a many-to-many relationship commonly implemented?</h3><label><input type="radio" name="q2" value="a"> One comma-separated text field</label><label><input type="radio" name="q2" value="b"> A junction table</label><label><input type="radio" name="q2" value="c"> A CSS class</label><label><input type="radio" name="q2" value="d"> A JSON string in every row</label></div>
+<div class="question" data-answer="a"><h3>3. What does a foreign key enforce?</h3><label><input type="radio" name="q3" value="a"> Referential integrity</label><label><input type="radio" name="q3" value="b"> CSS styling</label><label><input type="radio" name="q3" value="c"> JavaScript loops</label><label><input type="radio" name="q3" value="d"> Browser caching</label></div>
+<div class="question" data-answer="b"><h3>4. Why use Decimal/NUMERIC for money?</h3><label><input type="radio" name="q4" value="a"> It encrypts invoices</label><label><input type="radio" name="q4" value="b"> It avoids common binary floating-point precision errors</label><label><input type="radio" name="q4" value="c"> It automatically calculates tax</label><label><input type="radio" name="q4" value="d"> It makes every query faster</label></div>
+<div class="question" data-answer="b"><h3>5. What is a race condition?</h3><label><input type="radio" name="q5" value="a"> A database backup</label><label><input type="radio" name="q5" value="b"> Concurrent operations interfere with each other's assumptions</label><label><input type="radio" name="q5" value="c"> A table name</label><label><input type="radio" name="q5" value="d"> A SQL comment</label></div>
+<div class="question" data-answer="b"><h3>6. What is the correct attitude toward indexes?</h3><label><input type="radio" name="q6" value="a"> Every index always makes every query faster</label><label><input type="radio" name="q6" value="b"> Measure query patterns and use indexes where they help</label><label><input type="radio" name="q6" value="c"> Indexes automatically back up data</label><label><input type="radio" name="q6" value="d"> Indexes replace foreign keys</label></div>
+<div class="exam-actions"><button type="submit">Submit quiz</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">Your result will appear here.</p></form></section>
+<section class="chapter next-lesson"><p class="label">COMING NEXT</p><h2>LESSON 051 — ADVANCED SQL</h2><p>JOINs, subqueries, CTEs, window functions, aggregations, stored procedures and real hospital reports: daily visits, doctor workload, monthly revenue, outstanding invoices and room occupancy.</p><a class="lesson-link" href="../index.html#curriculum">Back to the curriculum <span>↗</span></a></section>
+</main><footer class="lesson-footer"><a href="lesson-049.html">← Previous: Lesson 049</a><a href="../index.html#curriculum">All lessons ↑</a><span>JavaScript University · Learn · Practise · Build</span></footer></body></html>

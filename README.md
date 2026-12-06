@@ -13,7 +13,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 ## What is included
 
-- **49 published lessons**, numbered 001–049, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
+- **50 published lessons**, numbered 001–049, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
 - **Practical JavaScript:** browser interfaces, APIs, Node.js, Express, SQL, PostgreSQL, authentication, and React.
 - **Mathematics alongside coding:** arithmetic, percentages, precision, calculations, and applied problem-solving.
 - **Interactive Practice Lab:** edit JavaScript, run it in a restricted browser frame, inspect output, complete challenges, and save exercises in the current browser.
@@ -36,7 +36,7 @@ The current published sequence is:
 | 045–046 | TypeScript fundamentals, interfaces, unions, narrowing, generics, utility types, mapped and conditional types, infer, satisfies, React types and Zod runtime validation |
 | 047 | Unit, integration and end-to-end testing, Vitest, React Testing Library, mocking, coverage, Playwright and continuous integration |
 | 048 | Advanced Express.js + TypeScript backend development, middleware, Zod validation, security, logging, rate limiting, uploads, pagination and API testing |
-| 049 | Prisma ORM + PostgreSQL + TypeScript: relational models, migrations, typed queries, relationships, transactions, indexes, pagination and database integration tests |
+| 049 | Prisma ORM + PostgreSQL + TypeScript: relational models, migrations, typed queries, relationships, transactions, indexes, pagination and database integration tests |\n| 050 | Advanced relational database design: normalization, keys, constraints, hospital relationships, indexes, query plans, billing and concurrency |
 
 Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
 
