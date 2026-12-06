@@ -827,3 +827,115 @@ main :is(pre,.code-block,.editor-card,.editor-shell,[data-code-editor]){
     transition:none!important;
   }
 }
+
+
+/* JavaScript official identity: ECMAScript yellow + charcoal.
+   Brand accents change from green to #F7DF1E; text on yellow stays dark
+   for WCAG-friendly contrast. Semantic success/error colors remain meaningful. */
+:root{
+  --js-yellow:#F7DF1E;
+  --js-yellow-soft:#fff9c9;
+  --js-charcoal:#323330;
+  --ui-ink:var(--js-charcoal);
+  --ui-muted:#5d5b4d;
+  --ui-primary:var(--js-charcoal);
+  --ui-primary-hover:#171815;
+  --ui-primary-soft:var(--js-yellow-soft);
+  --ui-sage:#fff9c9;
+  --ui-amber:#9b7900;
+  --ui-amber-soft:#fff6b0;
+  --ink:var(--js-charcoal);
+  --muted:#5d5b4d;
+  --accent:var(--js-yellow);
+  --glass-ink:var(--js-charcoal);
+  --glass-muted:#5d5b4d;
+  --ui-line:rgba(50,51,48,.16);
+  --ui-shadow:0 14px 36px rgba(50,51,48,.075),inset 0 1px rgba(255,255,255,.92);
+}
+body{
+  background:
+    radial-gradient(ellipse at 7% 4%,rgba(247,223,30,.17),transparent 34%),
+    radial-gradient(ellipse at 94% 12%,rgba(247,223,30,.11),transparent 32%),
+    linear-gradient(135deg,#faf9ef 0%,#f8f7ed 54%,#fffdf2 100%)!important;
+}
+::selection{background:rgba(247,223,30,.72);color:#323330}
+a{color:#323330}
+a:hover{color:#11120f}
+:focus-visible{outline:3px solid rgba(190,160,0,.72);outline-offset:3px}
+.brand b,.topbar .brand b,.lesson-header .brand b{color:#323330!important}
+.topbar .top-cta,.topbar .menu-toggle{color:#323330!important}
+.topbar .top-cta span{color:#323330!important}
+.topbar nav a:hover,.lesson-header nav a:hover{background:rgba(247,223,30,.30)!important;color:#323330!important}
+.hero h1 em,.section-heading h2 em,.practice-section h2 em,.how h2 em,
+.wrap>.hero h1 em{color:#9a7d00!important}
+.eyebrow,.section-kicker,.curriculum-bar,.available,.lesson-number,.lesson-tag,
+.kicker,.label,.toc b,.chapter .label{color:#5b4b00!important}
+.eyebrow>span,.available i{background:var(--js-yellow)!important}
+.btn-primary,.hero-actions .btn-primary,.run-button,
+.exam-actions button,.exam-form button,.primary{
+  background:var(--js-yellow)!important;color:var(--js-charcoal)!important;
+  border:1px solid #d9c51b!important;box-shadow:0 5px 14px rgba(190,160,0,.14);
+}
+.btn-primary:hover,.run-button:hover,.exam-actions button:hover,.exam-form button:hover,.primary:hover{
+  background:#f0d817!important;color:#242520!important;
+}
+.btn-primary span{color:#323330!important}
+.btn-quiet,.topbar .top-cta{color:#323330!important;border-color:rgba(190,160,0,.55)!important}
+.topbar + main > .hero{
+  background:radial-gradient(ellipse at 78% 12%,rgba(247,223,30,.19),transparent 48%),linear-gradient(135deg,rgba(255,255,255,.52),rgba(255,250,205,.3))!important;
+}
+.hero-panel,.roadmap,.path-panel{
+  background:linear-gradient(145deg,#323330,#45463f)!important;
+  border-color:rgba(247,223,30,.42)!important;
+  box-shadow:0 24px 58px rgba(50,51,48,.17),inset 0 1px rgba(255,255,255,.18)!important;
+}
+.hero-panel .live-dot,.roadmap-step i,.roadmap-step>b{color:var(--js-yellow)!important}
+.roadmap-step>b{background:rgba(247,223,30,.12)!important;border-color:rgba(247,223,30,.58)!important}
+.stats{background:rgba(247,223,30,.16)!important;border-color:rgba(190,160,0,.16)!important}
+.stats strong{color:#323330!important}
+.curriculum-bar b{color:#323330!important}
+.curriculum .lesson-card:before{background:linear-gradient(90deg,var(--js-yellow),rgba(247,223,30,.28))!important}
+.curriculum .lesson-card:hover{border-color:rgba(190,160,0,.55)!important}
+.curriculum .lesson-card .lesson-icon{
+  background:linear-gradient(145deg,#fff9c9,#f7e96b)!important;
+  color:#323330!important;border-color:rgba(190,160,0,.24)!important;
+}
+.curriculum .lesson-card .lesson-tag{
+  background:rgba(247,223,30,.22)!important;color:#4c4100!important;
+  border-color:rgba(190,160,0,.25)!important;
+}
+.curriculum .lesson-card .lesson-link{color:#323330!important}
+.lesson-tools select,.lesson-search kbd{color:#323330!important}
+.wrap>.hero{
+  background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,249,201,.56))!important;
+}
+.wrap>.hero .kicker,.wrap>.hero .meta span{
+  background:rgba(247,223,30,.22)!important;color:#323330!important;
+  border-color:rgba(190,160,0,.2)!important;
+}
+.toc a:hover,.toc a:focus-visible{background:rgba(247,223,30,.28)!important;color:#323330!important}
+main .chapter:before{background:linear-gradient(90deg,var(--js-yellow),rgba(247,223,30,.22),transparent 82%)!important}
+.chapter h3{color:#323330!important}
+.chapter p,.chapter li,.chapter td{color:#4b4a40!important}
+.chapter a{color:#323330!important;text-decoration-color:rgba(190,160,0,.7)!important}
+.chapter a:hover{color:#11120f!important}
+.teaching-note,.note,.story,.output,.formula,.equation,.lab-card,.interactive,.project-preview,.billing-card,.variable-lab{
+  background:rgba(255,250,210,.62)!important;color:#323330!important;
+}
+.teaching-note{border-left-color:var(--js-yellow)!important}
+.callout,.definition{border-left-color:#c4a400!important;background:rgba(255,249,201,.84)!important}
+.formula,.equation{color:#514400!important}
+.next,.next-lesson,.next-preview{background:rgba(255,250,210,.66)!important}
+.next small,.next-lesson small,.next-preview small{color:#756000!important}
+.chapter th,.lesson-table th{background:#fff2a0!important;color:#323330!important}
+.chapter tr:nth-child(even) td{background:rgba(255,249,201,.3)!important}
+code:not(pre code){background:rgba(247,223,30,.22)!important;color:#323330!important}
+input:focus,select:focus,textarea:focus{border-color:rgba(190,160,0,.72)!important;outline:3px solid rgba(247,223,30,.3)!important}
+input[type=radio],input[type=checkbox],.homework-item input{accent-color:#c4a400!important}
+.exam-actions button.secondary,.exam-form button.secondary,.secondary{
+  background:rgba(255,255,255,.84)!important;color:#323330!important;border-color:rgba(190,160,0,.36)!important;
+}
+.exam-result{background:#fff9c9!important;color:#323330!important;border-color:rgba(190,160,0,.3)!important}
+.progress-track span{background:linear-gradient(90deg,#d8bd00,#f7df1e)!important}
+.lesson-header nav a:hover{border-color:#c4a400!important}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
