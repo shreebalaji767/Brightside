@@ -1479,3 +1479,22 @@ html body :not(pre):not(pre *):not(.editor-card):not(.editor-card *):not(.editor
 html body code:not(pre code){color:#111!important;-webkit-text-fill-color:#111!important}
 html body ::placeholder{color:#444!important;-webkit-text-fill-color:#444!important;opacity:1!important}
 html body svg text{fill:#111!important}
+
+
+/* FINAL TEXT RENDERING FIX — prevent inherited transparent/colored text fills. */
+html body :not(pre):not(pre *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *) {
+  color:#111111!important;
+  -webkit-text-fill-color:#111111!important;
+  text-shadow:none!important;
+}
+html body :not(pre):not(pre *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *)::before,
+html body :not(pre):not(pre *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *)::after {
+  -webkit-text-fill-color:#111111!important;
+}
+html body svg text,
+html body svg tspan { fill:#111111!important; }
+html body input:not([type=radio]):not([type=checkbox]),
+html body textarea,
+html body select { color:#111111!important; -webkit-text-fill-color:#111111!important; }
+html body input::placeholder,
+html body textarea::placeholder { color:#444444!important; -webkit-text-fill-color:#444444!important; opacity:1!important; }
