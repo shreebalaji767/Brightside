@@ -1778,3 +1778,51 @@ html body :is(button,.btn,a.btn,[role="button"])[aria-disabled="true"]{
 html body :is(.editor-card,.editor-shell,[data-code-editor]){
   background:#252525!important;
 }
+
+
+/* WARM YELLOW-TINTED GLASS — transparent surfaces with a visible golden hue. */
+html body :is(
+  [class*="card"],[class*="panel"],[class*="widget"],[class*="tile"],
+  .lesson-card,.chapter,.toc,.teaching-note,.note,.lab-card,.interactive,
+  .project-preview,.billing-card,.variable-lab,.story,.equation,.definition,
+  .flow,.output,.next,.next-lesson,.next-preview,.lesson-campus-bar,
+  .course-strip,.challenge-panel,.output-card,.saved-exercises,.free-play,
+  .task-heading,.bottom-note,.challenge-tip,.hint-box,.challenge-result,
+  .comparison-grid article,.module-grid article,.homework-item,
+  .academy-progress-head,.academy-progress-card,.academy-lesson-status,
+  .lesson-progress-widget,.practice-section,.curriculum-bar,.lesson-tools,
+  .hero,.hero-panel,.roadmap,.stats,.final-cta,.coming-soon
+):not(.editor-card):not(.editor-shell):not([data-code-editor]){
+  background:rgba(255,224,64,.19)!important;
+  border:1px solid rgba(214,177,0,.27)!important;
+  box-shadow:0 12px 34px rgba(112,87,0,.075),inset 0 1px rgba(255,255,255,.72)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(175%)!important;
+  backdrop-filter:blur(24px) saturate(175%)!important;
+}
+html body :is([class*="card"],[class*="panel"],[class*="widget"],[class*="tile"]) :is(
+  .lesson-card,.mini-card,.stat-card,.progress-card,.module-card,.topic-card
+){
+  background:rgba(255,231,105,.16)!important;
+  border-color:rgba(214,177,0,.22)!important;
+}
+html body :is(
+  button,.btn,a.btn,.top-cta,.run-button,.save-button,.hint-button,
+  .exam-actions button,.pwa-install-button,.free-link,.primary,.secondary,
+  .lesson-link,.action-button,[role="button"]
+):not(:disabled):not([aria-disabled="true"]){
+  background:rgba(255,224,64,.22)!important;
+  border:1px solid rgba(196,157,0,.28)!important;
+  box-shadow:0 7px 20px rgba(112,87,0,.075),inset 0 1px rgba(255,255,255,.78)!important;
+}
+html body :is(
+  button,.btn,a.btn,.top-cta,.run-button,.save-button,.hint-button,
+  .exam-actions button,.pwa-install-button,.free-link,.primary,.secondary,
+  .lesson-link,.action-button,[role="button"]
+):not(:disabled):not([aria-disabled="true"]):hover{
+  background:rgba(255,218,35,.34)!important;
+  border-color:rgba(183,143,0,.42)!important;
+}
+html body :is(input:not([type=radio]):not([type=checkbox]),textarea,select){
+  background:rgba(255,248,205,.48)!important;
+  border-color:rgba(196,157,0,.24)!important;
+}
