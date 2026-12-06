@@ -145,12 +145,23 @@ if ([questHtmlPath, questJsPath, questCssPath, glassCssPath].every(file => fs.ex
       !worker.includes("campus-quest\\.js|campus-quest-page\\.css")) {
     report("Service worker must fetch fresh Campus Quest assets before using cached copies.");
   }
+  if (worker.includes('caches.match("./index.html")')) {
+    report("Service worker must not replace failed page refreshes with the landing page.");
+  }
 }
 
 const htmlFiles = walk(ROOT).filter(file => file.endsWith(".html"));
 const htmlInfo = new Map();
 for (const file of htmlFiles) {
   const raw = fs.readFileSync(file, "utf8");
+  const brandLink = raw.match(/<a\b([^>]*\bclass=["'][^"']*\bbrand\b[^"']*["'][^>]*)>/i);
+  if (brandLink) {
+    const href = brandLink[1].match(/\bhref=["']([^"']+)["']/i)?.[1];
+    const target = href ? localPath(file, href) : null;
+    if (!target || path.normalize(target) !== path.normalize(path.join(ROOT, "index.html"))) {
+      report(path.relative(ROOT, file) + ": site logo must link to the landing page (index.html).");
+    }
+  }
   if (!/<html\b[^>]*\blang=["'][^"']+["']/i.test(raw)) report(path.relative(ROOT, file) + ": missing html lang attribute.");
   if (!/<title>[\s\S]*?<\/title>/i.test(raw)) report(path.relative(ROOT, file) + ": missing document title.");
   const clean = stripExamples(raw);
