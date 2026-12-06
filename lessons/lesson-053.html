@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 053: hospital database security, authentication, authorization, PostgreSQL RLS, SQL injection defense, encryption, audit logs, backups and disaster recovery.">
+<title>Lesson 053 — Database Security & Disaster Recovery | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-053.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-053.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html#curriculum">Curriculum</a><a href="lesson-052.html">Lesson 052</a><a href="#homework">Build challenge</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 053 · INTERMEDIATE → ADVANCED</p><h1>Database security: <em>protect the hospital, not just the buttons</em></h1><p class="subtitle">Secure a PostgreSQL + Prisma + TypeScript hospital system against unauthorized access, SQL injection, stolen credentials, data leaks and accidental destruction.</p><div class="meta"><span>POSTGRESQL</span><span>PRISMA</span><span>TYPESCRIPT</span><span>SECURITY</span><span>19 PARTS</span></div></section>
+<section class="chapter intro-card"><p class="label">THE DISASTER WE'RE SOLVING</p><p>Your hospital contains patient records, prescriptions, lab reports, invoices and payments. A receptionist can see every clinical note, an employee exports thousands of records, and someone accidentally deletes a table.</p><blockquote>Administrator: “Why wasn't the database protected?”<br>You: “I was busy making the buttons transparent glass.”</blockquote><div class="callout"><strong>Mission:</strong> security must be designed into identity, backend, database, deployment and recovery. Use synthetic data in exercises; real deployments must follow applicable privacy, security and retention requirements.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#p1">AuthN vs AuthZ</a><a href="#p2">RBAC + resource permissions</a><a href="#p3">Secure API middleware</a><a href="#p4">Password hashing + MFA</a><a href="#p5">SQL injection</a><a href="#p6">PostgreSQL RLS</a><a href="#p7">Database privileges</a><a href="#p8">Encryption</a><a href="#p9">Secrets</a><a href="#p10">Audit logging</a><a href="#p11">Backups</a><a href="#p12">RPO + RTO</a><a href="#p13">PITR + disaster recovery</a><a href="#p14">Web defenses</a><a href="#p15">Security testing</a><a href="#p16">Security checklist</a><a href="#p17">Security maths</a><a href="#homework">Homework</a><a href="#exam">Exam</a></nav>
+<section class="chapter" id="p1"><p class="label">PART 01</p><h2>AUTHENTICATION VS AUTHORIZATION</h2><p><strong>Authentication (AuthN)</strong> answers “Who are you?” A user proves identity with a password, passkey or security factor. <strong>Authorization (AuthZ)</strong> answers “What may you do?” after identity is established.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Authentication</th><th>Authorization</th></tr></thead><tbody><tr><td>Verifies identity</td><td>Checks allowed actions/resources</td></tr><tr><td>Login, passkey, MFA</td><td>Roles, permissions, policies</td></tr><tr><td>“Who are you?”</td><td>“May you read this record?”</td></tr></tbody></table></div><p>An identity card proves who entered the hospital; an access policy decides whether that person may enter the pharmacy or records room. A successful login is not permission to see every record.</p></section>
+<section class="chapter" id="p2"><p class="label">PART 02</p><h2>ROLE-BASED AND RESOURCE-LEVEL ACCESS</h2><p>RBAC assigns permissions to job roles. Give each role only the actions it needs.</p><pre><code>type Role = "ADMIN" | "DOCTOR" | "RECEPTIONIST" | "BILLING" | "LAB_TECHNICIAN";
+type Permission = "patient:create" | "patient:read" | "patient:update"
+  | "appointment:create" | "appointment:read" | "invoice:read"
+  | "invoice:manage" | "lab:read" | "lab:update" | "user:manage";
+
+const rolePermissions: Record&lt;Role, Permission[]&gt; = {
+  ADMIN: ["patient:create","patient:read","patient:update","appointment:create",
+    "appointment:read","invoice:read","invoice:manage","lab:read","lab:update","user:manage"],
+  DOCTOR: ["patient:read","appointment:read","lab:read"],
+  RECEPTIONIST: ["patient:create","patient:read","patient:update","appointment:create","appointment:read"],
+  BILLING: ["patient:read","invoice:read","invoice:manage"],
+  LAB_TECHNICIAN: ["patient:read","lab:read","lab:update"]
+};
+function hasPermission(role: Role, permission: Permission): boolean {
+  return rolePermissions[role]?.includes(permission) ?? false;
+}
+hasPermission("BILLING", "invoice:manage"); // true
+hasPermission("BILLING", "user:manage");    // false</code></pre><p>Role checks alone are insufficient. A doctor with <code>patient:read</code> must not automatically see every patient. Add resource-level checks for an active care-team assignment, treatment relationship, consent and carefully controlled emergency access.</p><pre><code>const assignment = await prisma.doctorPatientAssignment.findFirst({
+  where: { doctorId: authenticatedUser.id, patientId },
+  select: { id: true }
+});
+if (!assignment) throw new Error("Access denied");</code></pre><p>This is a simplified example; model the hospital's actual clinical access policy and log/review emergency “break-glass” access.</p></section>
+<section class="chapter" id="p3"><p class="label">PART 03</p><h2>SECURE BACKEND ROUTES</h2><p>Authentication middleware must validate a session or token before setting <code>req.user</code>. Never trust a role, user ID or admin flag sent by the browser.</p><pre><code>interface AuthenticatedUser { id: string; role: Role; }
+interface AuthRequest extends Request { user?: AuthenticatedUser; }
+
+function requireAuthentication(req: AuthRequest, res: Response, next: NextFunction) {
+  if (!req.user) return res.status(401).json({ message: "Authentication required" });
+  next();
+}
+function requirePermission(permission: Permission) {
+  return (req: AuthRequest, res: Response, next: NextFunction) =&gt; {
+    if (!req.user) return res.status(401).json({ message: "Authentication required" });
+    if (!hasPermission(req.user.role, permission))
+      return res.status(403).json({ message: "Permission denied" });
+    next();
+  };
+}
+app.get("/api/invoices", requireAuthentication, requirePermission("invoice:read"),
+  async (req, res) =&gt; {
+    const invoices = await prisma.invoice.findMany({
+      select: { id: true, invoiceNumber: true, total: true, status: true }
+    });
+    res.json({ success: true, data: invoices });
+  });</code></pre><p><strong>401</strong> means authentication is missing or invalid. <strong>403</strong> means the authenticated user lacks permission. Scope queries to authorized records too; route-level permission does not enforce row ownership.</p></section>
+<section class="chapter" id="p4"><p class="label">PART 04</p><h2>PASSWORD HASHING, SESSIONS AND MFA</h2><p>Never store plaintext or reversibly encrypted passwords. Store a password hash made by a password-specific algorithm. Argon2id is a strong default for new systems; bcrypt and scrypt are established alternatives.</p><pre><code>npm install argon2
+import argon2 from "argon2";
+
+const passwordHash = await argon2.hash(password, {
+  type: argon2.argon2id
+});
+const valid = await argon2.verify(user.passwordHash, submittedPassword);</code></pre><p>Use library-generated salts and tune parameters for your server. Password reset tokens should be random, hashed at rest, short-lived and single-use. Rate-limit login/reset attempts; avoid revealing whether an email exists. Never log passwords or return hashes.</p><p>For browser sessions use unpredictable IDs, expiration and revocation, HTTPS-only cookies with <code>HttpOnly</code> and suitable <code>SameSite</code>, plus CSRF defenses for cookie-authenticated mutations. JWTs require signature, issuer, audience, expiry and algorithm validation plus a revocation/key-rotation plan. Use MFA/passkeys for privileged access.</p></section>
+<section class="chapter" id="p5"><p class="label">PART 05</p><h2>SQL INJECTION — KEEP DATA OUT OF SQL INSTRUCTIONS</h2><p>SQL injection occurs when untrusted input is concatenated into SQL text, allowing the database to interpret user input as part of the command.</p><pre><code>// DANGEROUS
+const query = `SELECT * FROM "User" WHERE "email" = '${email}'`;</code></pre><p>Use Prisma's structured API or parameterized raw queries:</p><pre><code>const user = await prisma.user.findUnique({ where: { email } });
+
+const rows = await prisma.$queryRaw`
+  SELECT "id", "email" FROM "User" WHERE "email" = ${email}
+`;</code></pre><p>Parameters are values, not SQL syntax. Avoid <code>$queryRawUnsafe</code> with user-controlled strings. Parameters cannot replace identifiers or sort directions; map those to a fixed allowlist. Validate input too, but validation does not replace parameterization. Return generic errors, never SQL details or stack traces.</p></section>
+<section class="chapter" id="p6"><p class="label">PART 06</p><h2>POSTGRESQL ROW-LEVEL SECURITY (RLS)</h2><p>RLS lets PostgreSQL restrict which rows a role may read or modify. It adds a database enforcement layer to backend authorization.</p><pre><code>ALTER TABLE "Patient" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY patient_read_policy ON "Patient"
+FOR SELECT
+USING ("id" = current_setting('app.current_patient_id', true));</code></pre><p>Set a transaction-local identity context from trusted backend code:</p><pre><code>await prisma.$transaction(async tx =&gt; {
+  await tx.$executeRaw`
+    SELECT set_config('app.current_patient_id', ${patientId}, true)
+  `;
+  return tx.patient.findMany();
+});</code></pre><p>The third <code>set_config</code> argument makes the setting transaction-local. Context-dependent queries must use the same transaction connection. A custom setting is not inherently trustworthy: arbitrary SQL under the same role could change it. Never expose unrestricted SQL execution; establish identity only in trusted backend code and test the real application role.</p><h3>Assignment-based policy</h3><pre><code>CREATE POLICY doctor_patient_read_policy ON "Patient"
+FOR SELECT
+USING (EXISTS (
+  SELECT 1 FROM "DoctorPatientAssignment" assignment
+  WHERE assignment."patientId" = "Patient"."id"
+    AND assignment."doctorId" = current_setting('app.current_doctor_id', true)
+));</code></pre><p>Table owners normally bypass RLS unless FORCE is enabled. Superusers and roles with <code>BYPASSRLS</code> still bypass it.</p><pre><code>ALTER TABLE "Patient" FORCE ROW LEVEL SECURITY;
+CREATE POLICY patient_update_policy ON "Patient"
+FOR UPDATE
+USING ("id" = current_setting('app.current_patient_id', true))
+WITH CHECK ("id" = current_setting('app.current_patient_id', true));</code></pre><p><code>USING</code> filters existing rows; <code>WITH CHECK</code> validates new row values. Design separate policies for each required operation. The examples are teaching patterns, not a complete hospital policy. Test missing context, cross-patient reads, inserts, updates and deletes using the least-privileged app role.</p></section>
+<section class="chapter" id="p7"><p class="label">PART 07</p><h2>DATABASE PRIVILEGES — GRANT AND REVOKE</h2><p>Do not run the ordinary app as superuser or table owner. Separate migration/owner, application, reporting and break-glass roles.</p><pre><code>CREATE ROLE hospital_app LOGIN PASSWORD 'managed-outside-source-control';
+GRANT SELECT, INSERT, UPDATE ON "Patient" TO hospital_app;
+REVOKE DELETE ON "Patient" FROM hospital_app;
+
+CREATE ROLE hospital_reporter LOGIN PASSWORD 'managed-outside-source-control';
+GRANT SELECT ON "Appointment", "Doctor", "Department" TO hospital_reporter;</code></pre><p>Use managed secrets for passwords; never commit real credentials. Default privileges apply only to future objects created by the specified owner in that schema:</p><pre><code>ALTER DEFAULT PRIVILEGES FOR ROLE hospital_owner IN SCHEMA public
+GRANT SELECT ON TABLES TO hospital_reporter;</code></pre><p>They do not retroactively grant access to existing tables. Combine table grants with RLS; table permission does not mean every row is visible.</p></section>
+<section class="chapter" id="p8"><p class="label">PART 08</p><h2>ENCRYPTION IN TRANSIT, AT REST AND IN THE APP</h2><p><strong>In transit:</strong> HTTPS/TLS between browser and backend and TLS for database connections. Verify certificates; do not disable certificate checks to silence errors.</p><p><strong>At rest:</strong> encrypt disks, database storage and backups. This protects exposed storage media, but not data from an attacker who already controls the running app or database.</p><p><strong>Application-level:</strong> selected sensitive fields may require encryption before storage. AES-256-GCM provides confidentiality and integrity when used correctly. Use a 32-byte key and a fresh unique 12-byte nonce for every encryption under that key.</p><pre><code>import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+
+function encryptData(text: string, key: Buffer) {
+  if (key.length !== 32) throw new Error("Expected 32-byte key");
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
+  return { iv: iv.toString("base64"), encrypted: encrypted.toString("base64"),
+    authTag: cipher.getAuthTag().toString("base64") };
+}
+function decryptData(payload: {iv:string; encrypted:string; authTag:string}, key: Buffer) {
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(payload.iv, "base64"));
+  decipher.setAuthTag(Buffer.from(payload.authTag, "base64"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(payload.encrypted, "base64")), decipher.final()
+  ]).toString("utf8");
+}</code></pre><p>Authentication failure must fail closed. Store keys in a KMS/secrets manager, separate keys from ciphertext, restrict access and plan rotation/key-version retention. Never reuse a GCM nonce with the same key. Encryption affects searching and indexing, so choose fields deliberately.</p></section>
+<section class="chapter" id="p9"><p class="label">PART 09</p><h2>SECRETS MANAGEMENT</h2><p>Database URLs, JWT signing keys, payment credentials and encryption keys are secrets. Load them from deployment configuration or a secrets manager and validate at startup.</p><pre><code>const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error("DATABASE_URL is missing");</code></pre><p>Example <code>.env.example</code> with placeholders only:</p><pre><code>DATABASE_URL=
+JWT_SECRET=
+PAYMENT_GATEWAY_SECRET=
+ENCRYPTION_KEY=</code></pre><p>Ignore local environment files in Git. If a secret leaks, revoke/rotate it immediately and investigate. Deleting it from the latest commit does not invalidate leaked copies, history, caches or forks. Never print environment variables in logs.</p></section>
+<section class="chapter" id="p10"><p class="label">PART 10</p><h2>AUDIT LOGGING — WHO DID WHAT, WHEN?</h2><p>Record sensitive access and important changes: actor, action, resource, time, outcome and request/correlation ID. Keep enough context for accountability without copying entire medical records into logs.</p><pre><code>model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  resource   String
+  resourceId String?
+  outcome    String
+  requestId  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  @@index([actorId, createdAt])
+  @@index([resource, resourceId])
+  @@index([createdAt])
+}</code></pre><pre><code>await prisma.auditLog.create({
+  data: { actorId: authenticatedUser.id, action: "PATIENT_UPDATED",
+    resource: "Patient", resourceId: patientId, outcome: "SUCCESS",
+    metadata: { fieldsChanged: ["phone"] } }
+});</code></pre><p>Do not log passwords, tokens, cookies, keys or unnecessary clinical details. Restrict updates/deletes, export to a separately protected system, monitor access, synchronize clocks and define retention. A table called AuditLog is not automatically tamper-proof; privileged operators may still alter it unless controls exist outside the app.</p></section>
+<section class="chapter" id="p11"><p class="label">PART 11</p><h2>BACKUPS — A COPY IS NOT A RECOVERY PLAN</h2><p>Backups protect against accidental deletion, corruption and infrastructure failure. Understand full, incremental/differential backups and PostgreSQL WAL archiving.</p><pre><code>pg_dump -h localhost -U backup_user -d hospital_db -F c -f hospital_backup.dump
+createdb hospital_restore_test
+pg_restore -d hospital_restore_test hospital_backup.dump</code></pre><p>Secure credentials and files, encrypt copies, store one copy separately from the primary environment, restrict deletion and monitor backup jobs. A daily backup alone may lose a day's work. WAL archiving can support point-in-time recovery when correctly configured and retained.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Approach</th><th>Purpose</th></tr></thead><tbody><tr><td>Full</td><td>Complete database backup at a point in time</td></tr><tr><td>Incremental</td><td>Changes since a prior backup in the chain</td></tr><tr><td>Differential</td><td>Changes since the last full backup</td></tr><tr><td>WAL archiving</td><td>Database change records used for replay/recovery</td></tr></tbody></table></div><p>Restore into an isolated environment regularly. Verify consistency, extensions, roles, row counts, application connectivity and encryption-key recovery. A successful backup command does not prove that recovery works.</p></section>
+<section class="chapter" id="p12"><p class="label">PART 12</p><h2>RPO AND RTO — DEFINE RECOVERY TARGETS</h2><p><strong>RPO (Recovery Point Objective)</strong> is the maximum targeted data loss measured in time. An RPO of 15 minutes aims to restore to a point no more than roughly 15 minutes before disruption.</p><p><strong>RTO (Recovery Time Objective)</strong> is the target time to restore service. An RTO of two hours aims to restore service within two hours.</p><div class="sim-stats"><div><small>EXAMPLE RPO</small><strong>15 min</strong><small>Target data-loss window</small></div><div><small>EXAMPLE RTO</small><strong>2 hours</strong><small>Target service restoration</small></div><div><small>REALITY CHECK</small><strong>Test it</strong><small>Targets are not guarantees</small></div></div><p>Set targets through business impact analysis and prove them with restore exercises. Include app servers, DNS, identity provider, network, secrets, keys and staff procedures—not only PostgreSQL.</p></section>
+<section class="chapter" id="p13"><p class="label">PART 13</p><h2>DISASTER RECOVERY AND PITR</h2><p>Point-in-time recovery restores a base backup and replays archived WAL records until a chosen recovery target. If a destructive operation occurs at 14:00, a correctly configured system may restore to a point just before it.</p><pre><code># Conceptual PostgreSQL recovery configuration; version/setup specific
+restore_command = '... retrieve archived WAL ...'
+recovery_target_time = '2026-12-06 13:59:00+05:30'
+recovery_target_action = 'pause'</code></pre><p>This is an illustrative fragment, not a complete executable recovery recipe. Follow the PostgreSQL version-specific procedure, preserve the base backup and WAL chain, and validate recovery in a separate environment. Replication alone is not a backup: accidental deletes may replicate immediately. Keep independent protected backups and a written incident runbook.</p></section>
+<section class="chapter" id="p14"><p class="label">PART 14</p><h2>WEB APPLICATION DEFENSES</h2><pre><code>npm install helmet express-rate-limit
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+
+app.use(helmet());
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 5,
+  standardHeaders: "draft-8", legacyHeaders: false
+});
+app.use("/api/auth/login", loginLimiter);</code></pre><p>Also configure HTTPS/HSTS after TLS is deployed, a restrictive Content Security Policy, secure cookies, CSRF protection for cookie-authenticated mutations, strict CORS allowlists, request-size limits, schema validation, safe uploads, dependency updates and monitoring. Configure trusted proxies correctly and use shared rate limiting across multiple instances. Helmet is a baseline, not a complete security solution.</p></section>
+<section class="chapter" id="p15"><p class="label">PART 15</p><h2>SECURITY TESTING — PROVE THE DENY PATH</h2><p>Test as real roles, not only as administrator. Use synthetic data and a dedicated test database.</p><pre><code>it("blocks reception from user administration", async () =&gt; {
+  const response = await request(app).get("/api/users")
+    .set("Authorization", "Bearer test-receptionist-token");
+  expect(response.status).toBe(403);
+});</code></pre><p>Submit hostile-looking strings and verify they remain ordinary values, login fails normally and database details are not leaked. Test RLS using the real app role: doctor A cannot read unassigned patients, missing identity context exposes no protected rows and the app role cannot bypass policies. Also test session expiry, reset-token reuse, privilege escalation, exports, audit events and restore procedures. Never run destructive tests against production.</p></section>
+<section class="chapter" id="p16"><p class="label">PART 16</p><h2>HOSPITAL SECURITY CHECKLIST</h2><p>Check a control only after implementing and testing it.</p><div class="homework-progress"><span id="securityCount">0 / 13 verified</span><div class="progress-track"><span id="securityBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-security><span>Argon2id or approved password hashing</span></label><label class="homework-item"><input type="checkbox" data-security><span>Secure authentication, sessions and privileged-user MFA</span></label><label class="homework-item"><input type="checkbox" data-security><span>Role and resource-level backend authorization</span></label><label class="homework-item"><input type="checkbox" data-security><span>Parameterized SQL and validated inputs</span></label><label class="homework-item"><input type="checkbox" data-security><span>RLS tested using the application role</span></label><label class="homework-item"><input type="checkbox" data-security><span>Least-privilege database roles; no app superuser</span></label><label class="homework-item"><input type="checkbox" data-security><span>TLS and encrypted storage/backups</span></label><label class="homework-item"><input type="checkbox" data-security><span>Secrets excluded from source control and logs</span></label><label class="homework-item"><input type="checkbox" data-security><span>Protected audit logging</span></label><label class="homework-item"><input type="checkbox" data-security><span>Automated, monitored and encrypted backups</span></label><label class="homework-item"><input type="checkbox" data-security><span>Successful isolated restore exercise</span></label><label class="homework-item"><input type="checkbox" data-security><span>Rate limits, secure headers and validation</span></label><label class="homework-item"><input type="checkbox" data-security><span>Monitoring, incident response and access reviews</span></label></div><button class="reset-homework" id="resetSecurity" type="button">Reset security checklist</button></section>
+<section class="chapter" id="p17"><p class="label">PART 17</p><h2>MATHEMATICS ALONGSIDE SECURITY</h2><h3>Probability of at least one success</h3><p>For a simplified exercise, each independent attempt has a 1% success probability. Failure probability is 0.99. Across 10 independent attempts:</p><div class="formula">P(at least one success) = 1 − 0.99¹⁰ ≈ 0.0956 = 9.56%</div><p>This is a classroom model, not a real breach-risk estimate. Actual attempts are not necessarily independent.</p><h3>Backup storage</h3><p>Seven 100 GB full backups require 700 GB. Archived logs at 20 GB/day for seven days add 140 GB.</p><div class="formula">Estimated total = (100 × 7) + (20 × 7) = 840 GB</div><p>This ignores compression, deduplication, replicas, metadata and growth. Plan restore throughput as well as storage capacity.</p></section>
+<section class="chapter" id="p18"><p class="label">PART 18</p><h2>CONNECT EVERY SECURITY LAYER</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Layer</th><th>Responsibilities</th></tr></thead><tbody><tr><td>Frontend</td><td>Safe UX; no secrets; careful session handling</td></tr><tr><td>Identity</td><td>Authentication, MFA, session/token lifecycle</td></tr><tr><td>Backend API</td><td>Authorization, validation, rate limits, safe errors</td></tr><tr><td>Prisma + PostgreSQL</td><td>Parameterized queries, constraints, grants, RLS</td></tr><tr><td>Data protection</td><td>TLS, encryption, key management, minimization</td></tr><tr><td>Operations</td><td>Audit, monitoring, backups, restore drills, incident response</td></tr></tbody></table></div><p>No single password, middleware or database feature protects the entire application. Security is a system of controls that must be maintained and tested.</p></section>
+<section class="chapter" id="homework"><p class="label">YOUR BUILD CHALLENGE</p><h2>HOMEWORK — HARDEN THE HOSPITAL</h2><div class="homework-progress"><span id="homeworkCount">0 / 10 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-homework><span>Create role-permission mapping for hospital staff.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Implement Argon2id password hashing and verification.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Protect routes with authentication and permission middleware.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Replace unsafe SQL with parameterized queries.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Implement and test RLS with the app database role.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Create protected audit events for sensitive access and changes.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Move secrets out of Git and rotate exposed credentials.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Create a PostgreSQL backup and restore into a separate database.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Define RPO/RTO targets and document recovery steps.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Write tests for access denial, injection and RLS.</span></label></div><button class="reset-homework" id="resetHomework" type="button">Reset homework</button></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>LESSON 053 EXAMINATION</h2><p class="exam-intro" id="examIntro">0/8 answered · Pass mark: 6/8</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="a"><h3>1. What does authentication verify?</h3><label><input type="radio" name="q1" value="a"> A user's identity</label><label><input type="radio" name="q1" value="b"> Database indexes</label><label><input type="radio" name="q1" value="c"> Backup size</label></div>
+<div class="question" data-answer="b"><h3>2. What does authorization decide?</h3><label><input type="radio" name="q2" value="a"> Whether the server is online</label><label><input type="radio" name="q2" value="b"> What an authenticated user may access</label><label><input type="radio" name="q2" value="c"> How a password is hashed</label></div>
+<div class="question" data-answer="c"><h3>3. Which is appropriate for password storage?</h3><label><input type="radio" name="q3" value="a"> Plain text</label><label><input type="radio" name="q3" value="b"> Base64 encoding</label><label><input type="radio" name="q3" value="c"> Argon2id password hash</label></div>
+<div class="question" data-answer="a"><h3>4. Primary SQL injection defense?</h3><label><input type="radio" name="q4" value="a"> Parameterized queries</label><label><input type="radio" name="q4" value="b"> More tables</label><label><input type="radio" name="q4" value="c"> Longer URLs</label></div>
+<div class="question" data-answer="a"><h3>5. What does PostgreSQL RLS restrict?</h3><label><input type="radio" name="q5" value="a"> Access to individual rows</label><label><input type="radio" name="q5" value="b"> Browser theme</label><label><input type="radio" name="q5" value="c"> Network speed</label></div>
+<div class="question" data-answer="b"><h3>6. What does encryption at rest protect?</h3><label><input type="radio" name="q6" value="a"> Data travelling over a network</label><label><input type="radio" name="q6" value="b"> Stored data on disks and backups</label><label><input type="radio" name="q6" value="c"> API route names</label></div>
+<div class="question" data-answer="a"><h3>7. What does RPO measure?</h3><label><input type="radio" name="q7" value="a"> Acceptable data loss measured in time</label><label><input type="radio" name="q7" value="b"> Number of users</label><label><input type="radio" name="q7" value="c"> Query speed</label></div>
+<div class="question" data-answer="c"><h3>8. Why test backup restoration?</h3><label><input type="radio" name="q8" value="a"> It encrypts every table</label><label><input type="radio" name="q8" value="b"> It increases query speed</label><label><input type="radio" name="q8" value="c"> A backup file alone does not prove recovery works</label></div>
+<div class="exam-actions"><button type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Retry exam</button></div><p class="exam-result" id="examResult" aria-live="polite">Your result will appear here.</p></form></section>
+<section class="chapter"><p class="label">LESSON COMPLETE</p><h2>WHAT YOU CAN NOW DO</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Skill gained</th></tr></thead><tbody><tr><td>Authentication + authorization</td><td>Verify identities and enforce permissions</td></tr><tr><td>RBAC + resource rules</td><td>Limit users to authorized work</td></tr><tr><td>Password hashing + MFA</td><td>Protect accounts and sessions</td></tr><tr><td>SQL injection defense</td><td>Keep untrusted input out of SQL syntax</td></tr><tr><td>PostgreSQL RLS + grants</td><td>Enforce row access and least privilege</td></tr><tr><td>Encryption + secrets</td><td>Protect data and credentials</td></tr><tr><td>Audit + backups</td><td>Investigate events and recover data</td></tr><tr><td>RPO/RTO + PITR</td><td>Plan and test disaster recovery</td></tr></tbody></table></div><div class="callout"><strong>Next:</strong> Lesson 054 — REST APIs, HTTP Methods, Status Codes, API Architecture, Request Validation, Pagination, Filtering, Sorting, API Versioning and Complete Hospital Backend Design.</div></section>
+<section class="chapter next-lesson"><p class="label">COMING NEXT</p><h2>LESSON 054 — PROFESSIONAL REST API DESIGN</h2><p>Connect the frontend to a properly designed backend API with clear HTTP semantics, validation, pagination and versioning.</p><a class="lesson-link" href="../index.html#curriculum">Back to the curriculum <span>↗</span></a></section>
+</main><footer class="lesson-footer"><a href="lesson-052.html">← Previous: Lesson 052</a><a href="../index.html#curriculum">All lessons ↑</a><span>JavaScript University · Learn · Practise · Build</span></footer></body></html>
