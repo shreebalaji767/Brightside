@@ -50,10 +50,14 @@ function localPath(sourceFile, rawReference) {
 }
 
 function extractAttributes(markup, attribute) {
-  return [...markup.matchAll(new RegExp("(?:^|\\s)" + attribute + "=[\\"']([^\\"']*)[\\"']", "gi"))]
-    .map(match => match[1]);
+  const doubleQuote = String.fromCharCode(34);
+  const singleQuote = String.fromCharCode(39);
+  const pattern = "\\s" + attribute + "=(?:" +
+    doubleQuote + "([^" + doubleQuote + "]*)" + doubleQuote + "|" +
+    singleQuote + "([^" + singleQuote + "]*)" + singleQuote + ")";
+  return [...markup.matchAll(new RegExp(pattern, "gi"))]
+    .map(match => match[1] ?? match[2]);
 }
-
 function extractIds(markup, sourceFile) {
   const ids = extractAttributes(markup, "id");
   const seen = new Set();
