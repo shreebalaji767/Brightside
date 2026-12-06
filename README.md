@@ -13,7 +13,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 ## What is included
 
-- **53 published lessons**, numbered 001–053, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
+- **54 published lessons**, numbered 001–054, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
 - **Practical JavaScript:** browser interfaces, APIs, Node.js, Express, SQL, PostgreSQL, authentication, and React.
 - **Mathematics alongside coding:** arithmetic, percentages, precision, calculations, and applied problem-solving.
 - **Interactive Practice Lab:** edit JavaScript, run it in a restricted browser frame, inspect output, complete challenges, and save exercises in the current browser.
@@ -40,7 +40,7 @@ The current published sequence is:
 | 050 | Advanced relational database design: normalization, keys, constraints, hospital relationships, indexes, query plans, billing and concurrency |
 | 051 | Advanced SQL: JOINs, aggregation, subqueries, CTEs, window functions, reporting and query optimization |
 | 052 | Database transactions, ACID, concurrency, locks, isolation, deadlocks, optimistic locking and idempotent payments |
-| 053 | Database security: authentication, authorization, RLS, SQL injection defense, encryption, audit logs, backups and disaster recovery |
+| 053 | Database security: authentication, authorization, RLS, SQL injection defense, encryption, audit logs, backups and disaster recovery |\n| 054 | REST APIs, HTTP methods and status codes, Express architecture, Zod validation, pagination, filtering, sorting, versioning, API security and hospital backend design |
 
 Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
 
@@ -148,3 +148,4 @@ Lesson 052 covers ACID, race conditions, atomic conditional updates, database co
 ### Lesson 053 — Database Security and Disaster Recovery
 
 Lesson 053 covers authentication and authorization, RBAC and resource-level access, secure Express middleware, Argon2id password hashing, SQL injection prevention, PostgreSQL row-level security, database grants, encryption, secrets management, audit logging, PostgreSQL backups, RPO/RTO, PITR, web security controls and security testing.
+\n\n### Lesson 054 — REST APIs and Hospital Backend Design\n\nLesson 054 covers HTTP requests and responses, GET/POST/PUT/PATCH/DELETE, status codes, REST resource design, Express + TypeScript architecture, Zod validation, controllers/services/repositories, offset and cursor pagination, filtering, allowlisted sorting, consistent errors, API versioning, authorization, rate limiting, safe appointment booking, payment idempotency, API testing, OpenAPI and throughput mathematics.\n
