@@ -7,7 +7,8 @@
   const isLandingPage = /\/(?:index\.html)?$/.test(location.pathname);
   if (isLandingPage || document.body.classList.contains("landing-page")) {
     document.querySelectorAll(".pwa-install-button").forEach(button => button.remove());
-  }\n  if (header) {
+  }
+  if (header) {
     const nav = header.querySelector("nav");
     if (nav) {
       if (!nav.id) nav.id = "siteNav";
