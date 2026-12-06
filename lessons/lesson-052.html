@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 052: PostgreSQL transactions, ACID, race conditions, row locks, isolation levels, deadlocks, optimistic locking, safe hospital booking and idempotent payments.">
+<title>Lesson 052 — Database Concurrency & Transactions | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-052.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=aesthetic-v101"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-052.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html#curriculum">Curriculum</a><a href="lesson-051.html">Lesson 051</a><a href="#homework">Build challenge</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 052 · INTERMEDIATE → ADVANCED</p><h1>Database transactions & concurrency: <em>stop 500 patients booking one chair</em></h1><p class="subtitle">Prevent race conditions, double bookings and duplicate payments with PostgreSQL, Prisma and TypeScript. Learn locks, isolation, retries and production-minded testing.</p><div class="meta"><span>POSTGRESQL</span><span>PRISMA</span><span>TYPESCRIPT</span><span>CONCURRENCY</span><span>15 PARTS</span></div></section>
+<section class="chapter intro-card"><p class="label">THE DISASTER WE'RE SOLVING</p><p>One doctor has one appointment slot. Five hundred patients click BOOK at nearly the same time. A careless read-then-write flow can let several requests believe they reserved the same slot.</p><blockquote>Available slots: 1<br>Booking requests: 500<br>Successful bookings in a broken design: potentially many<br>One very angry doctor.</blockquote><div class="callout"><strong>Mission:</strong> make the database enforce the booking rule even when requests overlap. Examples use synthetic records. Adapt model names and fields to your existing Lesson 050 schema.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#part-1">Concurrency + transactions</a><a href="#part-2">ACID properties</a><a href="#part-3">Race conditions + lost updates</a><a href="#part-4">Atomic conditional updates</a><a href="#part-5">Database constraints</a><a href="#part-6">Row-level locks</a><a href="#part-7">Isolation levels</a><a href="#part-8">Deadlocks</a><a href="#part-9">Optimistic + pessimistic locking</a><a href="#part-10">Safe appointment booking</a><a href="#part-11">Idempotent payments</a><a href="#part-12">Retries + connection pools</a><a href="#part-13">Concurrency testing</a><a href="#part-14">Monitoring + performance</a><a href="#part-15">Concurrency mathematics</a><a href="#homework">Build challenge</a><a href="#exam">Knowledge check</a></nav>
+<section class="chapter" id="part-1"><p class="label">PART 01</p><h2>CONCURRENCY AND DATABASE TRANSACTIONS</h2><p>Concurrency means operations overlap in time. Receptionists register patients, doctors update records and patients book appointments while payment events arrive. The database must coordinate these operations safely.</p><pre><code>BEGIN;
+
+INSERT INTO "Payment" ("id", "invoiceId", "amount", "status", "createdAt")
+VALUES ('PAY001', 'INV001', 5000, 'COMPLETED', NOW());
+
+UPDATE "Invoice"
+SET "status" = 'PAID'
+WHERE "id" = 'INV001';
+
+COMMIT;</code></pre><p><code>BEGIN</code> starts a transaction; <code>COMMIT</code> makes its changes durable together. If a required step fails, use <code>ROLLBACK</code> (or let the transaction API roll back). The simplified example assumes the amount fully settles the invoice. Production logic must verify balance, currency, refunds, payment state and accounting rules.</p><pre><code>BEGIN;
+-- changes that are not committed
+ROLLBACK;</code></pre></section>
+<section class="chapter" id="part-2"><p class="label">PART 02</p><h2>ACID — FOUR PROMISES</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Property</th><th>Meaning</th><th>Hospital example</th></tr></thead><tbody><tr><td>Atomicity</td><td>All required steps commit, or none do</td><td>Payment row and invoice update together</td></tr><tr><td>Consistency</td><td>Constraints and business invariants remain valid</td><td>Slot capacity never becomes negative</td></tr><tr><td>Isolation</td><td>Concurrent work is coordinated</td><td>Two patients cannot consume the same final slot</td></tr><tr><td>Durability</td><td>Committed changes survive expected failures</td><td>Confirmed booking remains after restart</td></tr></tbody></table></div><p>ACID is not a substitute for designing correct constraints and transaction boundaries. The database can only protect rules you actually encode.</p></section>
+<section class="chapter" id="part-3"><p class="label">PART 03</p><h2>RACE CONDITIONS AND LOST UPDATES</h2><p>A race condition occurs when a result depends on the timing or interleaving of concurrent operations. Two requests can both read <code>availableCount = 1</code>, both pass the JavaScript check, then both create bookings.</p><pre><code>// Unsafe: read and write are separate operations
+const slot = await prisma.appointmentSlot.findUnique({
+  where: { id: "SLOT001" }
+});
+if (slot && slot.availableCount > 0) {
+  await prisma.appointmentSlot.update({
+    where: { id: "SLOT001" },
+    data: { availableCount: slot.availableCount - 1 }
+  });
+  // A second request may have read the same old value.
+}</code></pre><p>This is a lost-update style bug: both requests base their writes on the same stale value. The counter ending at zero does not prove only one appointment was created.</p></section>
+<section class="chapter" id="part-4"><p class="label">PART 04</p><h2>ATOMIC CONDITIONAL UPDATE</h2><p>Move the condition and decrement into one SQL statement. PostgreSQL coordinates concurrent updates to the same row.</p><pre><code>UPDATE "AppointmentSlot"
+SET "availableCount" = "availableCount" - 1
+WHERE "id" = 'SLOT001'
+  AND "availableCount" > 0
+RETURNING *;</code></pre><p>If one row is returned, a unit was reserved. If zero rows are returned, the slot was unavailable. Prisma's <code>updateMany</code> exposes the affected-row count:</p><pre><code>const result = await prisma.appointmentSlot.updateMany({
+  where: { id: "SLOT001", availableCount: { gt: 0 } },
+  data: { availableCount: { decrement: 1 } }
+});
+if (result.count !== 1) throw new Error("No slots available");</code></pre><div class="callout"><strong>Important:</strong> this reserves the counter only. The appointment insert must occur in the same transaction so a failed insert restores the capacity.</div></section>
+<section class="chapter" id="part-5"><p class="label">PART 05</p><h2>LET THE DATABASE ENFORCE INVARIANTS</h2><pre><code>ALTER TABLE "AppointmentSlot"
+ADD CONSTRAINT appointment_slot_nonnegative
+CHECK ("availableCount" >= 0);</code></pre><p>A CHECK constraint rejects negative capacity. A unique constraint can prevent duplicate doctor-slot assignments:</p><pre><code>ALTER TABLE "Appointment"
+ADD CONSTRAINT unique_doctor_slot
+UNIQUE ("doctorId", "slotId");</code></pre><p>That unique rule is appropriate only when a slot permits exactly one active appointment and cancelled rows are handled by the data model. For capacity greater than one, use a capacity-safe reservation design instead; a simple unique constraint would be too restrictive. Constraints complement transactions rather than replacing them.</p></section>
+<section class="chapter" id="part-6"><p class="label">PART 06</p><h2>ROW-LEVEL LOCKS</h2><p><code>SELECT ... FOR UPDATE</code> locks selected rows against conflicting updates and row-locking operations until the transaction ends. A competing request generally waits.</p><pre><code>BEGIN;
+
+SELECT *
+FROM "AppointmentSlot"
+WHERE "id" = 'SLOT001'
+FOR UPDATE;
+
+UPDATE "AppointmentSlot"
+SET "availableCount" = "availableCount" - 1
+WHERE "id" = 'SLOT001'
+  AND "availableCount" > 0;
+
+COMMIT;</code></pre><p>PostgreSQL also supports <code>FOR NO KEY UPDATE</code>, <code>FOR SHARE</code> and <code>FOR KEY SHARE</code>. They have different conflict rules. Start by understanding FOR UPDATE, then choose the weakest lock mode that safely protects the operation. Keep lock-holding transactions short.</p><div class="interactive-panel"><h3>Conceptual row-lock simulator</h3><p>Transaction A holds a lock on the slot row. Transaction B attempts a conflicting update and must wait until A commits or rolls back.</p><div class="lock-status" id="lockStatus" aria-live="polite">No lock held · both transactions idle</div><div class="sim-actions"><button type="button" id="lockA">A: acquire FOR UPDATE</button><button type="button" id="lockB">B: try update</button><button type="button" id="commitA">A: commit / release</button><button type="button" id="resetLock" class="secondary">Reset</button></div></div><p class="small-note">This is a teaching simulation, not a PostgreSQL connection. Actual lock behavior depends on SQL statement, lock mode and isolation level.</p></section>
+<section class="chapter" id="part-7"><p class="label">PART 07</p><h2>TRANSACTION ISOLATION LEVELS</h2><p>Isolation controls what concurrent transactions can observe. PostgreSQL supports the standard levels, but treats READ UNCOMMITTED as READ COMMITTED.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Level</th><th>Behavior to remember</th></tr></thead><tbody><tr><td>READ UNCOMMITTED</td><td>Behaves as READ COMMITTED in PostgreSQL</td></tr><tr><td>READ COMMITTED</td><td>Each statement sees a snapshot of data committed before that statement began; later statements may see newer commits</td></tr><tr><td>REPEATABLE READ</td><td>Transaction uses a stable snapshot for ordinary reads; conflicting concurrent updates can cause serialization failures</td></tr><tr><td>SERIALIZABLE</td><td>Successful transactions behave as if run in a serial order; conflicting transactions may be aborted and need safe retry</td></tr></tbody></table></div><pre><code>BEGIN ISOLATION LEVEL SERIALIZABLE;
+
+SELECT COUNT(*)
+FROM "Appointment"
+WHERE "doctorId" = 'D001'
+  AND "scheduledAt" >= TIMESTAMPTZ '2026-12-10 00:00:00+05:30'
+  AND "scheduledAt" <  TIMESTAMPTZ '2026-12-11 00:00:00+05:30';
+
+COMMIT;</code></pre><p>Isolation levels do not replace unique constraints or atomic conditional updates. For a simple “capacity must be greater than zero” rule, an atomic update is often clearer and cheaper than serializing a larger workflow.</p></section>
+<section class="chapter" id="part-8"><p class="label">PART 08</p><h2>DEADLOCKS — TWO TRANSACTIONS WAITING FOREVER</h2><p>A deadlock can occur when A locks Patient 1 and waits for Invoice 1, while B locks Invoice 1 and waits for Patient 1. PostgreSQL detects the cycle and aborts one transaction.</p><pre><code>-- Transaction A
+BEGIN;
+UPDATE "Patient" SET "name" = 'Rahul Kumar' WHERE "id" = 'P001';
+UPDATE "Invoice" SET "status" = 'PAID' WHERE "id" = 'I001';
+COMMIT;
+
+-- Transaction B (opposite lock order)
+BEGIN;
+UPDATE "Invoice" SET "status" = 'PAID' WHERE "id" = 'I001';
+UPDATE "Patient" SET "name" = 'Rahul Sharma' WHERE "id" = 'P001';
+COMMIT;</code></pre><p>Reduce deadlocks by acquiring rows in a consistent order, keeping transactions short, avoiding external API waits while locks are held, indexing lookup predicates appropriately and retrying recognized deadlock failures safely.</p></section>
+<section class="chapter" id="part-9"><p class="label">PART 09</p><h2>PESSIMISTIC AND OPTIMISTIC LOCKING</h2><h3>Pessimistic locking</h3><p>Assume conflicts are likely; lock the row during the critical read-modify-write section.</p><pre><code>BEGIN;
+SELECT * FROM "Invoice" WHERE "id" = 'I001' FOR UPDATE;
+UPDATE "Invoice" SET "status" = 'PAID' WHERE "id" = 'I001';
+COMMIT;</code></pre><h3>Optimistic locking</h3><p>Assume conflicts are relatively uncommon. Store a version number and update only if the version still matches.</p><pre><code>UPDATE "Invoice"
+SET "status" = 'PAID', "version" = "version" + 1
+WHERE "id" = 'I001' AND "version" = 1
+RETURNING *;</code></pre><p>No returned row means the version did not match or the record no longer exists. Add a version field to your existing Prisma model:</p><pre><code>model Invoice {
+  id      String @id @default(cuid())
+  status  InvoiceStatus
+  version Int    @default(0)
+  // Keep the rest of your existing fields and relations.
+}</code></pre><pre><code>const result = await prisma.invoice.updateMany({
+  where: { id: invoiceId, version: expectedVersion },
+  data: { status: newStatus, version: { increment: 1 } }
+});
+if (result.count !== 1) {
+  throw new Error("Invoice changed. Reload and try again.");
+}</code></pre><p>Run <code>npx prisma migrate dev --name add_invoice_version</code> in development. Validate allowed invoice state transitions and accounting rules as well; version matching alone does not prove that a payment settled the invoice.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Feature</th><th>Optimistic</th><th>Pessimistic</th></tr></thead><tbody><tr><td>Strategy</td><td>Detect conflict with version</td><td>Lock during critical section</td></tr><tr><td>Lock on initial read</td><td>Usually no</td><td>Yes</td></tr><tr><td>Good fit</td><td>Infrequent conflicts</td><td>Scarce resource / frequent conflicts</td></tr><tr><td>Conflict response</td><td>Reload or retry</td><td>Wait, timeout or fail</td></tr></tbody></table></div></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>BUILD A SAFE APPOINTMENT BOOKING SYSTEM</h2><p>Model a doctor slot explicitly. Keep the inverse relations in Doctor, Patient and Appointment consistent with your existing Prisma schema; do not replace unrelated fields.</p><pre><code>model AppointmentSlot {
+  id             String   @id @default(cuid())
+  doctorId       String
+  scheduledAt    DateTime
+  availableCount Int
+  doctor         Doctor   @relation(fields: [doctorId], references: [id])
+  appointments   Appointment[]
+  @@unique([doctorId, scheduledAt])
+  @@index([scheduledAt])
+}
+
+model Doctor {
+  // Existing fields...
+  appointmentSlots AppointmentSlot[]
+}
+
+model Appointment {
+  // Existing fields...
+  slotId String
+  slot   AppointmentSlot @relation(fields: [slotId], references: [id])
+  @@index([doctorId, scheduledAt])
+}
+
+// Patient keeps its existing appointments Appointment[] relation.</code></pre><p>Also add <code>version Int @default(0)</code> to Invoice for optimistic locking. The exact enum and required fields depend on your existing models.</p><h3>Reserve capacity and create the appointment atomically</h3><pre><code>async function bookAppointment(
+  patientId: string,
+  doctorId: string,
+  slotId: string,
+  scheduledAt: Date
+) {
+  return prisma.$transaction(async tx => {
+    const reserved = await tx.appointmentSlot.updateMany({
+      where: {
+        id: slotId,
+        doctorId,
+        scheduledAt,
+        availableCount: { gt: 0 }
+      },
+      data: { availableCount: { decrement: 1 } }
+    });
+
+    if (reserved.count !== 1) {
+      throw new Error("Appointment slot unavailable");
+    }
+
+    return tx.appointment.create({
+      data: {
+        patientId, doctorId, slotId, scheduledAt,
+        status: "SCHEDULED"
+      }
+    });
+  });
+}</code></pre><p>If appointment creation fails, the transaction rolls back the decrement. For one booking per doctor-slot, a partial unique index can provide an additional guard:</p><pre><code>CREATE UNIQUE INDEX "Appointment_doctor_slot_active_unique"
+ON "Appointment" ("doctorId", "slotId")
+WHERE "status" &lt;&gt; 'CANCELLED';</code></pre><div class="callout"><strong>Capacity caveat:</strong> that partial unique index only fits capacity-one slots. For capacity greater than one, do not install it; enforce capacity through the atomic reservation transaction and an appropriate reservation model. Add patient duplicate-booking rules as separate constraints or transactional checks. Cancellation must restore capacity exactly once through a guarded state transition.</div></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>IDEMPOTENCY — STOP DOUBLE PAYMENTS</h2><p>A gateway may resend a webhook if your response times out. A unique external reference makes repeated delivery detectable.</p><pre><code>model Payment {
+  id        String @id @default(cuid())
+  invoiceId String
+  amount    Decimal
+  status    PaymentStatus
+  reference String @unique
+  createdAt DateTime @default(now())
+}</code></pre><pre><code>async function recordPayment(invoiceId: string, amount: Prisma.Decimal, reference: string) {
+  return prisma.payment.upsert({
+    where: { reference },
+    update: {},
+    create: {
+      invoiceId, amount, reference,
+      status: "COMPLETED"
+    }
+  });
+}</code></pre><p>This illustrates deduplication, not a complete payment integration. Verify gateway signatures, expected amount, currency, invoice ownership and payment state. Update the invoice in a transaction and handle the case where the same reference arrives with conflicting data. Never trust a client-provided “payment successful” flag.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>RETRIES AND CONNECTION POOLS</h2><p>Deadlocks and serialization conflicts may be transient. Validation failures and most unique violations are not generic retry candidates.</p><pre><code>async function retry<T>(operation: () => Promise<T>, maxAttempts = 3): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableDatabaseError(error) || attempt === maxAttempts) break;
+      const delay = 80 * attempt + Math.random() * 80;
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  throw lastError;
+}</code></pre><p><code>isRetryableDatabaseError</code> is deliberately a placeholder: implement it for the exact Prisma/PostgreSQL error codes you handle, such as serialization failures or deadlocks. Use bounded retries, jitter, logging and idempotency. Do not retry every error.</p><p>A connection pool reuses a limited number of PostgreSQL sessions. If 1,000 requests arrive, do not open 1,000 database connections. Pool size, queueing and serverless instance counts must be planned together; a pool per serverless instance can multiply total connections. Use an appropriate managed pooler where needed.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>TEST CONCURRENCY AGAINST REAL POSTGRESQL</h2><pre><code>const results = await Promise.allSettled([
+  bookAppointment("PATIENT_A", "DOCTOR_1", "SLOT_1", slotDate),
+  bookAppointment("PATIENT_B", "DOCTOR_1", "SLOT_1", slotDate)
+]);</code></pre><p><code>Promise.allSettled()</code> waits for both outcomes. With capacity one and a correct implementation, exactly one request should fulfill and one should reject as unavailable. The winner is not predictable.</p><div class="interactive-panel"><h3>Competing request simulator</h3><div class="sim-stats"><div><small>AVAILABLE SLOTS</small><strong id="slotsLeft">1</strong></div><div><small>SUCCESSFUL BOOKINGS</small><strong id="bookingsMade">0</strong></div><div><small>ATTEMPTS</small><strong id="bookingAttempts">0</strong></div></div><div class="sim-actions"><button type="button" id="tryBooking">Patient tries to book</button><button type="button" id="resetBooking" class="secondary">Reset simulation</button></div><p id="bookingMessage" aria-live="polite">One slot is available. Send a request.</p></div><p class="small-note">The browser simulation is sequential and illustrates the business rule only. A real concurrency test must use separate simultaneous transactions against a disposable PostgreSQL test database, then assert the final row counts and capacity.</p></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>TRANSACTION PERFORMANCE AND MONITORING</h2><p>Never wait for a slow external payment service while holding a database transaction open. Validate first, perform external work with an idempotent workflow where appropriate, then use a short transaction for database changes. Use an outbox or durable background job for follow-up work that must not be lost.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Metric</th><th>Why monitor it</th></tr></thead><tbody><tr><td>Active / waiting connections</td><td>Detect connection pressure and pool saturation</td></tr><tr><td>Slow queries</td><td>Find expensive query plans</td></tr><tr><td>Lock waits + deadlocks</td><td>Find contention and inconsistent lock ordering</td></tr><tr><td>Transaction duration</td><td>Find long-running transactions</td></tr><tr><td>Failed transactions</td><td>Detect conflicts and application errors</td></tr></tbody></table></div><pre><code>SELECT * FROM pg_stat_activity;
+SELECT * FROM pg_locks;</code></pre><p>These views expose operational details. Restrict access to production monitoring and database diagnostics.</p></section>
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>THE MATHEMATICS OF REQUEST LOAD</h2><p>500 patients × 2 requests per minute = 1,000 requests per minute.</p><p>Requests per second: <strong>1,000 ÷ 60 ≈ 16.67</strong>.</p><p>For 10,000 users at the same rate: <strong>10,000 × 2 ÷ 60 ≈ 333.33 requests per second</strong>.</p><h3>Little's Law</h3><p><code>L = λW</code>, where L is average work in the system, λ is arrival rate and W is average time in the system.</p><p>At 100 requests/second and 0.2 seconds average response time: <strong>L = 100 × 0.2 = 20</strong> requests in the system on average.</p><p>This does not mean exactly 20 database connections are required: a request can spend time in application code, queues and multiple database operations. Measure real workloads.</p></section>
+<section class="chapter" id="homework"><p class="label">BUILD CHALLENGE</p><h2>BUILD A RELIABLE BOOKING + PAYMENT SYSTEM</h2><p id="homeworkCount">0 / 8 completed</p><div class="progress-track"><span id="homeworkBar"></span></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-homework><span>Create an AppointmentSlot model with doctorId, scheduledAt and availableCount.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Add a database CHECK constraint that prevents negative capacity.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Implement atomic conditional slot reservation.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Create the appointment in the same transaction as reservation.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Add optimistic invoice locking with a version column.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Prevent duplicate payment events with a unique reference.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Test two simultaneous requests against PostgreSQL; only one should win.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Inspect transaction duration, slow queries, lock waits and connections.</span></label></div><button class="reset-homework" id="resetHomework" type="button">Reset checklist</button></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>LESSON 052 EXAMINATION</h2><p class="exam-intro" id="examIntro">0/8 answered · Pass mark: 6/8</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="a"><h3>1. What does ACID stand for?</h3><label><input type="radio" name="q1" value="a"> Atomicity, Consistency, Isolation, Durability</label><label><input type="radio" name="q1" value="b"> Accuracy, Control, Index, Data</label><label><input type="radio" name="q1" value="c"> Atomicity, Cache, Integrity, Database</label></div>
+<div class="question" data-answer="b"><h3>2. What is a race condition?</h3><label><input type="radio" name="q2" value="a"> A fast database query</label><label><input type="radio" name="q2" value="b"> A result affected by timing and interleaving</label><label><input type="radio" name="q2" value="c"> A database backup</label></div>
+<div class="question" data-answer="b"><h3>3. What does SELECT FOR UPDATE do?</h3><label><input type="radio" name="q3" value="a"> Deletes a row</label><label><input type="radio" name="q3" value="b"> Locks selected rows against conflicting operations</label><label><input type="radio" name="q3" value="c"> Creates an index</label></div>
+<div class="question" data-answer="c"><h3>4. Which isolation level aims for serial execution behavior?</h3><label><input type="radio" name="q4" value="a"> READ COMMITTED</label><label><input type="radio" name="q4" value="b"> READ UNCOMMITTED</label><label><input type="radio" name="q4" value="c"> SERIALIZABLE</label></div>
+<div class="question" data-answer="a"><h3>5. Optimistic locking is commonly based on what?</h3><label><input type="radio" name="q5" value="a"> A version column</label><label><input type="radio" name="q5" value="b"> A password</label><label><input type="radio" name="q5" value="c"> A database backup</label></div>
+<div class="question" data-answer="b"><h3>6. What prevents duplicate external payment references?</h3><label><input type="radio" name="q6" value="a"> ORDER BY</label><label><input type="radio" name="q6" value="b"> A UNIQUE constraint</label><label><input type="radio" name="q6" value="c"> LEFT JOIN</label></div>
+<div class="question" data-answer="b"><h3>7. What if appointment creation fails inside the reservation transaction?</h3><label><input type="radio" name="q7" value="a"> Keep the slot reserved</label><label><input type="radio" name="q7" value="b"> Roll back the transaction</label><label><input type="radio" name="q7" value="c"> Create another payment</label></div>
+<div class="question" data-answer="a"><h3>8. Why should database transactions be short?</h3><label><input type="radio" name="q8" value="a"> Reduce lock holding and resource usage</label><label><input type="radio" name="q8" value="b"> Remove foreign keys</label><label><input type="radio" name="q8" value="c"> Increase duplicate records</label></div>
+<div class="exam-actions"><button type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Retry exam</button></div><p class="exam-result" id="examResult" aria-live="polite">Your result will appear here.</p></form></section>
+<section class="chapter"><p class="label">LESSON COMPLETE</p><h2>WHAT YOU CAN NOW DO</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Skill gained</th></tr></thead><tbody><tr><td>Transactions + ACID</td><td>Group critical writes safely</td></tr><tr><td>Atomic updates + constraints</td><td>Protect capacity invariants</td></tr><tr><td>Locks + isolation</td><td>Coordinate concurrent requests</td></tr><tr><td>Deadlocks + retries</td><td>Recover from transient conflicts</td></tr><tr><td>Optimistic locking</td><td>Detect stale writes</td></tr><tr><td>Idempotency</td><td>Deduplicate payment events</td></tr><tr><td>Testing + monitoring</td><td>Measure real concurrency behavior</td></tr></tbody></table></div><div class="callout"><strong>Next:</strong> Lesson 053 — Database Security, Authentication, Authorization, Row-Level Security, SQL Injection, Encryption, Audit Logging, Backups and Disaster Recovery.</div></section>
+<section class="chapter next-lesson"><p class="label">COMING NEXT</p><h2>LESSON 053 — DATABASE SECURITY</h2><p>Protect the hospital database from unauthorized access, malicious queries, stolen credentials and accidental destruction.</p><a class="lesson-link" href="../index.html#curriculum">Back to the curriculum <span>↗</span></a></section>
+</main><footer class="lesson-footer"><a href="lesson-051.html">← Previous: Lesson 051</a><a href="../index.html#curriculum">All lessons ↑</a><span>JavaScript University · Learn · Practise · Build</span></footer></body></html>

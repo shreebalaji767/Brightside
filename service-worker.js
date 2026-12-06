@@ -1,4 +1,4 @@
-const CACHE = "js-university-v101";
+const CACHE = "js-university-v102";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./homepage.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./campus-quest.js","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
@@ -53,6 +53,7 @@ const CORE = [
   "./lessons/lesson-049.html","./lessons/lesson-049.css","./lessons/lesson-049.js",
   "./lessons/lesson-050.html","./lessons/lesson-050.css","./lessons/lesson-050.js",
   "./lessons/lesson-051.html","./lessons/lesson-051.css","./lessons/lesson-051.js",
+  "./lessons/lesson-052.html","./lessons/lesson-052.css","./lessons/lesson-052.js",
   "./lesson.js"
 ];
 
@@ -87,7 +88,7 @@ self.addEventListener("fetch", event => {
     // from older lesson pages cannot keep serving the previous palette.
     if (url.pathname.endsWith("/glass-system.css") || url.pathname.endsWith("glass-system.css")) {
       try {
-        const freshUrl = new URL("./glass-system.css?v=aesthetic-v100", self.location.href);
+        const freshUrl = new URL("./glass-system.css?v=aesthetic-v101", self.location.href);
         const response = await fetch(new Request(freshUrl.href, { cache: "reload" }));
         if (response.ok) {
           const cache = await caches.open(CACHE);
