@@ -1236,91 +1236,246 @@ main :is(pre,pre *,code,.code-window,.editor-card,.editor-shell,[data-code-edito
 .hero-panel :is(h1,h2,h3,h4,h5,h6,p,label){color:#FFFBE3!important}
 
 
-/* SITE-WIDE BLACK TYPOGRAPHY — all ordinary interface and lesson text. */
-body, body *:not(pre):not(pre *):not(code):not(code *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *) {
-  color:#000000!important;
+
+/* =========================================================
+   BRIGHTSIDE CAMPUS — POLISHED YELLOW GLASS DESIGN SYSTEM
+   One consistent, readable visual language across all pages.
+   ========================================================= */
+:root{
+  color-scheme:light;
+  --ui-bg:#fffdf2;
+  --ui-surface:rgba(255,255,255,.78);
+  --ui-surface-strong:rgba(255,255,255,.94);
+  --ui-ink:#111111;
+  --ui-muted:#333333;
+  --ui-primary:#f0cf00;
+  --ui-primary-strong:#d7b900;
+  --ui-primary-soft:#fff4a8;
+  --ui-line:rgba(36,31,0,.13);
+  --ui-shadow:0 12px 34px rgba(45,39,0,.075);
+  --ui-shadow-hover:0 18px 42px rgba(45,39,0,.12);
+  --ui-radius:20px;
+  --ui-content:1240px;
+  --ink:#111111!important;
+  --muted:#333333!important;
+  --accent:#8a7100;
 }
-body {
-  --ui-ink:#000000!important;
-  --ui-muted:#000000!important;
-  --ink:#000000!important;
-  --muted:#000000!important;
-  color:#000000!important;
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{
+  color:#111!important;
+  background:
+    radial-gradient(ellipse at 4% 0%,rgba(247,223,30,.17),transparent 34%),
+    radial-gradient(ellipse at 100% 20%,rgba(255,239,145,.22),transparent 32%),
+    linear-gradient(145deg,#fffef8 0%,#fffdf0 54%,#fff9dc 100%)!important;
+  background-attachment:fixed!important;
+  font-synthesis:none;
+  text-rendering:optimizeLegibility;
 }
-/* Keep dark coding surfaces distinct; their foreground remains light. */
-body :is(pre,pre *,code,code *, .editor-card,.editor-card *, .editor-shell,.editor-shell *,[data-code-editor],[data-code-editor] *) {
-  color:#FFFBE3!important;
-}
-body :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor]) {
-  background:#252525!important;
-  color:#FFFBE3!important;
-}
-/* Replace formerly dark roadmap panels so black text stays legible. */
-body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) {
-  background:linear-gradient(135deg,rgba(255,253,224,.96),rgba(255,241,137,.78))!important;
-  color:#000000!important;
-  border-color:rgba(174,145,0,.35)!important;
-}
-body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) *:not(pre):not(pre *):not(code):not(code *) {
-  color:#000000!important;
+body *:not(pre):not(pre *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *){
+  color:#111!important;
   text-shadow:none!important;
 }
-body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) .live-dot,
-body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) .roadmap-step i {
-  color:#000000!important;
+a{ text-decoration-color:rgba(17,17,17,.28);text-underline-offset:3px }
+a:hover{ text-decoration-color:#8a7100 }
+::selection{background:#f7df1e;color:#111}
+:focus-visible{outline:3px solid #b69a00!important;outline-offset:3px!important}
+button,input,textarea,select{font:inherit}
+button,.btn,.top-cta,.hint-button,.run-button,.save-button,.free-link,.lesson-link,.exam-actions button{
+  border-radius:12px!important;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease!important;
 }
-
-
-/* FINAL BLACK TEXT ENFORCEMENT — outranks legacy component-level colors. */
-html body :not(pre):not(pre *):not(code):not(code *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *) {
-  color:#000000!important;
-  text-shadow:none!important;
+button:hover,.btn:hover,.top-cta:hover,.lesson-link:hover,.free-link:hover{
+  transform:translateY(-1px);
 }
-html body ::placeholder {
-  color:#000000!important;
-  opacity:1!important;
+button:active,.btn:active{transform:translateY(0)}
+/* Navigation */
+.topbar,.lesson-header{
+  position:sticky;top:0;z-index:50;
+  min-height:72px;height:auto;
+  padding:12px max(4%,calc((100% - 1320px)/2));
+  background:rgba(255,255,250,.84)!important;
+  border:0!important;border-bottom:1px solid rgba(35,31,0,.10)!important;
+  box-shadow:0 5px 24px rgba(35,31,0,.045)!important;
+  backdrop-filter:blur(22px) saturate(155%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
 }
-html body svg text,
-html body :not(.editor-card):not(.editor-shell):not([data-code-editor]) svg [fill]:not([fill="none"]) {
-  fill:#000000!important;
+.brand{gap:11px;letter-spacing:.045em}
+.brand-logo{filter:drop-shadow(0 3px 5px rgba(0,0,0,.08))}
+.topbar nav,.lesson-header nav{gap:clamp(12px,2vw,26px)}
+.topbar nav a,.lesson-header nav a{
+  font-size:.82rem;font-weight:650;text-decoration:none;
+  padding:9px 11px;border-radius:10px;
+  transition:background .18s ease;
 }
-html body :is(pre,pre *,code,code *, .editor-card,.editor-card *, .editor-shell,.editor-shell *,[data-code-editor],[data-code-editor] *) {
-  color:#FFFBE3!important;
+.topbar nav a:hover,.lesson-header nav a:hover{background:rgba(247,223,30,.22);border-color:transparent!important}
+.top-cta,.pwa-install-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;padding:10px 17px!important;
+  background:#f7df1e!important;border:1px solid #d7bd00!important;
+  color:#111!important;font-weight:800!important;
+  box-shadow:0 5px 14px rgba(157,131,0,.13)!important;
 }
-html body :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor]) {
-  background:#252525!important;
+/* Hero and page introductions */
+.hero{
+  max-width:1320px;margin:28px auto 24px!important;
+  padding:clamp(34px,6vw,76px)!important;
+  border:1px solid rgba(189,158,0,.2)!important;
+  border-radius:28px!important;
+  background:linear-gradient(125deg,rgba(255,255,255,.94),rgba(255,248,190,.76))!important;
+  box-shadow:var(--ui-shadow)!important;
+  overflow:hidden;
 }
-
-
-/* DEFINITIVE TYPOGRAPHY OVERRIDE: black everywhere except dark code editors. */
-html body *:not(#black-text-exemption):not(pre):not(pre *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *) {
-  color:#000000!important;
-  -webkit-text-fill-color:#000000!important;
-  text-shadow:none!important;
+.hero h1,.hero h2,.intro h1{color:#111!important;letter-spacing:-.055em}
+.hero h1 em,.hero h2 em,.section-heading h2 em,.practice-section h2 em,.how h2 em,.hero .subtitle em{
+  color:#806900!important;
 }
-html body ::placeholder {
-  color:#000000!important;
-  -webkit-text-fill-color:#000000!important;
-  opacity:1!important;
+.hero-lead,.intro>p,.subtitle{color:#333!important;line-height:1.8}
+.hero .eyebrow,.eyebrow,.kicker,.label,.panel-kicker{color:#5c4b00!important}
+.hero-panel,.roadmap,.path-panel,.final-cta,.dark-panel,.is-dark{
+  background:linear-gradient(145deg,#fff8c8,#fff0a0)!important;
+  border:1px solid rgba(166,137,0,.24)!important;
+  border-radius:22px!important;
+  box-shadow:0 14px 34px rgba(77,64,0,.09)!important;
+  color:#111!important;
 }
-/* Inline code is ordinary content and must also be black. */
-html body code:not(pre code) {
-  color:#000000!important;
-  -webkit-text-fill-color:#000000!important;
+.hero-panel *:not(pre):not(pre *),.final-cta *:not(pre):not(pre *),.dark-panel *:not(pre):not(pre *),.is-dark *:not(pre):not(pre *){
+  color:#111!important;text-shadow:none!important;
 }
-/* Preserve contrast only inside actual dark code/editor surfaces. */
-html body pre:not(#black-text-exemption),
-html body pre:not(#black-text-exemption) *,
-html body .editor-card:not(#black-text-exemption),
-html body .editor-card:not(#black-text-exemption) *,
-html body .editor-shell:not(#black-text-exemption),
-html body .editor-shell:not(#black-text-exemption) *,
-html body [data-code-editor]:not(#black-text-exemption),
-html body [data-code-editor]:not(#black-text-exemption) * {
-  color:#FFFBE3!important;
-  -webkit-text-fill-color:#FFFBE3!important;
+.hero-panel .roadmap-step{border-bottom:1px solid rgba(36,31,0,.12)}
+.hero-panel .roadmap-step>b{border-color:#9a7e00!important;background:rgba(255,255,255,.6)}
+/* Compact, consistent glass cards */
+.lesson-grid,.cards{gap:16px!important}
+.lesson-card,.how-grid article,.coming-soon,.practice-section,.curriculum-bar,
+.academy-progress-card,.saved-exercises,.challenge-panel,.output-card,.editor-card,
+.toc,.chapter,.teaching-note,.note,.lab-card,.exam-form,.interactive,
+.project-preview,.billing-card,.variable-lab,.next-lesson,.next,.next-preview,
+.lesson-progress-widget,.free-play,.challenge-result,.lesson-card-status{
+  background:rgba(255,255,255,.78)!important;
+  border:1px solid rgba(255,255,255,.96)!important;
+  border-radius:18px!important;
+  box-shadow:var(--ui-shadow)!important;
+  backdrop-filter:blur(18px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
 }
-html body :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor]) {
-  background:#252525!important;
+.lesson-card{
+  min-height:0!important;
+  padding:21px!important;
+  border-color:rgba(184,155,0,.18)!important;
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease!important;
 }
-html body svg text { fill:#000000!important; }
+.lesson-card:before{height:3px!important;background:linear-gradient(90deg,#f7df1e,#ffe98a)!important;opacity:1!important}
+.lesson-card:hover{transform:translateY(-4px)!important;box-shadow:var(--ui-shadow-hover)!important;border-color:rgba(184,155,0,.42)!important}
+.lesson-card.latest{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(255,246,177,.8))!important}
+.lesson-icon{background:#fff5b8!important;border:1px solid rgba(166,137,0,.18)!important}
+.lesson-tag{background:#fff6c4!important;border:1px solid rgba(166,137,0,.2)!important}
+.lesson-link{border-top:1px solid rgba(40,35,0,.1)!important}
+.chapter{
+  position:relative;padding:clamp(22px,3vw,32px)!important;
+  margin:0 0 22px!important;border-radius:20px!important;
+  background:rgba(255,255,255,.83)!important;
+}
+.chapter:before{background:linear-gradient(90deg,#f0cf00,#ffe98a,transparent)!important}
+.chapter h2,.chapter h3,.chapter h4{color:#111!important}
+.toc{padding:18px!important;position:sticky}
+.toc a{display:block;padding:8px 10px;border-radius:9px;text-decoration:none}
+.toc a:hover{background:#fff4b0!important}
+.teaching-note,.note,.lab-card,.interactive,.project-preview,.billing-card,.variable-lab{
+  padding:18px 20px!important;background:rgba(255,249,205,.72)!important;
+  border-color:rgba(183,151,0,.18)!important;
+}
+.formula,.closure-readout,.exam-result,.lesson-progress-widget{
+  background:rgba(255,246,180,.72)!important;border:1px solid rgba(183,151,0,.2)!important;border-radius:14px!important;
+}
+.next-lesson,.next,.next-preview{padding:24px!important;background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,246,183,.68))!important}
+.how-grid{gap:16px!important}
+.how-grid article{padding:22px!important}
+.coming-soon,.practice-section,.free-play{padding:clamp(22px,4vw,38px)!important}
+/* Progress, learning status and navigation chips */
+.academy-progress-card{padding:24px!important}
+.academy-progress-head h2{color:#111!important}
+.academy-progress-head p,.academy-progress-stats{color:#333!important}
+.academy-percent{color:#111!important}
+.academy-track{background:#f2edcf!important}
+.academy-track span{background:linear-gradient(90deg,#d9b900,#f7df1e)!important}
+.academy-lesson-status a{background:rgba(255,255,255,.72)!important;border-color:rgba(40,35,0,.1)!important}
+.academy-lesson-status a.is-done{background:#fff5bd!important;border-color:rgba(166,137,0,.28)!important}
+.lesson-progress-widget{padding:18px 20px!important}
+.lesson-progress-widget button{background:#f7df1e!important;color:#111!important}
+/* Practice lab and inputs */
+.workspace{gap:20px!important}
+.challenge-panel,.editor-card,.output-card,.saved-exercises{border-radius:18px!important}
+.challenge,.challenge-panel button,.hint-button,.save-button,.run-button,.editor-top button,
+.output-top button,.exam-actions button,.challenge-result button{
+  border-radius:10px!important;
+}
+.challenge.active,.run-button,.save-button,.hint-button,.exam-actions button[type="submit"]{
+  background:#f7df1e!important;color:#111!important;border:1px solid #d7bd00!important;
+}
+input:not([type=radio]):not([type=checkbox]),textarea,select{
+  border:1px solid rgba(36,31,0,.2)!important;border-radius:10px!important;
+  background:rgba(255,255,255,.92)!important;color:#111!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.025)!important;
+}
+input::placeholder,textarea::placeholder{color:#444!important;opacity:1}
+label{color:#111!important}
+pre,.code-window,.editor-card,.editor-shell,[data-code-editor]{
+  background:#252525!important;border-radius:14px!important;
+}
+pre,pre *,code,code *,.editor-card,.editor-card *,.editor-shell,.editor-shell *,[data-code-editor],[data-code-editor] *{
+  -webkit-text-fill-color:initial;
+}
+/* Code samples retain their syntax highlighting; only editor chrome is neutral. */
+pre{overflow:auto;max-width:100%;padding:20px!important;line-height:1.7!important;box-shadow:0 12px 28px rgba(0,0,0,.13)!important}
+code:not(pre code){background:rgba(247,223,30,.22);border-radius:5px;padding:.12em .35em;color:#111!important}
+.editor-card textarea,.editor-shell textarea,[data-code-editor] textarea{
+  background:#252525!important;color:#fff9d6!important;
+  -webkit-text-fill-color:#fff9d6!important;
+  caret-color:#f7df1e!important;
+}
+.editor-card textarea::placeholder,.editor-shell textarea::placeholder{color:#fff9d6!important}
+/* Tables, badges, links and footer */
+table{width:100%;border-collapse:collapse;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.82)!important}
+th{background:#fff2a3!important;color:#111!important}
+td,th{border-color:rgba(40,35,0,.12)!important;padding:11px 13px!important}
+.lesson-footer,footer{
+  border-top:1px solid rgba(40,35,0,.1)!important;
+  background:rgba(255,255,255,.62)!important;
+  color:#111!important;
+}
+footer a{color:#111!important}
+.badge,.lesson-tag,.meta span,.hero .meta span{border-radius:999px}
+hr,.divider{border-color:rgba(40,35,0,.12)!important}
+/* Remove visual clutter and keep motion restrained */
+*{scrollbar-color:#d5bd37 transparent}
+@media(max-width:900px){
+  .hero{margin:18px 16px!important}
+  .layout{grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
+  .toc{position:static!important}
+  .workspace{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:700px){
+  .topbar,.lesson-header{padding:10px 16px!important;gap:10px}
+  .topbar nav,.lesson-header nav{background:rgba(255,255,250,.97)!important;border-top:1px solid var(--ui-line)!important}
+  .hero{padding:30px 22px!important;border-radius:20px!important}
+  .chapter{padding:20px!important}
+  .lesson-card{padding:18px!important}
+  .lesson-grid,.cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  .toc{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:480px){
+  .lesson-grid,.cards,.toc{grid-template-columns:minmax(0,1fr)!important}
+  .hero h1{font-size:clamp(2.2rem,12vw,3.3rem)!important}
+  .chapter{padding:18px!important}
+  .academy-progress-card{padding:18px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+  .lesson-card:hover,button:hover,.btn:hover{transform:none!important}
+}
+/* Strict black text policy, with code syntax colors preserved inside pre. */
+html body :not(pre):not(pre *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *) {
+  color:#111!important;text-shadow:none!important;
+}
+html body code:not(pre code){color:#111!important;-webkit-text-fill-color:#111!important}
+html body ::placeholder{color:#444!important;-webkit-text-fill-color:#444!important;opacity:1!important}
+html body svg text{fill:#111!important}
