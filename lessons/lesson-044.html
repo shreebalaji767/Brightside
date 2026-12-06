@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 044: React performance, memoization, virtualization, debouncing, lazy loading, code splitting and Web Workers."><title>Lesson 044 — React Performance Optimization | JavaScript University</title><link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-044.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329"><script src="lesson-044.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-043.html">Lesson 043</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 044 · INTERMEDIATE → ADVANCED</p><h1>React performance optimization: <em>memoization, virtualization, lazy loading & code splitting</em></h1><p class="subtitle">Make a hospital application responsive, prevent avoidable work, search large datasets intelligently and keep 100,000 patient records from turning the browser into a space heater.</p><div class="meta"><span>REACT</span><span>PERFORMANCE</span><span>VIRTUALIZATION</span><span>WEB WORKERS</span><span>20 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 043, we learned Context API, Redux Toolkit, Zustand, RTK Query, shared state and derived values. Our hospital dashboard has grown from 10 patients to 100,000. Management wants every patient on one screen. The browser has submitted a formal resignation letter.</p><p>Performance work is not sprinkling useMemo over every line like parmesan. First measure the bottleneck, understand the cause, then choose the smallest useful optimization.</p></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#part-01">PART 01 · PERFORMANCE</a><a href="#part-02">PART 02 · RENDERING & RECONCILIATION</a><a href="#part-03">PART 03 · React.memo</a><a href="#part-04">PART 04 · useMemo</a><a href="#part-05">PART 05 · useCallback</a><a href="#part-06">PART 06 · IDENTITY EXPERIMENT</a><a href="#part-07">PART 07 · 100,000 PATIENTS</a><a href="#part-08">PART 08 · VIRTUALIZATION</a><a href="#part-09">PART 09 · PAGINATION</a><a href="#part-10">PART 10 · DEBOUNCING</a><a href="#part-11">PART 11 · LAZY LOADING & CODE SPLITTING</a><a href="#part-12">PART 12 · IMAGE OPTIMIZATION</a><a href="#part-13">PART 13 · WEB WORKERS</a><a href="#part-14">PART 14 · PROFILING</a><a href="#part-15">PART 15 · DERIVED VALUES</a><a href="#part-16">PART 16 · HOSPITAL STRATEGY</a><a href="#part-17">PART 17 · MATH LAB</a><a href="#exam">PART 18 · QUIZ</a><a href="#homework">HOMEWORK</a><a href="#learned">RECAP</a><a href="#next-045">NEXT · LESSON 045</a></nav>
+<section class="chapter" id="part-01"><p class="label">PART 01</p><h2>WHAT IS PERFORMANCE?</h2><p>Performance describes how efficiently an application uses resources and responds to people. A good dashboard responds quickly, renders efficiently, avoids needless calculations and requests, loads only needed code and remains usable on slower devices.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Measurement</th><th>Meaning</th></tr></thead><tbody><tr><td>Load time</td><td>How long the application takes to become usable</td></tr><tr><td>Render time</td><td>Time spent calculating and committing UI work</td></tr><tr><td>Interaction latency</td><td>How quickly an interaction responds</td></tr><tr><td>Bundle size</td><td>JavaScript downloaded and parsed</td></tr><tr><td>Memory use</td><td>Resources retained by the page</td></tr><tr><td>Network activity</td><td>Requests and data transferred</td></tr></tbody></table></div><p>Two illustrative dashboards respond in 0.2 seconds and 4 seconds. The second feels like a clerk is delivering each pixel by bicycle. These are examples, not universal targets. Measure real interactions on realistic devices.</p></section>
+<section class="chapter" id="part-02"><p class="label">PART 02</p><h2>WHY DOES A COMPONENT RENDER AGAIN?</h2><pre><code>import { useState } from "react";
+function Counter() {
+  const [count, setCount] = useState(0);
+  console.log("Counter rendered");
+  return &lt;button onClick={() =&gt; setCount(count + 1)}&gt;Count: {count}&lt;/button&gt;;
+}</code></pre><p>The initial render calls the component. Each state update schedules another render. Parent updates may render child components as part of normal React work. This is not automatically a problem.</p><p>A render is not the same as rebuilding the entire DOM. React calls components to calculate the next UI description, reconciles it with the previous tree, then commits necessary changes. A component function running again does not mean every DOM node was replaced. Rendering is normal; expensive avoidable work is what we investigate.</p></section>
+<section class="chapter" id="part-03"><p class="label">PART 03</p><h2>React.memo: SKIP WORK WHEN PROPS ARE THE SAME</h2><p>React.memo creates a memoized component that can skip rendering when its props compare equal. By default, each prop is compared with Object.is. It is a performance optimization, not a promise that a component never renders.</p><pre><code>import { memo } from "react";
+const PatientCard = memo(function PatientCard({ patient }) {
+  console.log("PatientCard rendered");
+  return &lt;article&gt;&lt;h3&gt;{patient.name}&lt;/h3&gt;&lt;p&gt;{patient.phone}&lt;/p&gt;&lt;/article&gt;;
+});</code></pre><p>But if the parent creates this object on every render, the prop reference changes:</p><pre><code>const patient = { name: "Victoria Vale", phone: "9876543210" };
+&lt;PatientCard patient={patient} /&gt;</code></pre><pre><code>const a = { name: "Victoria" };
+const b = { name: "Victoria" };
+console.log(a === b); // false: two distinct references</code></pre><p>Identical-looking objects are not the same object. A memoized child sees a changed prop. Stabilize a value only when useful. Deep custom comparisons can cost more than rendering, so profile before adding one.</p></section>
+<section class="chapter" id="part-04"><p class="label">PART 04</p><h2>useMemo: CACHE A CALCULATED VALUE</h2><p>useMemo caches a calculation result between renders while dependencies compare equal. It is a performance optimization, not permanent storage or a semantic guarantee.</p><pre><code>import { memo, useMemo, useState } from "react";
+const PatientCard = memo(function PatientCard({ patient }) {
+  return &lt;article&gt;&lt;h3&gt;{patient.name}&lt;/h3&gt;&lt;p&gt;{patient.phone}&lt;/p&gt;&lt;/article&gt;;
+});
+function Dashboard() {
+  const [count, setCount] = useState(0);
+  const patient = useMemo(() =&gt; ({
+    name: "Victoria Vale", phone: "9876543210"
+  }), []);
+  return &lt;&gt;&lt;button onClick={() =&gt; setCount(c =&gt; c + 1)}&gt;{count}&lt;/button&gt;
+    &lt;PatientCard patient={patient} /&gt;&lt;/&gt;;
+}</code></pre><p>An empty dependency array normally reuses the value for that mounted component instance. Unmounting and mounting creates a new cache. Development Strict Mode may call render-time calculations more than once to expose impure code.</p><h3>Dependencies and calculations</h3><pre><code>const total = useMemo(() =&gt; price * quantity, [price, quantity]);
+const filteredPatients = useMemo(() =&gt; {
+  const normalized = search.trim().toLowerCase();
+  return patients.filter(patient =&gt; patient.name.toLowerCase().includes(normalized));
+}, [patients, search]);</code></pre><p>If price or quantity changes, total recalculates: 100 × 5 = 500; quantity 10 gives 1,000. useMemo is useful for genuinely expensive filtering, sorting, calculations or stable props to memoized children. Do not memoize 2 + 2. Memoization has overhead, and dependencies must be correct. React Compiler may automate some memoization in supported setups.</p></section>
+<section class="chapter" id="part-05"><p class="label">PART 05</p><h2>useCallback: CACHE A FUNCTION REFERENCE</h2><pre><code>const first = () =&gt; console.log("Hello");
+const second = () =&gt; console.log("Hello");
+console.log(first === second); // false</code></pre><p>useCallback caches a function reference until dependencies change. It is useful when passing callbacks to memoized children or when stable identity matters to another hook.</p><pre><code>const handleSelect = useCallback((patientId) =&gt; {
+  console.log(user.name, patientId);
+}, [user.name]);</code></pre><p>Missing dependencies can create stale closures. Functional updates can avoid depending on current state:</p><pre><code>const addOne = useCallback(() =&gt; {
+  setCount(current =&gt; current + 1);
+}, []);</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Hook</th><th>What it caches</th></tr></thead><tbody><tr><td>useMemo</td><td>A calculated value</td></tr><tr><td>useCallback</td><td>A function reference</td></tr></tbody></table></div><p>Conceptually, useCallback(fn, deps) is similar to useMemo(() =&gt; fn, deps). Neither helps when function identity does not matter.</p></section>
+<section class="chapter" id="part-06"><p class="label">PART 06 · INTERACTIVE EXPERIMENT</p><h2>OBJECT & FUNCTION IDENTITY SIMULATOR</h2><p>Press Re-render. Ordinary object/function identities change each time; simulated memoized references remain stable. This is a conceptual model, not React itself.</p><div class="demo-panel"><div class="counter-row"><button type="button" id="memoRender">Re-render parent</button><button type="button" id="memoReset">Reset</button></div><div class="metric-grid"><div><small>PARENT RENDERS</small><strong id="memoCount">0</strong></div><div><small>NEW OBJECT ID</small><strong id="memoObject">obj-0</strong></div><div><small>STABLE OBJECT ID</small><strong id="memoStableObject">memo-1</strong></div><div><small>NEW FUNCTION ID</small><strong id="memoFunction">fn-0</strong></div><div><small>STABLE FUNCTION ID</small><strong id="memoStableFunction">callback-1</strong></div></div><p id="memoExplanation" aria-live="polite">No renders yet.</p></div></section>
+<section class="chapter" id="part-07"><p class="label">PART 07</p><h2>THE 100,000-PATIENT PROBLEM</h2><pre><code>function PatientList({ patients }) {
+  return &lt;div&gt;{patients.map(patient =&gt;
+    &lt;PatientCard key={patient.id} patient={patient} /&gt;
+  )}&lt;/div&gt;;
+}</code></pre><p>Mapping a huge array is valid, but creating and maintaining 100,000 DOM rows can consume substantial memory and time. Rows involve React elements, DOM nodes, text, handlers, styling and layout. Stable unique keys help React track items but do not make an enormous DOM cheap.</p></section>
+<section class="chapter" id="part-08"><p class="label">PART 08</p><h2>VIRTUALIZATION: RENDER THE WINDOW, NOT THE WHOLE WORLD</h2><p>Virtualization renders only rows in or near the visible viewport, plus an overscan buffer. As the user scrolls, the window moves. The list behaves like a long list while the DOM contains a small subset.</p><h3>The maths</h3><p>Viewport 400px; row height 40px:</p><div class="formula">Visible rows = 400 ÷ 40 = 10</div><p>Add five buffer rows above and below: 10 + 5 + 5 = 20, not 100,000.</p><h3>Fixed-height window calculation</h3><pre><code>const rowHeight = 40, scrollTop = 4000;
+const viewportHeight = 400, totalRows = 100000, overscan = 5;
+const firstVisible = Math.floor(scrollTop / rowHeight); // 100
+const visibleCount = Math.ceil(viewportHeight / rowHeight); // 10
+const startIndex = Math.max(0, firstVisible - overscan); // 95
+const endIndex = Math.min(totalRows, firstVisible + visibleCount + overscan); // 115</code></pre><p>Visible zero-based indexes are 100–109; overscan indexes are 95–114. This assumes fixed row heights.</p><h3>TanStack Virtual</h3><pre><code>npm install @tanstack/react-virtual</code></pre><pre><code>import { useRef } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+function VirtualPatientList({ patients }) {
+  const parentRef = useRef(null);
+  const virtualizer = useVirtualizer({
+    count: patients.length,
+    getScrollElement: () =&gt; parentRef.current,
+    estimateSize: () =&gt; 50,
+    overscan: 5
+  });
+  return (
+    &lt;div ref={parentRef} style={{ height: 500, overflow: "auto" }}&gt;
+      &lt;div style={{ height: virtualizer.getTotalSize(), position: "relative" }}&gt;
+        {virtualizer.getVirtualItems().map(item =&gt; {
+          const patient = patients[item.index];
+          return &lt;div key={patient.id} style={{
+            position: "absolute", top: 0, left: 0, width: "100%",
+            height: item.size, transform: "translateY(" + item.start + "px)"
+          }}&gt;{patient.name}&lt;/div&gt;;
+        })}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}</code></pre><p><code>count</code> is the item count; <code>getScrollElement</code> identifies the scroll container; <code>estimateSize</code> estimates row height; <code>overscan</code> adds nearby rows; <code>getVirtualItems()</code> returns the window; <code>getTotalSize()</code> creates scrollable space; <code>item.start</code> positions a row. Use stable record IDs. Variable-height rows need measurement support.</p><p><strong>Crucial:</strong> virtualization reduces DOM work. It does not eliminate network transfer, database query cost or memory used by all downloaded records. Combine it with server-side filtering, pagination or cursor loading.</p></section>
+<section class="chapter" id="part-09"><p class="label">PART 09</p><h2>PAGINATION VS VIRTUALIZATION</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Feature</th><th>Pagination</th><th>Virtualization</th></tr></thead><tbody><tr><td>Presentation</td><td>Separate pages</td><td>Continuous scroll/window</td></tr><tr><td>DOM size</td><td>Limited by page size</td><td>Visible window + buffer</td></tr><tr><td>Navigation</td><td>Page controls</td><td>Scrolling</td></tr><tr><td>Common use</td><td>Admin tables and search results</td><td>Very long lists</td></tr><tr><td>Server requests</td><td>Often page-based</td><td>Can use incremental loading</td></tr></tbody></table></div><p>Combine them: fetch a page or cursor batch from the backend, then virtualize that batch if it is still large. Do not download all 100,000 records by default.</p></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>DEBOUNCING: STOP REQUESTING AFTER EVERY KEYSTROKE</h2><p>Typing Victoria produces V, Vi, Vic, Vict, Victor, Victoria. Immediate requests create a burst. Debouncing waits until activity pauses for a chosen delay.</p><pre><code>function debounce(callback, delay) {
+  let timer;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; callback(...args), delay);
+  };
+}</code></pre><h3>React debounced-value hook</h3><pre><code>import { useEffect, useState } from "react";
+export function useDebouncedValue(value, delay = 400) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  useEffect(() =&gt; {
+    const timer = setTimeout(() =&gt; setDebouncedValue(value), delay);
+    return () =&gt; clearTimeout(timer);
+  }, [value, delay]);
+  return debouncedValue;
+}</code></pre><h3>Cancel stale requests</h3><pre><code>useEffect(() =&gt; {
+  const query = debouncedSearch.trim();
+  if (!query) return;
+  const controller = new AbortController();
+  async function load() {
+    try {
+      const params = new URLSearchParams({ search: query });
+      const response = await fetch("/api/patients?" + params, {
+        credentials: "include", signal: controller.signal
+      });
+      if (!response.ok) throw new Error("Patient search failed");
+      const data = await response.json();
+      setPatients(data);
+    } catch (error) {
+      if (error.name !== "AbortError") setError(error.message);
+    }
+  }
+  load();
+  return () =&gt; controller.abort();
+}, [debouncedSearch]);</code></pre><p>Store results and show loading, empty and error states. AbortController prevents stale requests from winning races. Debounce is not a security feature.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Debounce</th><th>Throttle</th></tr></thead><tbody><tr><td>Runs after activity pauses</td><td>Limits execution to at most once per interval</td></tr><tr><td>Great for search</td><td>Useful for scroll/resize work</td></tr></tbody></table></div></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>LAZY LOADING & CODE SPLITTING</h2><p>A user opening Dashboard may not need Billing, Reports, Settings and Analytics code immediately. Code splitting separates modules into chunks; lazy loading defers a component until it is rendered.</p><pre><code>import { lazy, Suspense } from "react";
+const PatientsPage = lazy(() =&gt; import("./pages/PatientsPage"));
+function App() {
+  return &lt;Suspense fallback={&lt;p&gt;Loading page…&lt;/p&gt;}&gt;
+    &lt;PatientsPage /&gt;
+  &lt;/Suspense&gt;;
+}</code></pre><p>React.lazy expects the imported module to provide a default component export. Suspense displays fallback UI while code loads.</p><h3>Lazy route components</h3><pre><code>import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route } from "react-router";
+const Dashboard = lazy(() =&gt; import("./pages/Dashboard"));
+const Patients = lazy(() =&gt; import("./pages/Patients"));
+const Billing = lazy(() =&gt; import("./pages/Billing"));
+const Reports = lazy(() =&gt; import("./pages/Reports"));
+function App() {
+  return &lt;BrowserRouter&gt;&lt;Suspense fallback={&lt;p&gt;Loading…&lt;/p&gt;}&gt;
+    &lt;Routes&gt;
+      &lt;Route path="/dashboard" element={&lt;Dashboard /&gt;} /&gt;
+      &lt;Route path="/patients" element={&lt;Patients /&gt;} /&gt;
+      &lt;Route path="/billing" element={&lt;Billing /&gt;} /&gt;
+      &lt;Route path="/reports" element={&lt;Reports /&gt;} /&gt;
+    &lt;/Routes&gt;
+  &lt;/Suspense&gt;&lt;/BrowserRouter&gt;;
+}</code></pre><p>Use imports matching the installed React Router version; v6/v7 package entry points can differ. The bundler chooses chunk names. Lazy loading may add a first-visit delay, so use it for large or rarely visited screens. Avoid hundreds of tiny chunks and place Suspense boundaries thoughtfully.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>IMAGE & ASSET OPTIMIZATION</h2><p>Doctor portraits, avatars, logos and document previews consume bandwidth. Use correctly sized compressed images, modern formats such as WebP/AVIF where supported, and dimensions to reduce layout shifts:</p><pre><code>&lt;img src="/images/doctor.webp" alt="Doctor profile"
+  width="160" height="160" loading="lazy" /&gt;</code></pre><p>loading="lazy" hints that off-screen images can wait until near the viewport. Do not blindly lazy-load critical above-the-fold images. Avoid shipping a huge original when displaying a tiny thumbnail.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>THE MAIN THREAD & WEB WORKERS</h2><p>The main thread handles JavaScript, events, DOM, styles, layout and painting. A long synchronous calculation blocks interaction. Web Workers run JavaScript away from the UI thread and communicate by messages. Workers cannot directly manipulate the DOM.</p><h3>Worker file</h3><pre><code>// src/workers/calculationWorker.js
+self.onmessage = event =&gt; {
+  const number = event.data;
+  let result = 0;
+  for (let i = 0; i &lt;= number; i++) result += i;
+  self.postMessage(result);
+};</code></pre><h3>React component owns and cleans up the worker</h3><pre><code>import { useEffect, useRef, useState } from "react";
+function CalculationDemo() {
+  const workerRef = useRef(null);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() =&gt; {
+    const worker = new Worker(
+      new URL("../workers/calculationWorker.js", import.meta.url),
+      { type: "module" }
+    );
+    workerRef.current = worker;
+    worker.onmessage = event =&gt; { setResult(event.data); setLoading(false); };
+    worker.onerror = error =&gt; { console.error(error); setLoading(false); };
+    return () =&gt; { worker.terminate(); workerRef.current = null; };
+  }, []);
+  function calculate() {
+    setLoading(true); setResult(null);
+    workerRef.current?.postMessage(1000000);
+  }
+  return &lt;div&gt;&lt;button onClick={calculate} disabled={loading}&gt;
+    {loading ? "Calculating…" : "Calculate"}
+  &lt;/button&gt;{result !== null &amp;&amp; &lt;p&gt;Result: {result}&lt;/p&gt;}&lt;/div&gt;;
+}</code></pre><p>This worker URL pattern is supported by bundlers such as Vite; check your bundler's instructions otherwise. Workers have startup and messaging overhead. Use them for measured CPU-heavy work, not every tiny calculation.</p></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>MEASURE: STOP GUESSING</h2><p>Use React Developer Tools Profiler, Chrome DevTools Performance, Network and Memory panels, Lighthouse and browser performance APIs. Look for long tasks, large assets, repeated requests, slow rendering, memory growth and layout shifts.</p><pre><code>import { Profiler } from "react";
+function onRender(id, phase, actualDuration, baseDuration, startTime, commitTime) {
+  console.log({ id, phase, actualDuration, baseDuration, startTime, commitTime });
+}
+function App() {
+  return &lt;Profiler id="PatientDashboard" onRender={onRender}&gt;
+    &lt;Dashboard /&gt;
+  &lt;/Profiler&gt;;
+}</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>id</td><td>Profiler identifier</td></tr><tr><td>phase</td><td>Mount or update</td></tr><tr><td>actualDuration</td><td>Time spent rendering the profiled tree for this update</td></tr><tr><td>baseDuration</td><td>Estimated render time without memoization optimizations</td></tr><tr><td>startTime</td><td>When React began rendering</td></tr><tr><td>commitTime</td><td>Commit timestamp</td></tr></tbody></table></div><p>Profiler timings are useful in development and profiling builds. Open DevTools with F12. Compare the same interaction before and after on similar hardware and data; do not optimize based on one noisy measurement.</p></section>
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>AVOID REDUNDANT EFFECTS</h2><pre><code>function PatientList({ patients }) {
+  const [count, setCount] = useState(0);
+  useEffect(() =&gt; { setCount(patients.length); }, [patients]);
+  return &lt;h2&gt;Total: {count}&lt;/h2&gt;;
+}</code></pre><p>This duplicates a value and can cause another render. Derive it directly:</p><pre><code>function PatientList({ patients }) {
+  const count = patients.length;
+  return &lt;h2&gt;Total: {count}&lt;/h2&gt;;
+}</code></pre><p>Use effects to synchronize with external systems: subscriptions, timers, browser APIs and network connections. Do not use an effect just to calculate something that can be calculated during rendering.</p></section>
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>PERFORMANCE STRATEGY FOR THE HOSPITAL APP</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Problem</th><th>Possible solution</th></tr></thead><tbody><tr><td>Expensive child renders</td><td>React.memo after profiling</td></tr><tr><td>Expensive derived calculation</td><td>useMemo when beneficial</td></tr><tr><td>Unstable callback props</td><td>useCallback when useful</td></tr><tr><td>Huge rendered patient table</td><td>Virtualization</td></tr><tr><td>Large database result</td><td>Server-side filtering, pagination or cursor loading</td></tr><tr><td>Requests on every keystroke</td><td>Debounce and cancel stale requests</td></tr><tr><td>Repeated server data fetching</td><td>RTK Query caching and invalidation</td></tr><tr><td>Huge initial bundle</td><td>Code splitting and lazy routes</td></tr><tr><td>Heavy CPU calculation</td><td>Web Worker when measured</td></tr><tr><td>Duplicate derived state</td><td>Calculate from existing data</td></tr></tbody></table></div><p>Keep authorization on the backend. Hiding a billing button is not access control. Memoization is not a substitute for good data flow, server queries or profiling.</p></section>
+<section class="chapter" id="part-17"><p class="label">PART 17 · INTERACTIVE MATHEMATICS LAB</p><h2>HOW MUCH OF THE LIST IS RENDERED?</h2><p>Estimate rows in one fixed-height virtual window. The percentage is a row-count ratio, not a promise of identical speed or memory improvement.</p><div class="demo-panel calculator-grid"><label>Total records<input id="virtualTotal" type="number" min="1" max="10000000" value="100000"></label><label>Visible rows<input id="virtualVisible" type="number" min="1" max="10000" value="15"></label><label>Buffer per side<input id="virtualBuffer" type="number" min="0" max="10000" value="5"></label><div class="metric-grid"><div><small>RENDERED ROWS</small><strong id="virtualRendered">25</strong></div><div><small>ROWS AVOIDED</small><strong id="virtualAvoided">99,975</strong></div><div><small>RENDERED SHARE</small><strong id="virtualPercent">0.025%</strong></div></div><p id="virtualNote" aria-live="polite">25 of 100,000 rows are in the virtual window.</p></div></section>
+<section class="chapter" id="exam"><p class="label">PART 18 · KNOWLEDGE TEST</p><h2>LESSON 044 QUIZ · 12 QUESTIONS</h2><p class="exam-intro">0/12 answered · Pass mark: 9/12</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What can React.memo do?</strong><label><input type="radio" name="q1" value="a"> Store data permanently</label><label><input type="radio" name="q1" value="b"> Skip rendering when props compare equal</label><label><input type="radio" name="q1" value="c"> Fetch APIs</label><label><input type="radio" name="q1" value="d"> Delete components</label></div>
+<div class="question" data-answer="a"><strong>2. What does useMemo cache?</strong><label><input type="radio" name="q2" value="a"> A calculated value</label><label><input type="radio" name="q2" value="b"> A database connection</label><label><input type="radio" name="q2" value="c"> A CSS class</label><label><input type="radio" name="q2" value="d"> A URL</label></div>
+<div class="question" data-answer="b"><strong>3. What does useCallback cache?</strong><label><input type="radio" name="q3" value="a"> A database table</label><label><input type="radio" name="q3" value="b"> A function reference</label><label><input type="radio" name="q3" value="c"> An image</label><label><input type="radio" name="q3" value="d"> A CSS selector</label></div>
+<div class="question" data-answer="b"><strong>4. Why can identical object literals compare false with ===?</strong><label><input type="radio" name="q4" value="a"> Objects cannot be compared</label><label><input type="radio" name="q4" value="b"> They have different references</label><label><input type="radio" name="q4" value="c"> Objects become strings</label><label><input type="radio" name="q4" value="d"> React changes them</label></div>
+<div class="question" data-answer="b"><strong>5. What is virtualization?</strong><label><input type="radio" name="q5" value="a"> Encrypting data</label><label><input type="radio" name="q5" value="b"> Rendering the visible window plus buffer</label><label><input type="radio" name="q5" value="c"> Deleting records</label><label><input type="radio" name="q5" value="d"> Compressing JavaScript</label></div>
+<div class="question" data-answer="b"><strong>6. How many 50px rows fit in a 500px viewport?</strong><label><input type="radio" name="q6" value="a"> 5</label><label><input type="radio" name="q6" value="b"> 10</label><label><input type="radio" name="q6" value="c"> 20</label><label><input type="radio" name="q6" value="d"> 50</label></div>
+<div class="question" data-answer="a"><strong>7. What does debouncing do?</strong><label><input type="radio" name="q7" value="a"> Runs after activity pauses</label><label><input type="radio" name="q7" value="b"> Runs every millisecond</label><label><input type="radio" name="q7" value="c"> Deletes data</label><label><input type="radio" name="q7" value="d"> Makes state global</label></div>
+<div class="question" data-answer="b"><strong>8. What is code splitting?</strong><label><input type="radio" name="q8" value="a"> Deleting JavaScript</label><label><input type="radio" name="q8" value="b"> Separating code into independently loadable chunks</label><label><input type="radio" name="q8" value="c"> Converting JS to CSS</label><label><input type="radio" name="q8" value="d"> Compressing database rows</label></div>
+<div class="question" data-answer="b"><strong>9. What does React.lazy help with?</strong><label><input type="radio" name="q9" value="a"> Database writes</label><label><input type="radio" name="q9" value="b"> Loading a component module asynchronously</label><label><input type="radio" name="q9" value="c"> Encrypting state</label><label><input type="radio" name="q9" value="d"> Calculating percentages</label></div>
+<div class="question" data-answer="b"><strong>10. What are Web Workers useful for?</strong><label><input type="radio" name="q10" value="a"> Manipulating DOM directly</label><label><input type="radio" name="q10" value="b"> Running heavy JS away from the UI thread</label><label><input type="radio" name="q10" value="c"> Replacing React state</label><label><input type="radio" name="q10" value="d"> Styling buttons</label></div>
+<div class="question" data-answer="b"><strong>11. Should useMemo wrap every calculation?</strong><label><input type="radio" name="q11" value="a"> Yes, always</label><label><input type="radio" name="q11" value="b"> No, use it when worthwhile</label><label><input type="radio" name="q11" value="c"> Only addition</label><label><input type="radio" name="q11" value="d"> Only forms</label></div>
+<div class="question" data-answer="b"><strong>12. What should happen before optimizing?</strong><label><input type="radio" name="q12" value="a"> Install 20 libraries</label><label><input type="radio" name="q12" value="b"> Measure and identify the bottleneck</label><label><input type="radio" name="q12" value="c"> Rewrite the app</label><label><input type="radio" name="q12" value="d"> Delete components</label></div>
+<div class="exam-actions"><button type="submit">Submit quiz</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/12 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">HOMEWORK · MISSION 044</p><h2>OPTIMIZE THE HOSPITAL DASHBOARD</h2><p>Complete all 13 tasks. Progress is saved in this browser.</p><div class="homework-progress"><span id="homeworkCount">0 / 13 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-homework="0"><span>Profile dashboard before optimizing</span></label><label class="homework-item"><input type="checkbox" data-homework="1"><span>Identify unnecessary renders</span></label><label class="homework-item"><input type="checkbox" data-homework="2"><span>Use React.memo for an appropriate child</span></label><label class="homework-item"><input type="checkbox" data-homework="3"><span>Use useMemo for an expensive patient filter</span></label><label class="homework-item"><input type="checkbox" data-homework="4"><span>Use useCallback where useful</span></label><label class="homework-item"><input type="checkbox" data-homework="5"><span>Build a TanStack Virtual patient list</span></label><label class="homework-item"><input type="checkbox" data-homework="6"><span>Implement debounced patient search</span></label><label class="homework-item"><input type="checkbox" data-homework="7"><span>Lazy-load Reports</span></label><label class="homework-item"><input type="checkbox" data-homework="8"><span>Split large route components</span></label><label class="homework-item"><input type="checkbox" data-homework="9"><span>Use RTK Query caching</span></label><label class="homework-item"><input type="checkbox" data-homework="10"><span>Move measured heavy work into a Web Worker</span></label><label class="homework-item"><input type="checkbox" data-homework="11"><span>Test using Chrome DevTools</span></label><label class="homework-item"><input type="checkbox" data-homework="12"><span>Compare before-and-after measurements</span></label></div></section>
+<section class="chapter" id="learned"><p class="label">LESSON 044 · FINAL RECAP</p><h2>WHAT YOU CAN NOW EXPLAIN</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody><tr><td>Rendering & reconciliation</td><td>Understand React updates</td></tr><tr><td>React.memo</td><td>Skip some renders when props compare equal</td></tr><tr><td>useMemo</td><td>Cache a calculated value</td></tr><tr><td>useCallback</td><td>Cache a function reference</td></tr><tr><td>Virtualization</td><td>Keep a huge list's DOM window small</td></tr><tr><td>Debouncing</td><td>Wait for input activity to pause</td></tr><tr><td>Lazy loading</td><td>Defer code not needed yet</td></tr><tr><td>Web Workers</td><td>Move CPU work off the UI thread</td></tr><tr><td>Profiler & DevTools</td><td>Measure instead of guessing</td></tr><tr><td>Derived values</td><td>Avoid redundant state and effects</td></tr></tbody></table></div><p><strong>Central lesson:</strong> performance optimization is not adding every hook you know. Find expensive work, understand why it happens, then choose the technique that reduces it.</p></section>
+<section class="chapter" id="next-045"><p class="label">NEXT · LESSON 045</p><h2>TYPESCRIPT FROM ZERO — TYPES, VARIABLES, FUNCTIONS, ARRAYS, OBJECTS, INTERFACES, TYPES, GENERICS, UNIONS & TYPE NARROWING</h2><p>Next, start TypeScript from absolute zero and convert the JavaScript hospital application into a type-safe professional React + TypeScript project. Discover why JavaScript lets a number become a potato, and how TypeScript catches many mistakes before the application runs.</p><p><span class="btn btn-quiet">Lesson 045 · Coming next</span></p></section>
+</main><footer class="lesson-footer"><a href="lesson-043.html">← Previous: Lesson 043</a><a href="../index.html#curriculum">Course map</a><a href="#top">Back to top ↑</a><span>LESSON 044 · REACT PERFORMANCE OPTIMIZATION</span><small>© <span id="year"></span> JavaScript University</small></footer></body></html>
