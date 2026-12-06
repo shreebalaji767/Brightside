@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 047: automated testing with Vitest, React Testing Library, mocks, coverage and Playwright.">
+<title>Lesson 047 — Testing JavaScript, TypeScript & React | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-047.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-047.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-046.html">Lesson 046</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 047 · INTERMEDIATE → ADVANCED</p><h1>Testing JavaScript, TypeScript & React: <em>catch bugs before users find them</em></h1><p class="subtitle">Master unit, integration and end-to-end testing with Vitest, React Testing Library, mocking, coverage, Playwright and a reliable hospital application strategy.</p><div class="meta"><span>JAVASCRIPT</span><span>TYPESCRIPT</span><span>REACT</span><span>VITEST</span><span>PLAYWRIGHT</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>Imagine deploying the hospital app and discovering that one click registers three patients, the billing screen charges twice, and the receptionist has become an accidental load-testing tool. Testing checks expected behavior automatically, from small functions to complete browser journeys.</p><div class="callout"><strong>Professional rule:</strong> TypeScript catches many mistakes before runtime, but it does not prove behavior is correct. Tests verify behavior. Runtime validation, server-side authorization and safe production data handling remain essential.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#part-1">Testing fundamentals</a><a href="#part-2">Unit, integration + E2E</a><a href="#part-3">Vitest setup</a><a href="#part-4">Assertions + business logic</a><a href="#part-5">Async tests + mocking</a><a href="#part-6">React Testing Library</a><a href="#part-7">Coverage</a><a href="#part-8">Playwright</a><a href="#part-9">Hospital testing + CI</a><a href="#exam">Quiz</a><a href="#homework">Homework</a><a href="#learned">Recap</a></nav>
+<section class="chapter" id="part-1"><p class="label">PART 01</p><h2>WHAT IS SOFTWARE TESTING?</h2><p>Testing checks whether a program behaves as expected for selected inputs and situations. A test records an expectation, runs code, and reports whether the observed result matches.</p><pre><code>function add(a: number, b: number): number {
+  return a + b;
+}
+const actual = add(5, 3);
+if (actual !== 8) throw new Error("Expected 8, received " + actual);</code></pre><p>A testing framework gives us repeatable structure, useful error messages, test discovery, mocks, reporting and automation.</p><ul><li>Catch regressions after changing existing code.</li><li>Verify new features and bug fixes.</li><li>Make refactoring safer.</li><li>Check important edge cases repeatedly.</li><li>Give pull requests a consistent quality gate.</li></ul><div class="callout">A passing test means the tested behavior passed for the tested conditions. It does not prove every possible input or real-world situation is correct.</div></section>
+<section class="chapter" id="part-2"><p class="label">PART 02</p><h2>UNIT, INTEGRATION & END-TO-END TESTS</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Level</th><th>What it checks</th><th>Hospital example</th></tr></thead><tbody><tr><td>Unit</td><td>A small function or module in isolation</td><td>Calculate a bill or validate an age</td></tr><tr><td>Integration</td><td>Several parts working together</td><td>Form validation calls an API client</td></tr><tr><td>End-to-end</td><td>A complete user journey in a real browser</td><td>Receptionist registers a synthetic patient</td></tr></tbody></table></div><p>Unit tests check one instrument, integration tests check that instruments play together, and E2E tests check the whole orchestra. A very expensive orchestra. With a billing department.</p><p>State which dependencies are real and which are replaced in each test.</p></section>
+<section class="chapter" id="part-3"><p class="label">PART 03</p><h2>INSTALL & CONFIGURE VITEST</h2><p><a href="https://vitest.dev/" target="_blank" rel="noreferrer">Vitest official documentation</a> describes a test runner designed to work especially well with Vite.</p><pre><code>npm install -D vitest
+npm install -D jsdom @testing-library/react @testing-library/dom
+npm install -D @testing-library/user-event @testing-library/jest-dom</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Package</th><th>Purpose</th></tr></thead><tbody><tr><td>vitest</td><td>Runs tests and provides assertions and mocks</td></tr><tr><td>jsdom</td><td>Simulated DOM environment</td></tr><tr><td>@testing-library/react</td><td>Renders React components and exposes queries</td></tr><tr><td>@testing-library/user-event</td><td>Simulates realistic user interactions</td></tr><tr><td>@testing-library/jest-dom</td><td>Adds readable DOM matchers</td></tr></tbody></table></div><p>In vite.config.ts:</p><pre><code>import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.ts",
+    clearMocks: true
+  }
+});</code></pre><p>Create src/test/setup.ts:</p><pre><code>import "@testing-library/jest-dom/vitest";</code></pre><p>We import describe, it and expect explicitly in examples, so globals are unnecessary. Keep Vitest and Vite versions compatible and include test files in the appropriate TypeScript project.</p></section>
+<section class="chapter" id="part-4"><p class="label">PART 04</p><h2>FIRST TESTS, ASSERTIONS & BUSINESS LOGIC</h2><pre><code>// bill.ts
+export function calculateBill(consultationFee: number, medicineFee: number): number {
+  return consultationFee + medicineFee;
+}
+
+// bill.test.ts
+import { describe, it, expect } from "vitest";
+import { calculateBill } from "./bill";
+describe("calculateBill", () => {
+  it("adds fees", () => expect(calculateBill(500, 300)).toBe(800));
+  it("handles zero", () => expect(calculateBill(0, 0)).toBe(0));
+});</code></pre><p>describe() groups tests; it() or test() defines a behavior; expect() starts an assertion. Useful matchers include toBe, toEqual, toContain, toHaveLength, toThrow, toBeTruthy and the .not modifier. Use toEqual for structural object comparison.</p><h3>A safer teaching billing calculator</h3><pre><code>export interface BillInput {
+  consultationFee: number;
+  medicineFee: number;
+  laboratoryFee: number;
+  discountPercent: number;
+  taxPercent: number;
+}
+export function calculateHospitalBill(input: BillInput): number {
+  const fees = [input.consultationFee, input.medicineFee, input.laboratoryFee];
+  if (fees.some(fee => !Number.isFinite(fee) || fee &lt; 0)) {
+    throw new Error("Fees must be valid non-negative numbers");
+  }
+  if (!Number.isFinite(input.discountPercent) ||
+      input.discountPercent &lt; 0 || input.discountPercent &gt; 100) {
+    throw new Error("Discount must be between 0 and 100");
+  }
+  if (!Number.isFinite(input.taxPercent) || input.taxPercent &lt; 0) {
+    throw new Error("Tax must be a valid non-negative number");
+  }
+  const subtotal = fees.reduce((sum, fee) => sum + fee, 0);
+  const afterDiscount = subtotal * (1 - input.discountPercent / 100);
+  return Number((afterDiscount * (1 + input.taxPercent / 100)).toFixed(2));
+}</code></pre><p>With ₹500 consultation, ₹1,000 medicine, ₹500 laboratory, 10% discount and 5% tax, the illustrative result is ₹1,890. This is a teaching formula, not a statement of applicable hospital tax law.</p><pre><code>it("calculates the example bill", () => {
+  expect(calculateHospitalBill({
+    consultationFee: 500, medicineFee: 1000, laboratoryFee: 500,
+    discountPercent: 10, taxPercent: 5
+  })).toBe(1890);
+});
+it("rejects negative fees", () => {
+  expect(() => calculateHospitalBill({
+    consultationFee: -1, medicineFee: 0, laboratoryFee: 0,
+    discountPercent: 0, taxPercent: 0
+  })).toThrow("Fees must be valid non-negative numbers");
+});</code></pre><div class="callout"><strong>Money in production:</strong> JavaScript numbers use binary floating-point. Prefer integer minor units (paise) or a decimal arithmetic library, define rounding rules explicitly, and test them against approved accounting requirements.</div><h3>Test-driven development</h3><p>TDD follows <strong>RED → GREEN → REFACTOR</strong>: write a failing test, implement the smallest behavior that passes, then improve the code while keeping tests green.</p></section>
+<section class="chapter" id="part-5"><p class="label">PART 05</p><h2>ASYNC TESTS, MOCKS & SPIES</h2><p>Promises must be awaited or returned, otherwise the test may finish before the assertion runs.</p><pre><code>import { it, expect, vi } from "vitest";
+it("checks a resolved Promise", async () => {
+  await expect(Promise.resolve("Asha")).resolves.toBe("Asha");
+});
+it("checks a rejected Promise", async () => {
+  await expect(Promise.reject(new Error("Not found")))
+    .rejects.toThrow("Not found");
+});</code></pre><p>A mock replaces or observes a dependency so the test controls the situation. It avoids depending on a live hospital database or real patient records.</p><pre><code>it("returns a controlled synthetic response", async () => {
+  const getPatients = vi.fn().mockResolvedValue([{ id: 1, name: "Asha" }]);
+  const patients = await getPatients();
+  expect(patients).toEqual([{ id: 1, name: "Asha" }]);
+  expect(getPatients).toHaveBeenCalledOnce();
+});</code></pre><ul><li>vi.fn() creates a mock function.</li><li>mockReturnValue() sets a synchronous result.</li><li>mockResolvedValue() sets a fulfilled Promise.</li><li>mockRejectedValue() sets a rejected Promise.</li><li>vi.spyOn(object, "method") observes or replaces an existing method.</li><li>toHaveBeenCalledWith() checks arguments.</li></ul><p>Module mocks use vi.mock(). They are hoisted, so use documented patterns such as vi.hoisted() when a mock factory needs shared variables declared in the test module.</p></section>
+<section class="chapter" id="part-6"><p class="label">PART 06</p><h2>TEST REACT LIKE A USER</h2><p><a href="https://testing-library.com/docs/react-testing-library/intro/" target="_blank" rel="noreferrer">React Testing Library</a> encourages tests based on what users can see and do. Prefer accessible roles, labels and visible output over component internals.</p><pre><code>// PatientCounter.tsx
+import { useState } from "react";
+export default function PatientCounter() {
+  const [count, setCount] = useState(0);
+  return (
+    &lt;section&gt;
+      &lt;h2&gt;Patient Counter&lt;/h2&gt;
+      &lt;p&gt;Patients: {count}&lt;/p&gt;
+      &lt;button onClick={() =&gt; setCount(value =&gt; value + 1)}&gt;Add Patient&lt;/button&gt;
+    &lt;/section&gt;
+  );
+}
+
+// PatientCounter.test.tsx
+import { it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import PatientCounter from "./PatientCounter";
+it("increments after a user clicks", async () => {
+  const user = userEvent.setup();
+  render(&lt;PatientCounter /&gt;);
+  await user.click(screen.getByRole("button", { name: "Add Patient" }));
+  expect(screen.getByText("Patients: 1")).toBeInTheDocument();
+});</code></pre><p>render() mounts the component. screen.getByRole() finds an accessible control. userEvent.setup() creates a user interaction session. await user.click() performs a realistic interaction. Use getBy for immediate elements, findBy for asynchronously appearing elements, and queryBy when checking absence.</p><h3>Forms and asynchronous UI</h3><p>Give inputs accessible labels. Use userEvent to enter values and submit. Assert that valid input invokes the callback with normalized data and invalid input does not invoke it. For data-fetching components, test loading, success, empty and error states. Await screen.findByText("Asha") instead of sleeping for an arbitrary delay.</p><p>Keep effect dependencies stable: a newly created loader function on every render can retrigger an effect. Use a stable callback or a suitable data-fetching layer. Cancel obsolete requests with AbortController when supported.</p></section>
+<section class="chapter" id="part-7"><p class="label">PART 07</p><h2>CODE COVERAGE</h2><p>Coverage reports show which source code was executed during tests. Install a provider matching your Vitest version:</p><pre><code>npm install -D @vitest/coverage-v8</code></pre><p>Add scripts to package.json:</p><pre><code>{
+  "scripts": {
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  }
+}</code></pre><p>Run npm run test:coverage. Common measurements:</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>Statement</td><td>Executable statements reached</td></tr><tr><td>Line</td><td>Executable lines reached</td></tr><tr><td>Function</td><td>Functions called</td></tr><tr><td>Branch</td><td>Decision outcomes exercised</td></tr></tbody></table></div><div class="formula">Coverage = executed lines ÷ total executable lines × 100%</div><p>160 of 200 executable lines is 80% line coverage. But 100% coverage does not mean bug-free software: a test can execute a line without asserting its result. Prioritize meaningful assertions and risky branches over vanity percentages.</p></section>
+<section class="chapter" id="part-8"><p class="label">PART 08</p><h2>END-TO-END TESTING WITH PLAYWRIGHT</h2><p><a href="https://playwright.dev/" target="_blank" rel="noreferrer">Playwright</a> automates real browser engines such as Chromium, Firefox and WebKit. It navigates pages, fills fields, clicks controls, inspects network traffic and captures traces.</p><pre><code>npm init playwright@latest</code></pre><p>Choose TypeScript and install browsers when prompted. Example playwright.config.ts:</p><pre><code>import { defineConfig, devices } from "@playwright/test";
+export default defineConfig({
+  testDir: "./tests",
+  fullyParallel: true,
+  reporter: "html",
+  use: { baseURL: "http://127.0.0.1:5173", trace: "on-first-retry" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: "npm run dev -- --host 127.0.0.1",
+    url: "http://127.0.0.1:5173",
+    reuseExistingServer: !process.env.CI
+  }
+});</code></pre><p>Create tests/hospital.spec.ts:</p><pre><code>import { test, expect } from "@playwright/test";
+test("dashboard loads", async ({ page }) =&gt; {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Hospital Dashboard" })).toBeVisible();
+});</code></pre><p>Run npx playwright test. Open the interactive runner with npx playwright test --ui and the report with npx playwright show-report. The heading must exist in your app; selectors are contracts with the real UI, not magic wishes.</p><h3>Register a synthetic patient</h3><pre><code>test("receptionist registers a synthetic patient", async ({ page }) =&gt; {
+  await page.goto("/");
+  await page.getByLabel("Patient name").fill("Amit Sharma");
+  await page.getByLabel("Patient age").fill("40");
+  await page.getByRole("button", { name: "Register Patient" }).click();
+  await expect(page.getByText("Amit Sharma")).toBeVisible();
+});</code></pre><p>Use a dedicated test database, unique synthetic records and cleanup. Never point automated registration tests at production patient data.</p><h3>Intercept API traffic</h3><pre><code>test("renders patients returned by API", async ({ page }) =&gt; {
+  await page.route("**/api/patients", async route =&gt; {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([{ id: 1, name: "Asha" }, { id: 2, name: "Ravi" }])
+    });
+  });
+  await page.goto("/patients");
+  await expect(page.getByText("Asha")).toBeVisible();
+  await expect(page.getByText("Ravi")).toBeVisible();
+});</code></pre><p>To test failure states, fulfill the route with a controlled 500 response and assert that an accessible error message appears.</p></section>
+<section class="chapter" id="part-9"><p class="label">PART 09</p><h2>HOSPITAL TEST STRATEGY & CONTINUOUS INTEGRATION</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Feature</th><th>Unit tests</th><th>Integration / E2E</th></tr></thead><tbody><tr><td>Patient registration</td><td>Validation, normalization, duplicate rules</td><td>Form + API; synthetic registration journey</td></tr><tr><td>Patient search</td><td>Search and filtering functions</td><td>Search component and result navigation</td></tr><tr><td>Billing</td><td>Rounding, discounts, invalid amounts</td><td>Bill preview and payment workflow</td></tr><tr><td>Authentication</td><td>Permission decision helpers</td><td>Login, logout, session expiry, protected routes</td></tr><tr><td>Appointments</td><td>Date/time validation and conflict rules</td><td>Booking and cancellation journey</td></tr><tr><td>Discharge</td><td>Allowed state transitions</td><td>API + UI workflow and audit record</td></tr></tbody></table></div><p>Test double-clicks, retries, concurrent updates, transaction rollback, unauthorized access, expired sessions, timeouts, malformed responses and accessibility.</p><p>Example .github/workflows/ci.yml:</p><pre><code>name: Hospital Application CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:run
+      - run: npx tsc --noEmit
+      - run: npm run build</code></pre><p>Adapt Node and TypeScript commands to the project. For production CI, pin third-party actions to reviewed commit SHAs, use a supported Node release, and add browser installation plus Playwright execution when E2E tests are a required gate.</p><div class="callout"><strong>Privacy and safety:</strong> Use synthetic data in development and CI. Never put patient-identifiable information in fixtures, screenshots, logs or failure messages. Enforce authorization on the server for every protected resource; a hidden button is not security.</div><h3>Common mistakes</h3><ul><li>Testing private implementation instead of user-visible behavior.</li><li>Using arbitrary sleeps instead of waiting for a real condition.</li><li>Testing only successful scenarios.</li><li>Depending on production data.</li><li>Chasing coverage without meaningful assertions.</li><li>Making every small check an expensive browser test.</li><li>Sharing mutable state between tests and depending on execution order.</li></ul></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>TEST YOUR UNDERSTANDING</h2><p class="exam-intro">0/8 answered · Pass mark: 6/8</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="unit"><strong>1. Which test checks one isolated function?</strong><label><input type="radio" name="q1" value="unit"> Unit test</label><label><input type="radio" name="q1" value="e2e"> End-to-end test</label><label><input type="radio" name="q1" value="load"> Load test</label></div>
+<div class="question" data-answer="vitest"><strong>2. Which test runner works especially well with Vite?</strong><label><input type="radio" name="q2" value="playwright"> Playwright</label><label><input type="radio" name="q2" value="vitest"> Vitest</label><label><input type="radio" name="q2" value="postgres"> PostgreSQL</label></div>
+<div class="question" data-answer="assert"><strong>3. What does expect(value).toBe(10) do?</strong><label><input type="radio" name="q3" value="change"> Changes value to 10</label><label><input type="radio" name="q3" value="assert"> Checks value against 10</label><label><input type="radio" name="q3" value="api"> Calls an API</label></div>
+<div class="question" data-answer="mock"><strong>4. What is mocking?</strong><label><input type="radio" name="q4" value="delete"> Deleting a test</label><label><input type="radio" name="q4" value="mock"> Replacing or controlling a dependency with a fake</label><label><input type="radio" name="q4" value="css"> Building CSS</label></div>
+<div class="question" data-answer="rtl"><strong>5. Which library tests rendered React behavior?</strong><label><input type="radio" name="q5" value="rtl"> React Testing Library</label><label><input type="radio" name="q5" value="zod"> Zod</label><label><input type="radio" name="q5" value="express"> Express</label></div>
+<div class="question" data-answer="playwright"><strong>6. Which tool automates browser journeys?</strong><label><input type="radio" name="q6" value="vitest"> Vitest alone</label><label><input type="radio" name="q6" value="playwright"> Playwright</label><label><input type="radio" name="q6" value="typescript"> TypeScript</label></div>
+<div class="question" data-answer="no"><strong>7. Does 100% coverage guarantee no bugs?</strong><label><input type="radio" name="q7" value="yes"> Yes</label><label><input type="radio" name="q7" value="no"> No</label></div>
+<div class="question" data-answer="tdd"><strong>8. What does TDD stand for?</strong><label><input type="radio" name="q8" value="tdd"> Test-Driven Development</label><label><input type="radio" name="q8" value="typed"> Type-Defined Data</label><label><input type="radio" name="q8" value="total"> Total Database Deployment</label></div>
+<div class="exam-actions"><button type="submit">Check answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" role="status" aria-live="polite">Your result will appear here.</p></form></section>
+<section class="chapter" id="homework"><p class="label">PRACTICAL ASSIGNMENTS</p><h2>YOUR TESTING HOMEWORK</h2><div class="homework-progress"><span id="homeworkCount">0 / 14 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-homework="1"><span>Install Vitest and configure jsdom.</span></label><label class="homework-item"><input type="checkbox" data-homework="2"><span>Write unit tests for an addition function.</span></label><label class="homework-item"><input type="checkbox" data-homework="3"><span>Test hospital billing calculations and rounding.</span></label><label class="homework-item"><input type="checkbox" data-homework="4"><span>Test negative fees, NaN and invalid discounts.</span></label><label class="homework-item"><input type="checkbox" data-homework="5"><span>Test fulfilled and rejected Promises.</span></label><label class="homework-item"><input type="checkbox" data-homework="6"><span>Mock a patient API dependency with vi.fn().</span></label><label class="homework-item"><input type="checkbox" data-homework="7"><span>Build PatientCounter and test it with userEvent.</span></label><label class="homework-item"><input type="checkbox" data-homework="8"><span>Test valid and invalid patient forms.</span></label><label class="homework-item"><input type="checkbox" data-homework="9"><span>Test loading, success, empty and error states.</span></label><label class="homework-item"><input type="checkbox" data-homework="10"><span>Install Playwright and configure Chromium.</span></label><label class="homework-item"><input type="checkbox" data-homework="11"><span>Write an E2E test with synthetic patient data.</span></label><label class="homework-item"><input type="checkbox" data-homework="12"><span>Intercept a patient API response in Playwright.</span></label><label class="homework-item"><input type="checkbox" data-homework="13"><span>Generate coverage and test an untested branch.</span></label><label class="homework-item"><input type="checkbox" data-homework="14"><span>Create CI for tests, type-checking and build.</span></label>
+</div></section>
+<section class="chapter" id="learned"><p class="label">LESSON 047 · FINAL RECAP</p><h2>WHAT WE HAVE MASTERED</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody><tr><td>Unit testing</td><td>Checks isolated logic</td></tr><tr><td>Integration testing</td><td>Checks connected parts</td></tr><tr><td>End-to-end testing</td><td>Checks complete user journeys</td></tr><tr><td>Vitest</td><td>Runs JavaScript and TypeScript tests</td></tr><tr><td>Mocks and spies</td><td>Control and observe dependencies</td></tr><tr><td>React Testing Library</td><td>Tests rendered UI as users experience it</td></tr><tr><td>Coverage</td><td>Measures executed code paths</td></tr><tr><td>Playwright</td><td>Automates browser interactions</td></tr><tr><td>CI</td><td>Runs quality checks on code changes</td></tr></tbody></table></div><p><strong>Central lesson:</strong> Professional software is not just code that works once. It is code whose important behavior is repeatedly verified, including when inputs are invalid, dependencies fail and users do unexpected things.</p></section>
+<section class="chapter" id="next-048"><p class="label">COMING NEXT · LESSON 048</p><h2>ADVANCED BACKEND DEVELOPMENT WITH EXPRESS & TYPESCRIPT</h2><p>Middleware, validation, centralized error handling, logging, rate limiting, API security, file uploads, backend testing and a production-minded hospital REST API.</p></section>
+</main><footer class="lesson-footer"><a href="lesson-046.html">← Previous: Lesson 046</a><a href="../index.html#curriculum">Course map</a><a href="#top">Back to top ↑</a><span>LESSON 047 · SOFTWARE TESTING</span><small>© <span id="year"></span> JavaScript University</small></footer></body></html>
