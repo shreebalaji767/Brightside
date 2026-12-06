@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 051: advanced PostgreSQL SQL joins, aggregation, subqueries, CTEs, window functions, hospital reports, views, procedures, transactions and query performance.">
+<title>Lesson 051 — Advanced SQL & Hospital Reports | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-051.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=aesthetic-v100"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-051.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html#curriculum">Curriculum</a><a href="lesson-050.html">Lesson 050</a><a href="lesson-052.html">Lesson 052</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 051 · BEGINNER → ADVANCED</p><h1>Advanced SQL: <em>make your database answer the difficult questions</em></h1><p class="subtitle">Connect tables, summarize hospital activity, rank doctors, calculate revenue, find unpaid invoices and build reports with PostgreSQL and Prisma.</p><div class="meta"><span>SQL</span><span>POSTGRESQL</span><span>PRISMA</span><span>HOSPITAL REPORTING</span><span>17 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, DATABASE ARCHITECT</p><p>In Lesson 050, we designed the hospital database. Now the director wants answers: how many patients did each doctor see, how much money was collected, which invoices remain unpaid, and which department is busier than a traffic jam?</p><blockquote>Director: “I need the report in five minutes.”<br>You: “I shall consult the ancient language of SQL.”</blockquote><div class="callout"><strong>Mission:</strong> turn related records into reliable reports. All patient examples are synthetic. SQL identifiers use Prisma's default quoted PostgreSQL names such as <code>"Patient"</code> and <code>"patientId"</code>; adapt them if your schema uses <code>@map</code> or <code>@@map</code>.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#part-1">Hospital tables + JOIN basics</a><a href="#part-2">INNER, LEFT, RIGHT, FULL, CROSS + SELF JOIN</a><a href="#part-3">Aggregate functions</a><a href="#part-4">GROUP BY + HAVING</a><a href="#part-5">Conditional aggregation</a><a href="#part-6">Subqueries + EXISTS</a><a href="#part-7">CTEs + recursive CTEs</a><a href="#part-8">Window functions</a><a href="#part-9">Hospital reporting queries</a><a href="#part-10">Avoid double counting</a><a href="#part-11">Views + materialized views</a><a href="#part-12">Functions, procedures + triggers</a><a href="#part-13">Transactions + ACID</a><a href="#part-14">EXPLAIN ANALYZE + indexes</a><a href="#part-15">Prisma + report API</a><a href="#part-16">Security + mathematics</a><a href="#homework">Build challenge</a><a href="#exam">Knowledge check</a></nav>
+<section class="chapter" id="part-1"><p class="label">PART 01</p><h2>THE HOSPITAL DATASET — AND WHAT A JOIN DOES</h2><p>Our example database has <code>Patient</code>, <code>Doctor</code>, <code>Department</code>, <code>Appointment</code>, <code>Invoice</code>, <code>Payment</code>, <code>Room</code>, <code>Admission</code> and a <code>DoctorDepartment</code> junction table. A JOIN combines related rows using a relationship condition.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Patient.id</th><th>Patient.name</th></tr></thead><tbody><tr><td>P001</td><td>Rahul</td></tr><tr><td>P002</td><td>Priya</td></tr><tr><td>P003</td><td>Arjun</td></tr><tr><td>P004</td><td>Meera</td></tr></tbody></table></div><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Appointment.id</th><th>patientId</th><th>doctorId</th><th>status</th></tr></thead><tbody><tr><td>A001</td><td>P001</td><td>D001</td><td>COMPLETED</td></tr><tr><td>A002</td><td>P002</td><td>D001</td><td>COMPLETED</td></tr><tr><td>A003</td><td>P003</td><td>D002</td><td>SCHEDULED</td></tr><tr><td>A004</td><td>P001</td><td>D002</td><td>COMPLETED</td></tr><tr><td>A005</td><td>P004</td><td>D003</td><td>CANCELLED</td></tr></tbody></table></div><pre><code>SELECT p."name", a."id" AS appointment_id, a."status"
+FROM "Patient" AS p
+INNER JOIN "Appointment" AS a
+  ON p."id" = a."patientId";</code></pre><p><code>p</code> and <code>a</code> are aliases. Rahul appears twice because Rahul has two appointments. Multiple result rows are expected when one patient has multiple related appointments.</p></section>
+<section class="chapter" id="part-2"><p class="label">PART 02</p><h2>THE SIX JOIN PATTERNS</h2><h3>INNER JOIN — matching rows only</h3><pre><code>SELECT p."name", a."scheduledAt"
+FROM "Patient" AS p
+INNER JOIN "Appointment" AS a ON p."id" = a."patientId";</code></pre><p>Only patients with matching appointments appear.</p><h3>LEFT JOIN — keep every patient</h3><pre><code>SELECT p."name", a."id" AS appointment_id
+FROM "Patient" AS p
+LEFT JOIN "Appointment" AS a ON p."id" = a."patientId";</code></pre><p>Every patient remains. A patient with no appointment gets <code>NULL</code> in appointment columns. Find patients with no appointments:</p><pre><code>SELECT p."id", p."name"
+FROM "Patient" AS p
+LEFT JOIN "Appointment" AS a ON p."id" = a."patientId"
+WHERE a."id" IS NULL;</code></pre><p>This is an anti-join pattern. <code>NOT EXISTS</code> is another clear way to express it.</p><h3>RIGHT JOIN — preserve the right side</h3><pre><code>SELECT p."name", a."id"
+FROM "Patient" AS p
+RIGHT JOIN "Appointment" AS a ON p."id" = a."patientId";</code></pre><p>All appointments remain. With an enforced foreign key, an appointment referencing a nonexistent patient should be impossible. Many developers rewrite RIGHT JOIN as LEFT JOIN by swapping table order.</p><h3>FULL OUTER JOIN — preserve both sides</h3><pre><code>SELECT p."name", a."id"
+FROM "Patient" AS p
+FULL OUTER JOIN "Appointment" AS a ON p."id" = a."patientId";</code></pre><p>Returns matching pairs plus unmatched rows from either side.</p><h3>CROSS JOIN — every combination</h3><pre><code>SELECT d."name", dep."name"
+FROM "Doctor" AS d
+CROSS JOIN "Department" AS dep;</code></pre><p>Three doctors × four departments = 12 combinations. Ten thousand rows crossed with ten thousand rows can produce 100 million combinations. Use it intentionally.</p><h3>SELF JOIN — a table joins itself</h3><pre><code>SELECT employee."name" AS employee, manager."name" AS manager
+FROM "Employee" AS employee
+LEFT JOIN "Employee" AS manager ON employee."managerId" = manager."id";</code></pre><p>Two aliases represent two roles in the same table. This is useful for staff reporting hierarchies.</p></section>
+<section class="chapter" id="part-3"><p class="label">PART 03</p><h2>AGGREGATE FUNCTIONS — COUNT, SUM, AVG, MIN AND MAX</h2><pre><code>SELECT COUNT(*) AS total_appointments FROM "Appointment";
+SELECT COUNT(DISTINCT "patientId") AS unique_patients FROM "Appointment";
+SELECT
+  SUM("total") AS total_invoiced,
+  AVG("total") AS average_invoice,
+  MIN("total") AS smallest_invoice,
+  MAX("total") AS largest_invoice
+FROM "Invoice";</code></pre><p><code>COUNT(*)</code> counts rows. <code>COUNT(column)</code> counts only non-NULL values. <code>COUNT(DISTINCT column)</code> counts unique non-NULL values. If invoice totals are ₹1,000, ₹2,000 and ₹1,500, their sum is ₹4,500 and average is ₹1,500.</p><div class="callout"><strong>Money rule:</strong> use PostgreSQL <code>NUMERIC</code> / Prisma <code>Decimal</code> for currency, not JavaScript floating-point arithmetic or SQL floating-point columns.</div></section>
+<section class="chapter" id="part-4"><p class="label">PART 04</p><h2>GROUP BY AND HAVING — SUMMARIZE THE HOSPITAL</h2><pre><code>SELECT d."id", d."name", COUNT(a."id") AS appointment_count
+FROM "Doctor" AS d
+LEFT JOIN "Appointment" AS a ON d."id" = a."doctorId"
+GROUP BY d."id", d."name"
+ORDER BY appointment_count DESC;</code></pre><p>LEFT JOIN keeps doctors with no appointments. Use <code>COUNT(a."id")</code>, not <code>COUNT(*)</code>: a zero-appointment doctor still produces one NULL-extended row, and COUNT(column) ignores NULL.</p><p><code>WHERE</code> filters rows before grouping. <code>HAVING</code> filters groups after aggregation.</p><pre><code>SELECT "doctorId", COUNT(*) AS total
+FROM "Appointment"
+GROUP BY "doctorId"
+HAVING COUNT(*) &gt; 10;</code></pre></section>
+<section class="chapter" id="part-5"><p class="label">PART 05</p><h2>CONDITIONAL AGGREGATION — MULTIPLE ANSWERS IN ONE QUERY</h2><pre><code>SELECT
+  COUNT(*) AS total,
+  COUNT(*) FILTER (WHERE "status" = 'COMPLETED') AS completed,
+  COUNT(*) FILTER (WHERE "status" = 'SCHEDULED') AS scheduled,
+  COUNT(*) FILTER (WHERE "status" = 'CANCELLED') AS cancelled
+FROM "Appointment";</code></pre><p>PostgreSQL's aggregate <code>FILTER</code> clause counts only rows matching each condition. You can also use <code>CASE WHEN condition THEN value ELSE other_value END</code>, SQL's conditional expression similar to JavaScript if/else.</p><pre><code>SELECT SUM(CASE WHEN "status" = 'COMPLETED' THEN 1 ELSE 0 END) AS completed
+FROM "Appointment";</code></pre></section>
+<section class="chapter" id="part-6"><p class="label">PART 06</p><h2>SUBQUERIES, IN, EXISTS AND CORRELATED QUERIES</h2><p>A subquery is a query nested inside another query. Find invoices above the average invoice amount:</p><pre><code>SELECT "invoiceNumber", "total"
+FROM "Invoice"
+WHERE "total" &gt; (SELECT AVG("total") FROM "Invoice");</code></pre><p>Find patients who have a completed appointment:</p><pre><code>SELECT "id", "name"
+FROM "Patient"
+WHERE "id" IN (
+  SELECT "patientId" FROM "Appointment" WHERE "status" = 'COMPLETED'
+);</code></pre><p><code>EXISTS</code> tests whether at least one matching row exists; it does not need to return appointment details.</p><pre><code>SELECT p."id", p."name"
+FROM "Patient" AS p
+WHERE EXISTS (
+  SELECT 1 FROM "Appointment" AS a WHERE a."patientId" = p."id"
+);</code></pre><p>Find patients who have never had a completed appointment:</p><pre><code>SELECT p."id", p."name"
+FROM "Patient" AS p
+WHERE NOT EXISTS (
+  SELECT 1 FROM "Appointment" AS a
+  WHERE a."patientId" = p."id" AND a."status" = 'COMPLETED'
+);</code></pre><p>A correlated subquery refers to an outer-query alias such as <code>p."id"</code>. PostgreSQL's optimizer may transform it; do not assume it literally executes as a separate query once per row.</p></section>
+<section class="chapter" id="part-7"><p class="label">PART 07</p><h2>CTEs — BREAK A GIANT QUERY INTO NAMED STEPS</h2><p>A Common Table Expression is a named query result available to the rest of one SQL statement. It is not a permanent table.</p><pre><code>WITH appointment_counts AS (
+  SELECT "doctorId", COUNT(*) AS total
+  FROM "Appointment" GROUP BY "doctorId"
+),
+completed_counts AS (
+  SELECT "doctorId", COUNT(*) AS completed
+  FROM "Appointment" WHERE "status" = 'COMPLETED'
+  GROUP BY "doctorId"
+)
+SELECT d."name", COALESCE(ac.total, 0) AS total,
+       COALESCE(cc.completed, 0) AS completed
+FROM "Doctor" AS d
+LEFT JOIN appointment_counts AS ac ON ac."doctorId" = d."id"
+LEFT JOIN completed_counts AS cc ON cc."doctorId" = d."id";</code></pre><p><code>COALESCE(value, 0)</code> returns the first non-NULL argument, so missing counts display as zero.</p><h3>Recursive CTE — walk a hierarchy</h3><pre><code>WITH RECURSIVE employee_tree AS (
+  SELECT "id", "name", "managerId", 1 AS level
+  FROM "Employee" WHERE "managerId" IS NULL
+  UNION ALL
+  SELECT e."id", e."name", e."managerId", tree.level + 1
+  FROM "Employee" AS e
+  INNER JOIN employee_tree AS tree ON e."managerId" = tree."id"
+)
+SELECT * FROM employee_tree ORDER BY level, "name";</code></pre><p>The anchor query finds the root. The recursive term finds children of rows already found. Production hierarchies should prevent cycles or include explicit cycle detection and sensible depth limits.</p></section>
+<section class="chapter" id="part-8"><p class="label">PART 08</p><h2>WINDOW FUNCTIONS — CALCULATE WITHOUT COLLAPSING ROWS</h2><p>GROUP BY collapses rows into groups. A window function keeps individual rows and adds a calculation across related rows.</p><pre><code>SELECT "id", "doctorId", "status",
+  COUNT(*) OVER (PARTITION BY "doctorId") AS doctor_total
+FROM "Appointment";</code></pre><p><code>PARTITION BY</code> divides rows into calculation groups; it does not create physical tables.</p><h3>ROW_NUMBER — assign a sequence</h3><pre><code>SELECT "id", "doctorId", "scheduledAt",
+  ROW_NUMBER() OVER (
+    PARTITION BY "doctorId" ORDER BY "scheduledAt", "id"
+  ) AS appointment_number
+FROM "Appointment";</code></pre><p>The extra ID tie-breaker makes ordering deterministic when timestamps match.</p><h3>ROW_NUMBER vs RANK vs DENSE_RANK</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Doctor</th><th>Count</th><th>ROW_NUMBER</th><th>RANK</th><th>DENSE_RANK</th></tr></thead><tbody><tr><td>Sharma</td><td>20</td><td>1</td><td>1</td><td>1</td></tr><tr><td>Khan</td><td>15</td><td>2</td><td>2</td><td>2</td></tr><tr><td>Patel</td><td>15</td><td>3</td><td>2</td><td>2</td></tr><tr><td>Singh</td><td>10</td><td>4</td><td>4</td><td>3</td></tr></tbody></table></div><p>ROW_NUMBER always assigns a unique sequence (tie order needs a tie-breaker). RANK gives ties the same rank and leaves a gap. DENSE_RANK gives ties the same rank without a gap.</p><h3>LAG and LEAD — inspect neighboring rows</h3><pre><code>SELECT month, revenue,
+  LAG(revenue) OVER (ORDER BY month) AS previous_month,
+  LEAD(revenue) OVER (ORDER BY month) AS next_month,
+  revenue - LAG(revenue) OVER (ORDER BY month) AS change
+FROM monthly_revenue;</code></pre><p>LAG looks backward; LEAD looks forward. If revenue rises from ₹100,000 to ₹120,000, the difference is ₹20,000.</p><h3>Running totals</h3><pre><code>SELECT month, revenue,
+  SUM(revenue) OVER (
+    ORDER BY month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+  ) AS running_total
+FROM monthly_revenue;</code></pre><p>The explicit ROWS frame starts at the first ordered row and ends at the current row. It avoids peer-row behavior surprises when ordering values tie.</p></section>
+<section class="chapter" id="part-9"><p class="label">PART 09</p><h2>REAL HOSPITAL REPORTS — PUT IT ALL TOGETHER</h2><h3>Report 1: appointments by doctor</h3><pre><code>SELECT d."id", d."name",
+  COUNT(a."id") AS total_appointments,
+  COUNT(a."id") FILTER (WHERE a."status" = 'COMPLETED') AS completed_appointments
+FROM "Doctor" AS d
+LEFT JOIN "Appointment" AS a ON d."id" = a."doctorId"
+GROUP BY d."id", d."name"
+ORDER BY total_appointments DESC, d."name";</code></pre><h3>Report 2: patients with multiple completed visits</h3><pre><code>SELECT p."id", p."name", COUNT(a."id") AS visit_count
+FROM "Patient" AS p
+INNER JOIN "Appointment" AS a ON p."id" = a."patientId"
+WHERE a."status" = 'COMPLETED'
+GROUP BY p."id", p."name"
+HAVING COUNT(a."id") &gt; 1
+ORDER BY visit_count DESC;</code></pre><h3>Report 3: monthly appointments</h3><pre><code>SELECT DATE_TRUNC('month', "scheduledAt") AS month, COUNT(*) AS total_appointments
+FROM "Appointment" GROUP BY month ORDER BY month;</code></pre><p>For one month, use a half-open range:</p><pre><code>SELECT * FROM "Appointment"
+WHERE "scheduledAt" &gt;= TIMESTAMPTZ '2026-12-01 00:00:00+05:30'
+  AND "scheduledAt" &lt;  TIMESTAMPTZ '2027-01-01 00:00:00+05:30';</code></pre><p>A <code>timestamptz</code> represents an absolute instant. Define the hospital's reporting timezone and convert month boundaries accordingly; do not assume the database session timezone is the hospital's timezone.</p><h3>Report 4: invoiced vs collected money</h3><pre><code>SELECT DATE_TRUNC('month', "createdAt") AS month, SUM("total") AS invoiced_amount
+FROM "Invoice" GROUP BY month ORDER BY month;
+
+SELECT DATE_TRUNC('month', "createdAt") AS month, SUM("amount") AS collected_amount
+FROM "Payment" WHERE "status" = 'COMPLETED'
+GROUP BY month ORDER BY month;</code></pre><p>Invoice totals are amounts billed. Completed payments are amounts collected, assuming the payment lifecycle defines COMPLETED as successfully collected. Recognized revenue is a separate accounting concept.</p><h3>Report 5: outstanding invoice balances</h3><pre><code>WITH payment_totals AS (
+  SELECT "invoiceId", SUM("amount") AS paid_amount
+  FROM "Payment" WHERE "status" = 'COMPLETED'
+  GROUP BY "invoiceId"
+)
+SELECT i."invoiceNumber", i."total",
+  COALESCE(pt.paid_amount, 0) AS paid_amount,
+  i."total" - COALESCE(pt.paid_amount, 0) AS outstanding_balance
+FROM "Invoice" AS i
+LEFT JOIN payment_totals AS pt ON pt."invoiceId" = i."id"
+WHERE i."total" &gt; COALESCE(pt.paid_amount, 0)
+ORDER BY outstanding_balance DESC;</code></pre><p>Extend this for refunds, reversals, credit notes, write-offs, disputes, overpayments and currency before production use.</p><h3>Report 6: doctors in each department</h3><pre><code>SELECT dep."name" AS department,
+  COUNT(DISTINCT dd."doctorId") AS doctor_count
+FROM "Department" AS dep
+LEFT JOIN "DoctorDepartment" AS dd ON dep."id" = dd."departmentId"
+GROUP BY dep."id", dep."name"
+ORDER BY doctor_count DESC;</code></pre></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>THE DANGEROUS MISTAKE — DOUBLE COUNTING AFTER JOINS</h2><p>One invoice has two invoice items (₹400 and ₹600) and two payments (₹500 and ₹500). Joining both one-to-many child tables directly produces 2 × 2 = 4 rows. The invoice total appears four times; SUM(invoice.total) becomes ₹4,000 even though the invoice is ₹1,000.</p><pre><code>-- Aggregate each child table to one row per invoice first.
+WITH item_totals AS (
+  SELECT "invoiceId", SUM("lineTotal") AS items_total
+  FROM "InvoiceItem" GROUP BY "invoiceId"
+),
+payment_totals AS (
+  SELECT "invoiceId", SUM("amount") AS payments_total
+  FROM "Payment" WHERE "status" = 'COMPLETED'
+  GROUP BY "invoiceId"
+)
+SELECT i."invoiceNumber", i."total",
+  COALESCE(it.items_total, 0) AS items_total,
+  COALESCE(pt.payments_total, 0) AS payments_total
+FROM "Invoice" AS i
+LEFT JOIN item_totals AS it ON it."invoiceId" = i."id"
+LEFT JOIN payment_totals AS pt ON pt."invoiceId" = i."id";</code></pre><div class="callout"><strong>Golden rule:</strong> aggregate each child to the intended parent grain (for example, one row per invoice) before joining independent one-to-many child tables. DISTINCT cannot repair every inflated SUM.</div></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>VIEWS AND MATERIALIZED VIEWS</h2><p>A normal view stores a query definition, not a separately cached result.</p><pre><code>CREATE VIEW "DoctorAppointmentSummary" AS
+SELECT d."id" AS doctor_id, d."name" AS doctor_name,
+  COUNT(a."id") AS appointment_count
+FROM "Doctor" AS d
+LEFT JOIN "Appointment" AS a ON d."id" = a."doctorId"
+GROUP BY d."id", d."name";
+
+SELECT * FROM "DoctorAppointmentSummary";</code></pre><p>A materialized view stores the query result. It can speed up expensive reports, but the result may be stale until refreshed.</p><pre><code>CREATE MATERIALIZED VIEW "MonthlyAppointmentSummary" AS
+SELECT DATE_TRUNC('month', "scheduledAt") AS month, COUNT(*) AS total_appointments
+FROM "Appointment" GROUP BY month;
+
+REFRESH MATERIALIZED VIEW "MonthlyAppointmentSummary";
+
+CREATE UNIQUE INDEX "MonthlyAppointmentSummary_month_idx"
+ON "MonthlyAppointmentSummary" ("month");
+
+REFRESH MATERIALIZED VIEW CONCURRENTLY "MonthlyAppointmentSummary";</code></pre><p>Concurrent refresh requires a suitable unique index using ordinary columns and covering all rows. Choose refresh schedules based on the freshness your reports require.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>FUNCTIONS, PROCEDURES AND TRIGGERS</h2><h3>Stored function</h3><pre><code>CREATE OR REPLACE FUNCTION get_patient_appointment_count(patient_id TEXT)
+RETURNS BIGINT LANGUAGE SQL AS $$
+  SELECT COUNT(*) FROM "Appointment" WHERE "patientId" = $1;
+$$;
+
+SELECT get_patient_appointment_count('P001');</code></pre><p>Parameter type must match the actual column type. Use UUID if the ID column is UUID rather than TEXT.</p><h3>Stored procedure</h3><pre><code>CREATE OR REPLACE PROCEDURE update_invoice_status(invoice_id TEXT, new_status TEXT)
+LANGUAGE SQL AS $$
+  UPDATE "Invoice" SET "status" = new_status WHERE "id" = invoice_id;
+$$;
+
+CALL update_invoice_status('I001', 'PAID');</code></pre><p>This is deliberately simplified. Production billing logic must validate payment totals, refunds, allowed state transitions and audit requirements. Prefer enum or constrained status values over arbitrary text.</p><h3>Trigger — update a timestamp</h3><pre><code>CREATE OR REPLACE FUNCTION set_updated_at()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  NEW."updatedAt" = NOW();
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER patient_updated_at_trigger
+BEFORE UPDATE ON "Patient"
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();</code></pre><p>Triggers execute automatically on configured events. They can hide side effects, so reserve them for clear database responsibilities and document them.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>TRANSACTIONS AND ACID — KEEP MULTI-STEP WORK TOGETHER</h2><p>Creating a payment, changing an invoice balance and writing an audit event should not leave half-finished business state if one step fails. A transaction groups database operations:</p><pre><code>BEGIN;
+INSERT INTO "Payment" ("id", "invoiceId", "amount", "status", "createdAt")
+VALUES ('PAY001', 'INV001', 5000, 'COMPLETED', NOW());
+
+-- Simplified only: production must calculate the valid balance.
+UPDATE "Invoice" SET "status" = 'PAID' WHERE "id" = 'INV001';
+COMMIT;
+-- If the transaction cannot safely complete: ROLLBACK;</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>ACID property</th><th>Meaning</th></tr></thead><tbody><tr><td>Atomicity</td><td>All operations succeed together or none do.</td></tr><tr><td>Consistency</td><td>Database constraints and invariants remain valid.</td></tr><tr><td>Isolation</td><td>Concurrent transactions are controlled.</td></tr><tr><td>Durability</td><td>Committed changes survive failures within database durability guarantees.</td></tr></tbody></table></div><p>Lesson 052 will go deeper into locks, isolation levels, race conditions and concurrent booking.</p></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>QUERY PERFORMANCE — EXPLAIN ANALYZE AND INDEXES</h2><pre><code>EXPLAIN ANALYZE
+SELECT * FROM "Appointment" WHERE "patientId" = 'P001';</code></pre><p>Inspect estimated rows, actual rows, scan type, loops, planning time and execution time. A sequential scan checks table rows; an index scan uses an index to locate qualifying rows. Which plan is best depends on table size, selectivity, statistics and query shape.</p><pre><code>CREATE INDEX "Appointment_patientId_idx"
+ON "Appointment" ("patientId");
+
+CREATE INDEX "Appointment_doctorId_status_idx"
+ON "Appointment" ("doctorId", "status");</code></pre><p>Composite index column order matters. An index on <code>(doctorId, status)</code> is especially useful for filtering by doctorId alone or by both columns; it is not generally equivalent to <code>(status, doctorId)</code>. Indexes consume storage and add write overhead. Measure with representative data before adding them.</p></section>
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>CONNECT SQL REPORTS TO JAVASCRIPT AND PRISMA</h2><p>Prisma raw queries help with reports that are awkward to express with the ORM. Tagged-template parameters are bound safely:</p><pre><code>const report = await prisma.$queryRaw`
+  SELECT d."name" AS doctor_name, COUNT(a."id") AS appointment_count
+  FROM "Doctor" AS d
+  LEFT JOIN "Appointment" AS a ON d."id" = a."doctorId"
+  GROUP BY d."id", d."name"
+  ORDER BY appointment_count DESC
+`;
+
+const patientId = "P001";
+const appointments = await prisma.$queryRaw`
+  SELECT * FROM "Appointment" WHERE "patientId" = ${patientId}
+`;</code></pre><p>Do not concatenate untrusted input into SQL. Avoid <code>$queryRawUnsafe</code> unless carefully justified and safely constructed. Raw-query result types need deliberate handling: PostgreSQL BIGINT and NUMERIC values may not be ordinary JavaScript numbers.</p><h3>Express report endpoint</h3><pre><code>app.get("/api/reports/doctor-appointments", requireAuth, async (req, res) =&gt; {
+  try {
+    const report = await prisma.$queryRaw`
+      SELECT d."name" AS doctor_name, COUNT(a."id") AS appointment_count
+      FROM "Doctor" AS d
+      LEFT JOIN "Appointment" AS a ON d."id" = a."doctorId"
+      GROUP BY d."id", d."name"
+      ORDER BY appointment_count DESC
+    `;
+    res.json({ success: true, data: report });
+  } catch (error) {
+    console.error("Doctor report failed", error);
+    res.status(500).json({ success: false, message: "Unable to generate report" });
+  }
+});</code></pre><p>Protect report endpoints with authentication and authorization. Return only fields the current role is allowed to see.</p></section>
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>REPORT SECURITY AND THE MATHEMATICS BEHIND THE NUMBERS</h2><p>A receptionist, clinician, billing user and laboratory user do not automatically need identical access. Apply least privilege, role-based authorization, audit sensitive access, protect backups, define retention, and use synthetic data in development. Actual roles and permissions must follow hospital policy and applicable law.</p><h3>Appointment completion rate</h3><p>If 150 of 200 appointments are completed:</p><div class="formula">Completion rate = (completed ÷ total) × 100 = (150 ÷ 200) × 100 = 75%</div><pre><code>SELECT COUNT(*) AS total,
+  COUNT(*) FILTER (WHERE "status" = 'COMPLETED') AS completed,
+  ROUND(100.0 * COUNT(*) FILTER (WHERE "status" = 'COMPLETED')
+    / NULLIF(COUNT(*), 0), 2) AS completion_percentage
+FROM "Appointment";</code></pre><p><code>NULLIF(value, 0)</code> returns NULL when the values are equal, preventing division by zero.</p><h3>Average waiting time</h3><p>Example waits: 20, 30 and 15 minutes. Average = (20 + 30 + 15) ÷ 3 = 21.67 minutes. The appointment model must record actual check-in and consultation-start timestamps; scheduled time is not a substitute.</p><pre><code>SELECT AVG(EXTRACT(EPOCH FROM (
+  "consultationStartedAt" - "checkedInAt"
+)) / 60.0) AS average_waiting_minutes
+FROM "Appointment"
+WHERE "checkedInAt" IS NOT NULL
+  AND "consultationStartedAt" IS NOT NULL;</code></pre><p>Add those fields to the model and migration before running this report. Define how cancelled, paused, emergency and incomplete visits are treated.</p></section>
+<section class="chapter" id="homework"><p class="label">YOUR BUILD CHALLENGE</p><h2>HOMEWORK — BUILD THE HOSPITAL REPORTING SYSTEM</h2><p>Complete each task and track your progress. Use synthetic records only.</p><div class="homework-progress"><span id="homeworkCount">0 / 8 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-homework><span>Find patients who have never booked an appointment using LEFT JOIN or NOT EXISTS.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Find the doctor with the most completed appointments.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Calculate completed payment totals for each invoice.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Find invoices with an outstanding balance greater than ₹5,000.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Rank doctors by completed appointments using RANK() OVER.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Calculate monthly appointment totals and a running total.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Find patients with at least three completed appointments using HAVING.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Find departments with zero doctors using LEFT JOIN and COUNT.</span></label>
+</div><button class="reset-homework" id="resetHomework" type="button">Reset checklist</button></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>ADVANCED SQL EXAM</h2><p class="exam-intro" id="examIntro">0/6 answered · Pass mark: 5/6</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><h3>1. Which JOIN keeps every row from the left table?</h3><label><input type="radio" name="q1" value="a"> INNER JOIN</label><label><input type="radio" name="q1" value="b"> LEFT JOIN</label><label><input type="radio" name="q1" value="c"> CROSS JOIN</label><label><input type="radio" name="q1" value="d"> SELF JOIN</label></div>
+<div class="question" data-answer="c"><h3>2. Which clause filters aggregated groups?</h3><label><input type="radio" name="q2" value="a"> WHERE</label><label><input type="radio" name="q2" value="b"> ORDER BY</label><label><input type="radio" name="q2" value="c"> HAVING</label><label><input type="radio" name="q2" value="d"> LIMIT</label></div>
+<div class="question" data-answer="c"><h3>3. Which function assigns a unique row number within each partition?</h3><label><input type="radio" name="q3" value="a"> RANK</label><label><input type="radio" name="q3" value="b"> DENSE_RANK</label><label><input type="radio" name="q3" value="c"> ROW_NUMBER</label><label><input type="radio" name="q3" value="d"> LAG</label></div>
+<div class="question" data-answer="b"><h3>4. Which function looks at the previous row?</h3><label><input type="radio" name="q4" value="a"> LEAD</label><label><input type="radio" name="q4" value="b"> LAG</label><label><input type="radio" name="q4" value="c"> COUNT</label><label><input type="radio" name="q4" value="d"> COALESCE</label></div>
+<div class="question" data-answer="b"><h3>5. What can happen when two one-to-many child tables are joined directly?</h3><label><input type="radio" name="q5" value="a"> SQL stops working</label><label><input type="radio" name="q5" value="b"> Rows multiply and inflate totals</label><label><input type="radio" name="q5" value="c"> Tables disappear</label><label><input type="radio" name="q5" value="d"> Indexes are deleted</label></div>
+<div class="question" data-answer="b"><h3>6. What does a normal VIEW store?</h3><label><input type="radio" name="q6" value="a"> A cached result table</label><label><input type="radio" name="q6" value="b"> A query definition</label><label><input type="radio" name="q6" value="c"> A backup copy</label><label><input type="radio" name="q6" value="d"> A JavaScript function</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button class="secondary" type="button" id="retryExam">Retry exam</button></div><p class="exam-result" id="examResult" aria-live="polite">Your result will appear here.</p></form></section>
+<section class="chapter"><p class="label">LESSON COMPLETE</p><h2>WHAT YOU CAN NOW DO</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Topic</th><th>Skill gained</th></tr></thead><tbody><tr><td>JOINs</td><td>Connect related tables</td></tr><tr><td>GROUP BY + HAVING</td><td>Summarize and filter groups</td></tr><tr><td>Subqueries + CTEs</td><td>Compose complex queries clearly</td></tr><tr><td>Window functions</td><td>Rank, compare and calculate running totals</td></tr><tr><td>Views + procedures</td><td>Reuse database reporting logic</td></tr><tr><td>Transactions</td><td>Protect multi-step operations</td></tr><tr><td>EXPLAIN ANALYZE</td><td>Investigate query performance</td></tr><tr><td>Prisma raw queries</td><td>Connect SQL reports to backend APIs safely</td></tr></tbody></table></div><div class="callout"><strong>Next:</strong> Lesson 052 — Database Transactions, Concurrency, Race Conditions, Locking, Isolation Levels, Deadlocks, Optimistic Locking and High-Traffic Hospital Systems.</div></section>
+<section class="chapter next-lesson"><p class="label">COMING NEXT</p><h2>LESSON 052 — DATABASE CONCURRENCY</h2><p>Make the hospital database survive hundreds of people trying to book the same appointment slot without assigning 500 patients to one chair.</p><a class="lesson-link" href="../index.html#curriculum">Back to the curriculum <span>↗</span></a></section>
+</main><footer class="lesson-footer"><a href="lesson-050.html">← Previous: Lesson 050</a><a href="../index.html#curriculum">All lessons ↑</a><span>JavaScript University · Learn · Practise · Build</span></footer></body></html>

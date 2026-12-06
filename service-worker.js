@@ -1,4 +1,4 @@
-const CACHE = "js-university-v100";
+const CACHE = "js-university-v101";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./homepage.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./campus-quest.js","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
@@ -51,7 +51,7 @@ const CORE = [
   "./lessons/lesson-047.html","./lessons/lesson-047.css","./lessons/lesson-047.js",
   "./lessons/lesson-048.html","./lessons/lesson-048.css","./lessons/lesson-048.js",
   "./lessons/lesson-049.html","./lessons/lesson-049.css","./lessons/lesson-049.js",
-  "./lessons/lesson-050.html","./lessons/lesson-050.css","./lessons/lesson-050.js",
+  "./lessons/lesson-050.html","./lessons/lesson-050.css","./lessons/lesson-050.js",\n  "./lessons/lesson-051.html","./lessons/lesson-051.css","./lessons/lesson-051.js",
   "./lesson.js"
 ];
 

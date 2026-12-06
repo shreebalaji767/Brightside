@@ -13,7 +13,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 ## What is included
 
-- **50 published lessons**, numbered 001–049, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
+- **51 published lessons**, numbered 001–051, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
 - **Practical JavaScript:** browser interfaces, APIs, Node.js, Express, SQL, PostgreSQL, authentication, and React.
 - **Mathematics alongside coding:** arithmetic, percentages, precision, calculations, and applied problem-solving.
 - **Interactive Practice Lab:** edit JavaScript, run it in a restricted browser frame, inspect output, complete challenges, and save exercises in the current browser.
@@ -130,3 +130,4 @@ No license has been declared for this repository yet. Unless a license is added,
 ## Reliability checks
 
 The GitHub Actions validator checks lesson numbering, local links and fragments, duplicate live HTML IDs, label targets, lesson JavaScript DOM references, JavaScript syntax (including inline scripts), the PWA manifest and the complete service-worker precache list. The service worker only removes older caches belonging to this application and uses the homepage fallback only for failed page navigations.
+\n\n### Lesson 051 — Advanced SQL\n\nLesson 051 covers PostgreSQL JOINs, aggregate and conditional queries, subqueries, CTEs, window functions, hospital reporting, avoiding join fan-out, views, stored routines, transactions, query plans, Prisma raw queries and report security.\n
