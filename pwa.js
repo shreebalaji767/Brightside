@@ -4,6 +4,7 @@
   const byId = id => document.getElementById(id);
   let installPrompt = null;
   const header = document.querySelector("header");
+  const isLandingPage = /\\/(?:index\\.html)?$/.test(location.pathname);
   if (header) {
     const nav = header.querySelector("nav");
     if (nav) {
@@ -27,6 +28,7 @@
         if (event.target.closest("a")) nav.classList.remove("mobile-open");
       });
     }
+    if (!isLandingPage) {
     const install = document.createElement("button");
     install.className = "pwa-install-button";
     install.type = "button";
@@ -55,6 +57,7 @@
     if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) install.hidden = true;
     window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); installPrompt = event; install.hidden = false; });
     window.addEventListener("appinstalled", () => { install.hidden = true; showMessage("App installed. Welcome to the academy!"); });
+    }
   }
   function showMessage(message) {
     let toast = byId("academyToast");
