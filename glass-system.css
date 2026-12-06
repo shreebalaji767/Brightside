@@ -1106,3 +1106,70 @@ main :is(pre,.code-block,.editor-card,.editor-shell,[data-code-editor]){
 main :is(pre,pre *,code,.code-block,.code-block *,.editor-card,.editor-card *,
 .output-card,.output-card *,[data-code-editor],[data-code-editor] *){color:inherit}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* HARD OVERRIDE: eliminate legacy green surfaces in every lesson and lab. */
+:root{
+ --primary:#F7DF1E!important;--primary-color:#F7DF1E!important;
+ --accent-color:#F7DF1E!important;--brand-color:#F7DF1E!important;
+ --success-color:#B69A00!important;--surface:#FFFBE3!important;
+ --surface-2:#FFF8C7!important;--border-color:rgba(174,145,0,.28)!important;
+}
+body,main,.wrap,.page,.page-shell,.lesson-page,.academy-page,.practice-page{
+ background-color:transparent!important;color:#323330!important;
+}
+main :is(.topbar,.lesson-header,.hero,.hero-panel,.roadmap,.path-panel,.flow,.engine,
+.final-cta,.dark-panel,.is-dark,.lesson-card,.chapter,.toc,.lesson-tools,
+.academy-progress-card,.lesson-progress-widget,.saved-exercises,.challenge-panel,
+.output-card,.homework-item,.question,.cards>div,.language-grid>div,.project-preview,
+.billing-card,.variable-lab,.lab-card,.interactive,.story,.formula,.equation,
+.teaching-note,.note,.callout,.definition,.lesson-empty,.coming-soon,.stats>div,
+.progress-stat,.stat-card,.dashboard-card,.record-card,.feature-card,.info-card,
+.content-card,.result-card,.challenge,.challenge-tip,.hint-box,.bottom-note,.free-play,
+.exam-form,.exam-result,.next,.next-lesson,.next-preview,.progress-section,
+.lesson-search,.saved-exercise-item,.challenge-result){
+ background-color:rgba(255,249,190,.68)!important;
+ background-image:linear-gradient(135deg,rgba(255,253,224,.88),rgba(255,241,137,.34))!important;
+ border-color:rgba(174,145,0,.27)!important;
+ color:#323330!important;
+ box-shadow:0 12px 32px rgba(120,99,0,.09),inset 0 1px 0 rgba(255,255,255,.82)!important;
+}
+main :is(.hero-panel,.roadmap,.path-panel,.flow,.engine,.final-cta,.dark-panel,.is-dark){
+ background:linear-gradient(145deg,#323330,#49483D)!important;
+ border-color:rgba(247,223,30,.6)!important;color:#FFFBE3!important;
+}
+main :is(.hero-panel,.roadmap,.path-panel,.flow,.engine,.final-cta,.dark-panel,.is-dark)
+ :is(h1,h2,h3,h4,h5,h6,p,li,small,label,span,strong,b,em,a){color:inherit!important}
+main :is(.lesson-card,.chapter,.toc,.lesson-tools,.academy-progress-card,
+.lesson-progress-widget,.saved-exercises,.challenge-panel,.output-card,.homework-item,
+.question,.cards>div,.language-grid>div,.project-preview,.billing-card,.variable-lab,
+.lab-card,.interactive,.story,.formula,.equation,.teaching-note,.note,.callout,
+.definition,.lesson-empty,.coming-soon,.stats>div,.progress-stat,.stat-card,
+.dashboard-card,.record-card,.feature-card,.info-card,.content-card,.result-card,
+.challenge,.challenge-tip,.hint-box,.bottom-note,.free-play,.exam-form,.exam-result,
+.next,.next-lesson,.next-preview,.lesson-search,.saved-exercise-item,.challenge-result)
+ :is(h1,h2,h3,h4,h5,h6,p,li,small,label,span,strong,b,em,a){color:#323330!important}
+main :is(.btn,.button,button,.primary,.btn-primary,.run-button,.exam-actions button,
+.exam-form button,.pwa-install-button,[type=submit]){
+ background:#F7DF1E!important;color:#323330!important;border-color:#C5A600!important;
+}
+main :is(.btn-secondary,.secondary,.quiet,.btn-quiet){
+ background:rgba(255,255,245,.94)!important;color:#323330!important;border-color:#B69A00!important;
+}
+main :is(.lesson-card:before,.chapter:before,.chapter::before,.progress-track span){
+ background:linear-gradient(90deg,#D8BD00,#F7DF1E,#FFE94A)!important;
+}
+main :is(.lesson-tag,.lesson-number,.kicker,.label,.eyebrow,.section-kicker,.available,
+.toc b,.chapter .label,.curriculum-bar){
+ color:#705B00!important;
+}
+main :is(.lesson-icon,.badge,.status,.lesson-status){
+ background:#FFF09A!important;color:#323330!important;border-color:#C5A600!important;
+}
+main :is(input,select,textarea){
+ accent-color:#C5A600!important;border-color:rgba(150,124,0,.4)!important;
+}
+main :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor]){
+ background:#323330!important;color:#FFFBE3!important;border-color:rgba(247,223,30,.35)!important;
+}
+main :is(pre,pre *,code,.code-window,.editor-card,.editor-shell,[data-code-editor]){color:inherit}

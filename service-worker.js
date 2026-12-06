@@ -1,4 +1,4 @@
-const CACHE = "js-university-v78";
+const CACHE = "js-university-v79";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./homepage.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
@@ -82,6 +82,21 @@ self.addEventListener("fetch", event => {
 
   event.respondWith((async () => {
     const cached = await caches.match(request, { ignoreSearch: true });
+    // Always refresh the shared theme stylesheet so stale query-string URLs
+    // from older lesson pages cannot keep serving the previous palette.
+    if (url.pathname.endsWith("/glass-system.css") || url.pathname.endsWith("glass-system.css")) {
+      try {
+        const freshUrl = new URL("./glass-system.css?v=yellow-v79", self.location.href);
+        const response = await fetch(new Request(freshUrl.href, { cache: "reload" }));
+        if (response.ok) {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
+          return response;
+        }
+      } catch {}
+      if (cached) return cached;
+      return Response.error();
+    }
     if (cached) return cached;
     try {
       return await fetch(request);
