@@ -2626,3 +2626,121 @@ html body :is(.lesson-card,.challenge-panel,.hero-panel,.path-panel,.free-play,
 .lesson-progress-widget,.coming-soon,.toc,.chapter,.interactive){overflow:hidden}
 html body :is(button,a,[role=button]):focus-visible{outline-color:#b58a18!important}
 @media(prefers-reduced-motion:reduce){html body *{scroll-behavior:auto!important}}
+
+
+/* OFFICIAL BRAND THEME — CHAMPAGNE GOLD / SUNLIT YELLOW
+   Last-loaded site-wide authority. Replaces legacy teal, sage and green UI. */
+:root{
+  color-scheme:light!important;
+  --ui-bg:#fffbed!important;--ui-ink:#17140b!important;--ui-muted:#625638!important;
+  --ui-primary:#a77a08!important;--ui-primary-hover:#805d06!important;
+  --ui-primary-soft:rgba(247,223,30,.24)!important;
+  --ui-sage:#fff2bd!important;--ui-amber:#c08b13!important;
+  --ui-amber-soft:rgba(255,231,143,.28)!important;
+  --ui-success:#98700b!important;--ui-success-soft:rgba(247,223,30,.26)!important;
+  --ui-line:rgba(166,126,22,.24)!important;
+  --ui-glass:rgba(255,251,229,.68)!important;
+  --ui-glass-strong:rgba(255,253,239,.88)!important;
+  --ui-shadow:0 14px 38px rgba(105,81,13,.075),inset 0 1px 0 rgba(255,255,255,.86)!important;
+  --ink:#17140b!important;--muted:#625638!important;--accent:#a77a08!important;
+  --green:#f4d45f!important;--lime:#f7df1e!important;--deep:#f1d36a!important;
+  --leaf:#f4d45f!important;--campus:#f5d96d!important;--campus2:#f9e8a5!important;
+}
+html body{
+  color:#17140b!important;
+  background:
+    radial-gradient(ellipse at 8% 5%,rgba(255,226,130,.23),transparent 34%),
+    radial-gradient(ellipse at 94% 12%,rgba(255,239,184,.30),transparent 32%),
+    linear-gradient(135deg,#fffbed 0%,#fff8df 54%,#fffdf2 100%)!important;
+}
+html body :is(header,header.topbar,header.lesson-header,header nav,footer,.topbar,.lesson-header){
+  background:rgba(255,251,229,.86)!important;color:#17140b!important;
+  border-color:rgba(166,126,22,.22)!important;
+}
+html body :is(.hero,.section,.curriculum,.stats,.practice-section,.how,.about,
+.progress-section,.method,.coming-soon,.free-play){background-color:transparent!important}
+html body :is(.hero-panel,.path-panel,.roadmap,.academy-dashboard,.academy-progress-card,
+.lesson-card,.chapter,.interactive,.teaching-note,.note,.lab-card,.project-preview,
+.billing-card,.variable-lab,.output-card,.next-lesson,.next-preview,.saved-exercises,
+.challenge-panel,.challenge,.challenge-tip,.practice-promo-card,.final-cta,.coming-soon,
+.toc,.lesson-tools,.lesson-progress-widget,.challenge-result,.hint-box,.free-play,
+.flow,.engine,.cards>div,.language-grid>div,.question,.exam-form .question,
+.academy-progress-card,.lesson-grid>article){
+  color:#17140b!important;
+  border-color:rgba(166,126,22,.26)!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(255,252,231,.82),rgba(255,239,171,.42))!important;
+  box-shadow:0 12px 32px rgba(105,81,13,.065),inset 0 1px 0 rgba(255,255,255,.82)!important;
+}
+html body :is(.hero-panel,.path-panel,.roadmap,.academy-dashboard,.academy-progress-card,
+.lesson-card,.chapter,.interactive,.teaching-note,.note,.lab-card,.project-preview,
+.billing-card,.variable-lab,.output-card,.next-lesson,.next-preview,.saved-exercises,
+.challenge-panel,.challenge,.challenge-tip,.practice-promo-card,.final-cta,.coming-soon,
+.toc,.lesson-tools,.lesson-progress-widget,.challenge-result,.hint-box,.free-play,
+.flow,.engine,.cards>div,.language-grid>div,.question,.exam-form .question) :not(pre):not(code){
+  color:#17140b!important;
+}
+html body :is(.hero-panel,.path-panel){background:linear-gradient(145deg,#fff4c5,#f6df8b)!important}
+html body :is(.roadmap-step>b,.path-step>span,.lesson-icon,.card-icon,.status,.lesson-status,
+.lesson-tag,.meta span,.available i,.academy-progress-stats,.challenge-tip,
+.academy-lesson-status a.is-done,.lesson-progress-widget.completed,
+.exam-form .question.correct,.question.correct,.exam-result.passed,.challenge-result.passed){
+  background:rgba(247,223,30,.28)!important;color:#725500!important;
+  border-color:rgba(158,119,13,.30)!important;
+}
+html body :is(.btn-primary,.primary,.run-button,.exam-actions button:not(.secondary),
+.exam-form button:not(.secondary),.lesson-progress-widget button,#markLessonDone,
+button[type=submit],input[type=submit],.pwa-install-button,.cq-launch,#cqGo){
+  background:linear-gradient(135deg,rgba(255,239,163,.94),rgba(244,211,91,.78))!important;
+  color:#302300!important;-webkit-text-fill-color:#302300!important;
+  border:1px solid rgba(158,119,13,.40)!important;
+  box-shadow:0 7px 18px rgba(143,105,13,.12),inset 0 1px 0 rgba(255,255,255,.82)!important;
+}
+html body :is(.btn-quiet,.secondary,.save-button,.hint-button,.editor-top button,
+.output-top button,.saved-exercise-actions button,#retryExam,#clearButton,#resetButton,
+.menu-toggle,.mobile-menu-toggle){
+  background:rgba(255,250,226,.66)!important;color:#302300!important;
+  -webkit-text-fill-color:#302300!important;border:1px solid rgba(158,119,13,.30)!important;
+}
+html body :is(.btn-primary,.primary,.run-button,.pwa-install-button,.btn-quiet,
+.secondary,.save-button,.hint-button,.cq-launch,#cqGo):hover:not(:disabled){
+  filter:brightness(1.035)!important;box-shadow:0 10px 24px rgba(143,105,13,.17)!important;
+}
+html body :is(.challenge,.challenge:hover,.challenge.active,.challenge.completed,
+.exam-form .question.correct,.question.correct,.exam-result.passed,.challenge-result.passed,
+.academy-lesson-status a.is-done,.lesson-progress-widget.completed){
+  background:rgba(255,231,143,.34)!important;color:#302300!important;
+  border-color:rgba(158,119,13,.30)!important;
+}
+html body :is(.academy-track span,.progress-track span,[role=progressbar]>*){
+  background:linear-gradient(90deg,#e6bd43,#f7df1e)!important;
+}
+html body :is(.progress-track,.academy-track){background:rgba(190,154,54,.19)!important}
+html body :is(a,.brand b,.eyebrow,.section-kicker,.curriculum-bar,.course-toolbar,
+.lesson-number,.lesson-link,.lesson-tag,.lesson-status,.status,.available,
+.panel-kicker,.free-link,.academy-kicker,.academy-percent){color:#8a6508!important}
+html body :is(.hero h1 em,.section-heading h2 em,.practice-section h2 em,
+.how h2 em,.section-head h2 em,.method h2 em,.about h2 em,h1 em,.free-play h2 em){
+  color:#9a7109!important;
+}
+html body :is(.exam-result,.formula,.equation,.chapter th,.lesson-table th,
+.code-inline,code:not(pre code),.hint-box,.bottom-note){
+  background:rgba(255,231,143,.26)!important;color:#302300!important;
+  border-color:rgba(158,119,13,.24)!important;
+}
+/* Preserve readable code surfaces; code syntax may retain its own highlighting. */
+html body :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor],#codeEditor,#output),
+html body .editor-card textarea,html body .editor-shell textarea{
+  background-color:#252525!important;color:#f7f1d8!important;
+}
+html body .output-card pre{background:#252525!important;color:#f7f1d8!important}
+html body :is(.code-window,.editor-card,.editor-shell,[data-code-editor]) :is(label,span,b,strong,small){
+  color:#f7f1d8!important;-webkit-text-fill-color:#f7f1d8!important;
+}
+html body :is(.editor-top,.output-top){background:rgba(255,246,207,.12)!important;color:#f7f1d8!important}
+html body :is(.editor-top b,.output-top b){color:#f7f1d8!important}
+html body :is(.code-window .code-green,.window-status,.window-bar>span,.window-bar i){color:#f4d56e!important}
+html body :is(.chapter,.lesson-card,.challenge-panel,.hero-panel,.path-panel,.free-play,
+.lesson-progress-widget,.coming-soon,.toc,.interactive,.flow,.engine){overflow-wrap:anywhere;min-width:0}
+html body :is(button,a,[role=button]):focus-visible{outline:3px solid #b58a18!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:reduce){html body *{scroll-behavior:auto!important}}
