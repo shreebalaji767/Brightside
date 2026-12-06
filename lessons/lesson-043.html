@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 043: React state management, Context API, reducers, Redux Toolkit, RTK Query, Zustand and hospital dashboard architecture.">
+<title>Lesson 043 — React State Management & API Caching | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-043.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-043.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-042.html">Lesson 042</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 043 · INTERMEDIATE → ADVANCED</p><h1>React state management: <em>Context API, Redux Toolkit, Zustand, global state & API caching</em></h1><p class="subtitle">Share data across hundreds of components, avoid excessive prop drilling, distinguish client state from server state and build a hospital dashboard with predictable data flows.</p><div class="meta"><span>REACT</span><span>REDUX TOOLKIT</span><span>ZUSTAND</span><span>RTK QUERY</span><span>20 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 042, we built patient registration forms. Our application can register patients, validate information, edit records, upload documents, communicate with APIs and store records in PostgreSQL.</p><p>Now imagine a receptionist registers a patient. The dashboard count should update, the patient list should show the new record, appointments should select that patient, billing should access the patient ID, the navbar should show the logged-in user and notifications should display new alerts.</p><p>Do we pass 500 props through every component? Hire a carrier pigeon carrying JSON? No. Today we learn state management.</p></section>
+<nav class="toc"><b>IN THIS LESSON</b>
+<a href="#part-01">PART 01 · WHAT IS STATE?</a><a href="#part-02">PART 02 · LOCAL VS GLOBAL STATE</a><a href="#part-03">PART 03 · PROP DRILLING</a><a href="#part-04">PART 04 · CONTEXT API</a><a href="#part-05">PART 05 · AUTH CONTEXT</a><a href="#part-06">PART 06 · REDUCERS + useReducer</a><a href="#part-07">PART 07 · REDUX TOOLKIT</a><a href="#part-08">PART 08 · REDUX STORE</a><a href="#part-09">PART 09 · REDUX IN REACT</a><a href="#part-10">PART 10 · ASYNC REDUX</a><a href="#part-11">PART 11 · RTK QUERY + API CACHING</a><a href="#part-12">PART 12 · ZUSTAND</a><a href="#part-13">PART 13 · DERIVED STATE + MATH</a><a href="#part-14">PART 14 · DASHBOARD CARDS</a><a href="#part-15">PART 15 · STATE ARCHITECTURE</a><a href="#part-16">PART 16 · COMMON MISTAKES</a><a href="#part-17">PART 17 · INTERACTIVE PRACTICE</a><a href="#exam">PART 18 · KNOWLEDGE TEST</a><a href="#homework">HOMEWORK · MISSION 043</a><a href="#learned">FINAL RECAP</a><a href="#next-044">NEXT · LESSON 044</a></nav>
+<section class="chapter" id="part-01"><p class="label">PART 01</p><h2>WHAT IS STATE?</h2><p>State is data representing the current condition of an application or component. If a dashboard says Total Patients: 120 and a new patient registers, the value becomes 121. That changing information is state.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Application data</th><th>Example</th></tr></thead><tbody><tr><td>Logged-in user</td><td>Victoria</td></tr><tr><td>Patient count</td><td>121</td></tr><tr><td>Selected patient</td><td>Patient ID 105</td></tr><tr><td>Sidebar visibility</td><td>Open</td></tr><tr><td>Search query</td><td>Victoria</td></tr><tr><td>Notifications</td><td>3 unread</td></tr><tr><td>Current page</td><td>2</td></tr><tr><td>Dark mode</td><td>Enabled</td></tr></tbody></table></div><h3>Ordinary variables are not React state</h3><pre><code>function Counter() {
+  let count = 0;
+  function increase() { count++; console.log(count); }
+  return &lt;button onClick={increase}&gt;Increase&lt;/button&gt;;
+}</code></pre><p>The variable changes, but React does not know that it should update the screen. Connect it to React's rendering system with useState:</p><pre><code>import { useState } from "react";
+function Counter() {
+  const [count, setCount] = useState(0);
+  function increase() { setCount(count + 1); }
+  return &lt;button onClick={increase}&gt;Count: {count}&lt;/button&gt;;
+}</code></pre><div class="demo-panel"><b>Interactive React counter</b><div class="counter-row"><button type="button" id="counterDown">− Decrease</button><output id="counterValue">0</output><button type="button" id="counterUp">+ Increase</button><button type="button" id="counterReset">Reset</button></div><p class="muted">A tiny browser demo: the displayed number follows the changing state value.</p></div><h3>How React updates the screen</h3><ol><li>The user performs an action.</li><li>A state setter is called, such as setCount(5).</li><li>React schedules an update and renders the component again.</li><li>The UI reflects the new state.</li></ol><p>Calling a setter does not immediately change the state variable inside the currently running function. It schedules an update. If count is 0, setCount(count + 1); console.log(count); can still log 0 because it reads the current render's state snapshot.</p></section>
+<section class="chapter" id="part-02"><p class="label">PART 02</p><h2>LOCAL STATE VS GLOBAL STATE</h2><h3>Local state</h3><p>Local state belongs to a particular component. Examples: whether a dropdown is open, text in one search box, whether a modal is visible, or the selected tab in one widget.</p><pre><code>function SearchBox() {
+  const [query, setQuery] = useState("");
+  return &lt;input value={query}
+    onChange={event =&gt; setQuery(event.target.value)} /&gt;;
+}</code></pre><p>The search query may not need to be shared with anything else.</p><h3>Global state</h3><p>Global state is shared across multiple parts of the application. Examples include authenticated user, interface permissions, theme, shared notification count and sidebar preferences. A patient record may be shared too, but that does not mean all patient data belongs in one enormous global store.</p><p><strong>Rule:</strong> keep state as close as practical to the components that need it. Do not turn every variable into global state.</p></section>
+<section class="chapter" id="part-03"><p class="label">PART 03</p><h2>PROP DRILLING: THE DATA DELIVERY SERVICE</h2><p>Suppose the logged-in user is stored in the top-level component but a deeply nested profile needs it.</p><pre><code>function App() {
+  const user = { name: "Victoria" };
+  return &lt;Dashboard user={user} /&gt;;
+}
+function Dashboard({ user }) {
+  return &lt;Header user={user} /&gt;;
+}
+function Header({ user }) {
+  return &lt;UserProfile user={user} /&gt;;
+}
+function UserProfile({ user }) {
+  return &lt;h2&gt;Welcome, {user.name}&lt;/h2&gt;;
+}</code></pre><p>The data travels App → Dashboard → Header → UserProfile, even though Dashboard and Header do not need it. This is <strong>prop drilling</strong>. It is not automatically wrong: passing props through a few layers is normal. Excessive prop drilling becomes difficult to maintain.</p></section>
+<section class="chapter" id="part-04"><p class="label">PART 04</p><h2>CONTEXT API: SHARE DATA WITHOUT PROP DRILLING</h2><p>React Context lets components access shared values without manually passing those values through every intermediate component. The three pieces are createContext, Provider and useContext.</p><h3>1. Create a context</h3><pre><code>// src/context/UserContext.jsx
+import { createContext } from "react";
+export const UserContext = createContext(null);</code></pre><h3>2. Provide a value</h3><pre><code>import { useState } from "react";
+import { UserContext } from "./context/UserContext";
+function App() {
+  const [user, setUser] = useState({
+    id: 1, name: "Victoria", role: "receptionist"
+  });
+  return (
+    &lt;UserContext.Provider value={{ user, setUser }}&gt;
+      &lt;Dashboard /&gt;
+    &lt;/UserContext.Provider&gt;
+  );
+}</code></pre><p>The provider makes its value available to components rendered inside it. Here the value contains user and setUser.</p><h3>3. Consume the context</h3><pre><code>import { useContext } from "react";
+import { UserContext } from "../context/UserContext";
+function UserProfile() {
+  const { user } = useContext(UserContext);
+  return &lt;h2&gt;Welcome, {user.name}&lt;/h2&gt;;
+}</code></pre><p>UserProfile can now read the shared value without Dashboard and Header forwarding it.</p><h3>4. Update global state</h3><pre><code>function ChangeUserButton() {
+  const { setUser } = useContext(UserContext);
+  function changeUser() {
+    setUser({ id: 2, name: "Rebecca", role: "administrator" });
+  }
+  return &lt;button onClick={changeUser}&gt;Change User&lt;/button&gt;;
+}</code></pre><h3>Context's important limitation</h3><p>Context is useful, but it is not a magical performance solution. When a provider's value changes, components consuming that context may re-render. If one giant context contains authentication, patients, appointments, billing, notifications, theme, search and every modal, unrelated updates can cause unnecessary work. Split contexts by responsibility or consider a dedicated state-management solution.</p></section>
+<section class="chapter" id="part-05"><p class="label">PART 05</p><h2>BUILD A REUSABLE AUTH CONTEXT</h2><p>Our application already has a login system from Lesson 038. Share the authenticated user across the application.</p><pre><code>// src/context/AuthContext.jsx
+import { createContext, useContext, useEffect, useState } from "react";
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() =&gt; {
+    async function loadUser() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "include"
+        });
+        if (!response.ok) { setUser(null); return; }
+        const data = await response.json();
+        setUser(data.user);
+      } catch (error) {
+        console.error("Authentication check failed", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadUser();
+  }, []);
+
+  async function logout() {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST", credentials: "include"
+    });
+    if (!response.ok) throw new Error("Logout failed");
+    setUser(null);
+  }
+
+  return (
+    &lt;AuthContext.Provider value={{ user, setUser, loading, logout }}&gt;
+      {children}
+    &lt;/AuthContext.Provider&gt;
+  );
+}
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used inside AuthProvider");
+  return context;
+}</code></pre><p>Wrap the application with AuthProvider, then read the shared values in the navbar:</p><pre><code>function App() {
+  return &lt;AuthProvider&gt;&lt;HospitalRoutes /&gt;&lt;/AuthProvider&gt;;
+}
+
+function Navbar() {
+  const { user, loading, logout } = useAuth();
+  if (loading) return &lt;p&gt;Loading...&lt;/p&gt;;
+  if (!user) return &lt;p&gt;Not logged in&lt;/p&gt;;
+  return &lt;header&gt;
+    &lt;span&gt;Welcome, {user.name}&lt;/span&gt;
+    &lt;button onClick={logout}&gt;Logout&lt;/button&gt;
+  &lt;/header&gt;;
+}</code></pre><p><strong>Security reminder:</strong> the frontend user object is for interface decisions. The backend must verify the session and permissions on every protected request. Production cookie-based authentication needs secure cookie configuration and CSRF protection for state-changing requests. Also distinguish a failed authentication check from a network failure: a network outage is not proof that the user is logged out.</p></section>
+<section class="chapter" id="part-06"><p class="label">PART 06</p><h2>REDUCERS: MANAGE COMPLICATED STATE</h2><p>A reducer is a function that receives the current state and an action, then returns the next state.</p><div class="formula">Next State = f(Current State, Action)</div><p>Example: current state has 5 patients; action is ADD_PATIENT; next state has 6 patients.</p><pre><code>function patientReducer(state, action) {
+  switch (action.type) {
+    case "ADD_PATIENT":
+      return [...state, action.payload];
+    case "DELETE_PATIENT":
+      return state.filter(patient =&gt; patient.id !== action.payload);
+    case "UPDATE_PATIENT":
+      return state.map(patient =&gt; patient.id === action.payload.id
+        ? { ...patient, ...action.payload } : patient);
+    case "CLEAR_PATIENTS":
+      return [];
+    default:
+      return state;
+  }
+}</code></pre><p>ADD_PATIENT copies the existing array and appends a record. DELETE_PATIENT returns an array without the matching ID. UPDATE_PATIENT replaces the matching record. CLEAR_PATIENTS returns an empty array.</p><p>Reducers should be pure functions. They should not mutate existing state, perform network requests or modify unrelated external variables.</p><h3>Use useReducer</h3><pre><code>import { useReducer } from "react";
+function PatientManager() {
+  const [patients, dispatch] = useReducer(patientReducer, []);
+  function addPatient() {
+    dispatch({
+      type: "ADD_PATIENT",
+      payload: { id: 1, name: "Victoria Vale" }
+    });
+  }
+  return &lt;div&gt;
+    &lt;button onClick={addPatient}&gt;Add Patient&lt;/button&gt;
+    {patients.map(patient =&gt; &lt;p key={patient.id}&gt;{patient.name}&lt;/p&gt;)}
+  &lt;/div&gt;;
+}</code></pre><p>An action is an object describing what happened. dispatch sends that instruction to the reducer.</p></section>
+<section class="chapter" id="part-07"><p class="label">PART 07</p><h2>REDUX TOOLKIT: DEDICATED GLOBAL STATE MANAGEMENT</h2><p>For larger applications, a dedicated library can organize shared state, actions, reducers, async operations and development tools. Redux Toolkit is the recommended modern approach to writing Redux logic.</p><h3>Install</h3><pre><code>npm install @reduxjs/toolkit react-redux</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Package</th><th>Purpose</th></tr></thead><tbody><tr><td>@reduxjs/toolkit</td><td>Redux state-management tools</td></tr><tr><td>react-redux</td><td>Connects Redux to React</td></tr></tbody></table></div><h3>Redux architecture</h3><ol><li>A React component receives a user action.</li><li>The component dispatches an action such as addPatient(patient).</li><li>A reducer calculates the next state.</li><li>The Redux store holds the updated state.</li><li>Subscribed React components receive selected updated data.</li></ol><h3>Create a patient slice</h3><pre><code>// src/features/patients/patientSlice.js
+import { createSlice } from "@reduxjs/toolkit";
+const initialState = { items: [], selectedPatient: null };
+
+const patientSlice = createSlice({
+  name: "patients",
+  initialState,
+  reducers: {
+    addPatient(state, action) {
+      state.items.push(action.payload);
+    },
+    deletePatient(state, action) {
+      state.items = state.items.filter(
+        patient =&gt; patient.id !== action.payload
+      );
+    },
+    updatePatient(state, action) {
+      const index = state.items.findIndex(
+        patient =&gt; patient.id === action.payload.id
+      );
+      if (index !== -1) {
+        state.items[index] = { ...state.items[index], ...action.payload };
+      }
+    },
+    selectPatient(state, action) {
+      state.selectedPatient = action.payload;
+    },
+    clearSelectedPatient(state) {
+      state.selectedPatient = null;
+    }
+  }
+});
+
+export const {
+  addPatient, deletePatient, updatePatient,
+  selectPatient, clearSelectedPatient
+} = patientSlice.actions;
+export default patientSlice.reducer;</code></pre><p>Why does state.items.push(action.payload) appear to mutate state? Redux Toolkit uses <strong>Immer</strong> internally. Immer lets you write code that looks like mutation while producing immutable state updates behind the scenes. This syntax is safe inside a Redux Toolkit reducer; do not copy it into ordinary React state updates.</p></section>
+<section class="chapter" id="part-08"><p class="label">PART 08</p><h2>CREATE THE REDUX STORE</h2><pre><code>// src/app/store.js
+import { configureStore } from "@reduxjs/toolkit";
+import patientReducer from "../features/patients/patientSlice";
+export const store = configureStore({
+  reducer: { patients: patientReducer }
+});</code></pre><p>The store is the central container holding Redux state. Its current shape is:</p><pre><code>{
+  patients: {
+    items: [],
+    selectedPatient: null
+  }
+}</code></pre><h3>Provide the store to React</h3><pre><code>// main.jsx
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { Provider } from "react-redux";
+import { store } from "./app/store";
+import App from "./App";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  &lt;React.StrictMode&gt;
+    &lt;Provider store={store}&gt;&lt;App /&gt;&lt;/Provider&gt;
+  &lt;/React.StrictMode&gt;
+);</code></pre><p>The Redux Provider makes the store available to components inside the application.</p></section>
+<section class="chapter" id="part-09"><p class="label">PART 09</p><h2>USE REDUX INSIDE REACT COMPONENTS</h2><p>React Redux provides two important hooks: useSelector reads selected data from the store; useDispatch dispatches actions.</p><pre><code>import { useSelector, useDispatch } from "react-redux";
+import { addPatient, deletePatient } from "./patientSlice";
+
+function PatientList() {
+  const patients = useSelector(state =&gt; state.patients.items);
+  const dispatch = useDispatch();
+
+  function addNewPatient() {
+    dispatch(addPatient({
+      id: Date.now(), name: "Victoria Vale"
+    }));
+  }
+
+  return &lt;div&gt;
+    &lt;button onClick={addNewPatient}&gt;Add Patient&lt;/button&gt;
+    {patients.map(patient =&gt; &lt;div key={patient.id}&gt;
+      {patient.name}
+      &lt;button onClick={() =&gt; dispatch(deletePatient(patient.id))}&gt;Delete&lt;/button&gt;
+    &lt;/div&gt;)}
+  &lt;/div&gt;;
+}</code></pre><p>The selector subscribes the component to the selected portion of Redux state. Dispatching an action asks the reducer to calculate the next state.</p></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>ASYNCHRONOUS REDUX: FETCH PATIENTS</h2><p>Patients in an in-memory Redux store disappear on refresh. The backend remains the persistent source, so fetch records from the API. Redux Toolkit's createAsyncThunk helps create asynchronous actions.</p><pre><code>import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+export const fetchPatients = createAsyncThunk(
+  "patients/fetchPatients",
+  async (_, { rejectWithValue }) =&gt; {
+    try {
+      const response = await fetch("/api/patients", {
+        credentials: "include"
+      });
+      if (!response.ok) throw new Error("Could not fetch patients");
+      return await response.json();
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
+  }
+);</code></pre><p>Redux Toolkit automatically tracks three stages:</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Stage</th><th>Meaning</th></tr></thead><tbody><tr><td>pending</td><td>Request started</td></tr><tr><td>fulfilled</td><td>Request succeeded</td></tr><tr><td>rejected</td><td>Request failed</td></tr></tbody></table></div><h3>Add loading and error states</h3><pre><code>const initialState = {
+  items: [], selectedPatient: null, loading: false, error: null
+};
+// Add inside createSlice:
+extraReducers: builder =&gt; {
+  builder
+    .addCase(fetchPatients.pending, state =&gt; {
+      state.loading = true;
+      state.error = null;
+    })
+    .addCase(fetchPatients.fulfilled, (state, action) =&gt; {
+      state.loading = false;
+      state.items = action.payload;
+    })
+    .addCase(fetchPatients.rejected, (state, action) =&gt; {
+      state.loading = false;
+      state.error = action.payload || "Something went wrong";
+    });
+}</code></pre><h3>Fetch in a component</h3><pre><code>function PatientsPage() {
+  const dispatch = useDispatch();
+  const { items, loading, error } = useSelector(state =&gt; state.patients);
+  useEffect(() =&gt; { dispatch(fetchPatients()); }, [dispatch]);
+  if (loading) return &lt;p&gt;Loading patients...&lt;/p&gt;;
+  if (error) return &lt;p&gt;{error}&lt;/p&gt;;
+  return &lt;div&gt;
+    &lt;h1&gt;Patients&lt;/h1&gt;
+    {items.map(patient =&gt; &lt;p key={patient.id}&gt;{patient.name}&lt;/p&gt;)}
+  &lt;/div&gt;;
+}</code></pre><p>Now Redux is connected to the backend. But revisiting the page may fetch the same data again. Can we cache server data? Absolutely.</p></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>API CACHING WITH RTK QUERY</h2><p>RTK Query is Redux Toolkit's data-fetching and caching tool. It helps manage API requests, loading and error states, cached results, cache invalidation, automatic refetching and mutations. Define an API service instead of manually managing every request in reducers.</p><h3>Create an API service</h3><pre><code>// src/services/hospitalApi.js
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+export const hospitalApi = createApi({
+  reducerPath: "hospitalApi",
+  baseQuery: fetchBaseQuery({
+    baseUrl: "/api", credentials: "include"
+  }),
+  tagTypes: ["Patient"],
+  endpoints: builder =&gt; ({
+    getPatients: builder.query({
+      query: () =&gt; "/patients",
+      providesTags: ["Patient"]
+    }),
+    createPatient: builder.mutation({
+      query: patient =&gt; ({
+        url: "/patients", method: "POST", body: patient
+      }),
+      invalidatesTags: ["Patient"]
+    })
+  })
+});
+export const {
+  useGetPatientsQuery, useCreatePatientMutation
+} = hospitalApi;</code></pre><ul><li>createApi creates an API service.</li><li>fetchBaseQuery is a lightweight wrapper around fetch.</li><li>A query retrieves data; a mutation creates or changes data.</li><li>providesTags associates query data with a tag.</li><li>invalidatesTags marks cached data as potentially outdated.</li></ul><p>After creating a patient, the patient-list cache can be refreshed automatically.</p><h3>Add API reducer and middleware to the store</h3><pre><code>import { configureStore } from "@reduxjs/toolkit";
+import { hospitalApi } from "../services/hospitalApi";
+export const store = configureStore({
+  reducer: {
+    [hospitalApi.reducerPath]: hospitalApi.reducer
+  },
+  middleware: getDefaultMiddleware =&gt;
+    getDefaultMiddleware().concat(hospitalApi.middleware)
+});</code></pre><p>Register both the API reducer and middleware. The middleware manages request lifecycles and cache behavior.</p><h3>Use the query hook</h3><pre><code>function PatientsPage() {
+  const {
+    data: patients = [], isLoading, isError, error
+  } = useGetPatientsQuery();
+  if (isLoading) return &lt;p&gt;Loading patients...&lt;/p&gt;;
+  if (isError) return &lt;p&gt;Unable to load patients.&lt;/p&gt;;
+  return &lt;div&gt;
+    &lt;h1&gt;Patients&lt;/h1&gt;
+    {patients.map(patient =&gt; &lt;p key={patient.id}&gt;{patient.name}&lt;/p&gt;)}
+  &lt;/div&gt;;
+}</code></pre><p>No manually written useEffect, loading state or error state is needed for this basic query. RTK Query handles much of that work.</p><h3>Create a patient with a mutation hook</h3><pre><code>function AddPatientButton() {
+  const [createPatient, { isLoading }] = useCreatePatientMutation();
+  async function handleAdd() {
+    try {
+      await createPatient({
+        name: "Victoria Vale", phone: "9876543210"
+      }).unwrap();
+      console.log("Patient created");
+    } catch (error) {
+      console.error("Registration failed", error);
+    }
+  }
+  return &lt;button disabled={isLoading} onClick={handleAdd}&gt;
+    {isLoading ? "Saving..." : "Add Patient"}
+  &lt;/button&gt;;
+}</code></pre><p>The mutation invalidates the Patient tag. A relevant patient query can refetch so the screen displays fresh data.</p><h3>Client state vs server state</h3><p><strong>Client state</strong> is controlled by the frontend: sidebar visibility, selected tab, current modal and temporary form input. <strong>Server state</strong> is owned by the backend: patient records, appointments, invoices and doctor schedules. RTK Query is especially useful for server state. Redux slices or Context can manage shared client state. Do not blindly copy all server data into multiple stores; that creates synchronization problems.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>ZUSTAND: A LIGHTWEIGHT ALTERNATIVE</h2><p>Redux is powerful, but sometimes a smaller store is enough. Zustand provides a straightforward API for shared state.</p><h3>Install</h3><pre><code>npm install zustand</code></pre><h3>Create a store</h3><pre><code>// src/stores/useHospitalStore.js
+import { create } from "zustand";
+export const useHospitalStore = create(set =&gt; ({
+  sidebarOpen: true,
+  selectedPatient: null,
+  notifications: [],
+  toggleSidebar: () =&gt; set(state =&gt; ({
+    sidebarOpen: !state.sidebarOpen
+  })),
+  selectPatient: patient =&gt; set({ selectedPatient: patient }),
+  addNotification: notification =&gt; set(state =&gt; ({
+    notifications: [...state.notifications, notification]
+  }))
+}));</code></pre><p>create(set =&gt; ({ ... })) creates a store. The set function updates state.</p><h3>Use Zustand</h3><pre><code>function SidebarToggle() {
+  const sidebarOpen = useHospitalStore(state =&gt; state.sidebarOpen);
+  const toggleSidebar = useHospitalStore(state =&gt; state.toggleSidebar);
+  return &lt;button onClick={toggleSidebar}&gt;
+    {sidebarOpen ? "Close Sidebar" : "Open Sidebar"}
+  &lt;/button&gt;;
+}</code></pre><p>Another component can access the same store:</p><pre><code>function NotificationButton() {
+  const addNotification = useHospitalStore(state =&gt; state.addNotification);
+  function notify() {
+    addNotification({
+      id: Date.now(), message: "New appointment received"
+    });
+  }
+  return &lt;button onClick={notify}&gt;Create Notification&lt;/button&gt;;
+}</code></pre><p>This basic Zustand setup does not require a Provider wrapper.</p><h3>Context vs Redux Toolkit vs Zustand</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Feature</th><th>Context</th><th>Redux Toolkit</th><th>Zustand</th></tr></thead><tbody><tr><td>Built into React</td><td>Yes</td><td>No</td><td>No</td></tr><tr><td>Provider required</td><td>Yes</td><td>Yes</td><td>Usually no</td></tr><tr><td>Reducer architecture</td><td>Optional</td><td>Yes</td><td>Optional</td></tr><tr><td>Async data tooling</td><td>Manual</td><td>RTK Query</td><td>Add-on or custom</td></tr><tr><td>DevTools support</td><td>Limited</td><td>Excellent</td><td>Available</td></tr><tr><td>Setup complexity</td><td>Low</td><td>Medium</td><td>Low</td></tr><tr><td>Typical fit</td><td>Shared values</td><td>Complex state and workflows</td><td>Lightweight shared state</td></tr></tbody></table></div><p>There is no universal winner. Choose based on application complexity, team experience and requirements.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>MATHEMATICS: DERIVED STATE AND DASHBOARD CALCULATIONS</h2><p>Suppose the backend returns these appointment records:</p><pre><code>const appointments = [
+  { id: 1, status: "completed", fee: 500 },
+  { id: 2, status: "pending", fee: 700 },
+  { id: 3, status: "completed", fee: 300 },
+  { id: 4, status: "cancelled", fee: 400 },
+  { id: 5, status: "pending", fee: 600 }
+];</code></pre><h3>Count appointments</h3><pre><code>const total = appointments.length; // 5
+const completed = appointments.filter(
+  appointment =&gt; appointment.status === "completed"
+).length; // 2
+const pending = appointments.filter(
+  appointment =&gt; appointment.status === "pending"
+).length; // 2</code></pre><h3>Calculate completed fees</h3><pre><code>const completedFees = appointments
+  .filter(appointment =&gt; appointment.status === "completed")
+  .reduce((total, appointment) =&gt; total + appointment.fee, 0);
+console.log(completedFees); // 800</code></pre><div class="formula">500 + 300 = 800</div><h3>Completion percentage</h3><div class="formula">Completion % = (Completed ÷ Total) × 100 = (2 ÷ 5) × 100 = 40%</div><pre><code>const completionRate =
+  total === 0 ? 0 : (completed / total) * 100;</code></pre><p>Why check total === 0? Division by zero is mathematically undefined. JavaScript produces special numeric results, but a dashboard should not display a meaningless percentage.</p><h3>Derived state vs duplicated state</h3><p>If appointments already exist in state, do not usually store a second state variable for the total. Calculate it with appointments.length. This is <strong>derived state</strong>: a value computed from existing state. Duplicating values creates synchronization problems. You might update appointments but forget the count, so the dashboard says 21 while the actual records number 22. A mathematical fiction!</p></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>BUILD REUSABLE HOSPITAL DASHBOARD CARDS</h2><p>Sample dashboard data:</p><pre><code>const dashboardData = {
+  patients: 1250, doctors: 42, appointments: 86,
+  pendingAppointments: 14, revenue: 450000
+};</code></pre><p>Create one reusable component:</p><pre><code>function StatCard({ title, value }) {
+  return &lt;div className="stat-card"&gt;
+    &lt;p&gt;{title}&lt;/p&gt;
+    &lt;h2&gt;{value}&lt;/h2&gt;
+  &lt;/div&gt;;
+}</code></pre><p>Then reuse it:</p><pre><code>function Dashboard() {
+  const data = {
+    patients: 1250, doctors: 42,
+    appointments: 86, pendingAppointments: 14
+  };
+  return &lt;div className="dashboard"&gt;
+    &lt;StatCard title="Total Patients" value={data.patients} /&gt;
+    &lt;StatCard title="Doctors" value={data.doctors} /&gt;
+    &lt;StatCard title="Appointments" value={data.appointments} /&gt;
+    &lt;StatCard title="Pending Appointments" value={data.pendingAppointments} /&gt;
+  &lt;/div&gt;;
+}</code></pre><p>This is a reusable component: one card structure, multiple data values. These sample values are demonstrations, not real hospital records.</p></section>
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>COMPLETE STATE-MANAGEMENT ARCHITECTURE</h2><div class="architecture"><div><b>LOCAL REACT STATE</b><span>Form inputs · Modal visibility · Selected tabs · Temporary search input</span></div><div><b>CONTEXT / ZUSTAND / REDUX</b><span>User-interface preferences · Sidebar state · Shared selections · Client notifications</span></div><div><b>RTK QUERY / SERVER DATA LAYER</b><span>Patients · Appointments · Doctors · Billing · API loading and cache</span></div><div><b>BACKEND + DATABASE</b><span>Authentication · Authorization · Business rules · Permanent records · Audit history</span></div></div><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Requirement</th><th>Suggested approach</th></tr></thead><tbody><tr><td>Input value</td><td>useState</td></tr><tr><td>Modal visibility</td><td>useState</td></tr><tr><td>Logged-in user</td><td>Auth Context or dedicated store</td></tr><tr><td>Theme</td><td>Context or Zustand</td></tr><tr><td>Sidebar visibility</td><td>Local state or Zustand</td></tr><tr><td>Patient API records</td><td>RTK Query</td></tr><tr><td>Appointment API records</td><td>RTK Query</td></tr><tr><td>Complex client workflows</td><td>Redux Toolkit</td></tr><tr><td>Permanent records</td><td>Backend database</td></tr></tbody></table></div><p>Do not use frontend state as the source of truth for medical or billing records. The backend database is authoritative.</p></section>
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>COMMON STATE-MANAGEMENT MISTAKES</h2><h3>1. Mutating React state directly</h3><p>Bad:</p><pre><code>patients.push(newPatient);
+setPatients(patients);</code></pre><p>You modified the existing array. Treat React state as immutable. Better:</p><pre><code>setPatients(previous =&gt; [...previous, newPatient]);</code></pre><h3>2. Using one enormous Context</h3><p>A GlobalContext containing user, patients, billing, doctors, appointments, theme, notifications, modals and everything else couples unrelated responsibilities. Split contexts by responsibility.</p><h3>3. Putting everything in Redux</h3><p>Redux is not required for every component. A simple input can use useState.</p><h3>4. Storing passwords and sensitive patient data in localStorage</h3><p>Never use localStorage as a dumping ground for passwords, session secrets, medical records or sensitive documents. Secure server-managed sessions with appropriately configured cookies are often preferable for authentication. Use protected APIs and enforce authorization on the server.</p><h3>5. Trusting frontend permissions</h3><pre><code>if (user.role === "admin") {
+  showBillingButton();
+}</code></pre><p>This is acceptable as a user-interface decision, but it is not sufficient authorization. The backend must independently check permission before returning or modifying billing records.</p><h3>6. Fetching the same data unnecessarily</h3><p>Consider caching when the application repeatedly fetches the same data. RTK Query provides caching, subscription management and invalidation. Caching still needs a deliberate policy, especially when data is sensitive or permissions change.</p></section>
+<section class="chapter" id="part-17"><p class="label">PART 17 · INTERACTIVE PRACTICE LAB</p><h2>SHARED HOSPITAL APPLICATION STATE SIMULATOR</h2><p>Change a shared value and watch multiple conceptual components reflect it. This is a standalone browser demonstration, not connected to your actual hospital application.</p><div class="state-simulator"><div class="sim-card"><small>NAVBAR COMPONENT</small><h3 id="simWelcome">Welcome, Victoria</h3><p><span id="simNotifications">2</span> unread notifications</p></div><div class="sim-card"><small>SIDEBAR COMPONENT</small><h3 id="simSidebar">Sidebar is open</h3><p>Dashboard · Patients · Appointments · Billing</p></div><div class="sim-controls"><label for="simUser">Logged-in user</label><select id="simUser"><option>Victoria</option><option>Rebecca</option><option>Marcus</option></select><button type="button" id="simToggle">Close sidebar</button><div class="counter-row"><button type="button" id="simMinus">−</button><output id="simCount">2</output><button type="button" id="simPlus">+</button><span>Notifications</span></div></div></div></section>
+<section class="chapter" id="exam"><p class="label">PART 18 · KNOWLEDGE TEST</p><h2>LESSON 043 QUIZ · 12 QUESTIONS</h2><p class="exam-intro">0/12 answered · Pass mark: 9/12</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What is React state?</strong><label><input type="radio" name="q1" value="a"> CSS styling</label><label><input type="radio" name="q1" value="b"> Data representing a component or application's current condition</label><label><input type="radio" name="q1" value="c"> Only data stored in PostgreSQL</label><label><input type="radio" name="q1" value="d"> A browser URL</label></div>
+<div class="question" data-answer="b"><strong>2. What is prop drilling?</strong><label><input type="radio" name="q2" value="a"> Deleting props</label><label><input type="radio" name="q2" value="b"> Passing props through intermediate components that do not need them</label><label><input type="radio" name="q2" value="c"> Using CSS variables</label><label><input type="radio" name="q2" value="d"> Calling an API</label></div>
+<div class="question" data-answer="b"><strong>3. Which React API shares values without forwarding props through every level?</strong><label><input type="radio" name="q3" value="a"> useRef</label><label><input type="radio" name="q3" value="b"> createContext and useContext</label><label><input type="radio" name="q3" value="c"> useMemo only</label><label><input type="radio" name="q3" value="d"> ReactDOM</label></div>
+<div class="question" data-answer="b"><strong>4. What does useReducer receive through its reducer function?</strong><label><input type="radio" name="q4" value="a"> Only CSS</label><label><input type="radio" name="q4" value="b"> Current state and an action</label><label><input type="radio" name="q4" value="c"> A database connection</label><label><input type="radio" name="q4" value="d"> A URL</label></div>
+<div class="question" data-answer="b"><strong>5. What is a Redux store?</strong><label><input type="radio" name="q5" value="a"> A place to buy packages</label><label><input type="radio" name="q5" value="b"> A central container for Redux application state</label><label><input type="radio" name="q5" value="c"> A CSS file</label><label><input type="radio" name="q5" value="d"> A React route</label></div>
+<div class="question" data-answer="b"><strong>6. What does useSelector do?</strong><label><input type="radio" name="q6" value="a"> Updates CSS</label><label><input type="radio" name="q6" value="b"> Reads selected data from the Redux store</label><label><input type="radio" name="q6" value="c"> Creates a database</label><label><input type="radio" name="q6" value="d"> Uploads files</label></div>
+<div class="question" data-answer="b"><strong>7. What does createAsyncThunk help manage?</strong><label><input type="radio" name="q7" value="a"> CSS animations</label><label><input type="radio" name="q7" value="b"> Asynchronous Redux operations</label><label><input type="radio" name="q7" value="c"> HTML labels</label><label><input type="radio" name="q7" value="d"> Browser fonts</label></div>
+<div class="question" data-answer="b"><strong>8. What is RTK Query mainly designed for?</strong><label><input type="radio" name="q8" value="a"> Writing CSS</label><label><input type="radio" name="q8" value="b"> Fetching, caching and managing server data</label><label><input type="radio" name="q8" value="c"> Replacing PostgreSQL</label><label><input type="radio" name="q8" value="d"> Creating React routes</label></div>
+<div class="question" data-answer="b"><strong>9. What is Zustand?</strong><label><input type="radio" name="q9" value="a"> A database engine</label><label><input type="radio" name="q9" value="b"> A lightweight state-management library</label><label><input type="radio" name="q9" value="c"> A JavaScript data type</label><label><input type="radio" name="q9" value="d"> An HTML element</label></div>
+<div class="question" data-answer="a"><strong>10. What is derived state?</strong><label><input type="radio" name="q10" value="a"> Data calculated from existing state</label><label><input type="radio" name="q10" value="b"> Data permanently deleted</label><label><input type="radio" name="q10" value="c"> A password</label><label><input type="radio" name="q10" value="d"> A CSS class</label></div>
+<div class="question" data-answer="c"><strong>11. What is the completion percentage for 8 completed out of 20 appointments?</strong><label><input type="radio" name="q11" value="a"> 20%</label><label><input type="radio" name="q11" value="b"> 30%</label><label><input type="radio" name="q11" value="c"> 40%</label><label><input type="radio" name="q11" value="d"> 80%</label></div>
+<div class="question" data-answer="b"><strong>12. Does hiding a billing button protect billing data?</strong><label><input type="radio" name="q12" value="a"> Yes, always</label><label><input type="radio" name="q12" value="b"> No, the backend must enforce authorization</label><label><input type="radio" name="q12" value="c"> Only on mobile</label><label><input type="radio" name="q12" value="d"> Only with Redux</label></div>
+<div class="exam-actions"><button type="submit">Submit quiz</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/12 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">HOMEWORK · MISSION 043</p><h2>BUILD A SHARED HOSPITAL DASHBOARD</h2><p>Complete all 15 tasks. Your checklist progress is saved in this browser.</p><div class="homework-progress"><span id="homeworkCount">0 / 15 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-homework="0"><span>Create an AuthContext for the logged-in user</span></label><label class="homework-item"><input type="checkbox" data-homework="1"><span>Display the user name in the Navbar</span></label><label class="homework-item"><input type="checkbox" data-homework="2"><span>Build a reusable sidebar toggle</span></label><label class="homework-item"><input type="checkbox" data-homework="3"><span>Create a patient Redux slice</span></label><label class="homework-item"><input type="checkbox" data-homework="4"><span>Configure the Redux store</span></label><label class="homework-item"><input type="checkbox" data-homework="5"><span>Add and remove patients using actions</span></label><label class="homework-item"><input type="checkbox" data-homework="6"><span>Fetch patients from the backend</span></label><label class="homework-item"><input type="checkbox" data-homework="7"><span>Display loading and error states</span></label><label class="homework-item"><input type="checkbox" data-homework="8"><span>Create an RTK Query API service</span></label><label class="homework-item"><input type="checkbox" data-homework="9"><span>Cache patient-list results</span></label><label class="homework-item"><input type="checkbox" data-homework="10"><span>Add a patient-registration mutation</span></label><label class="homework-item"><input type="checkbox" data-homework="11"><span>Calculate dashboard statistics from fetched records</span></label><label class="homework-item"><input type="checkbox" data-homework="12"><span>Add notification state using Zustand or Context</span></label><label class="homework-item"><input type="checkbox" data-homework="13"><span>Keep sensitive data out of localStorage</span></label><label class="homework-item"><input type="checkbox" data-homework="14"><span>Enforce permissions on the backend</span></label>
+</div></section>
+<section class="chapter" id="learned"><p class="label">LESSON 043 · FINAL RECAP</p><h2>WHAT YOU CAN NOW EXPLAIN</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody><tr><td>React state</td><td>Represent changing application data</td></tr><tr><td>Local vs global state</td><td>Choose an appropriate sharing scope</td></tr><tr><td>Prop drilling</td><td>Recognize excessive prop forwarding</td></tr><tr><td>Context API</td><td>Share values through a provider</td></tr><tr><td>Auth Context</td><td>Share session-related interface state</td></tr><tr><td>Reducers + useReducer</td><td>Calculate next state from actions</td></tr><tr><td>Redux Toolkit</td><td>Organize complex shared state</td></tr><tr><td>createAsyncThunk</td><td>Handle async Redux operations</td></tr><tr><td>RTK Query</td><td>Fetch, cache and invalidate server data</td></tr><tr><td>Zustand</td><td>Manage lightweight shared state</td></tr><tr><td>Derived state</td><td>Calculate values from existing data</td></tr><tr><td>Backend authorization</td><td>Enforce real access permissions</td></tr></tbody></table></div><p><strong>The most important lesson:</strong> don't use one state-management tool for everything. Use the simplest tool that correctly solves the problem.</p></section>
+<section class="chapter" id="next-044"><p class="label">NEXT · LESSON 044</p><h2>REACT PERFORMANCE OPTIMIZATION, MEMOIZATION, React.memo, useMemo, useCallback, LAZY LOADING, CODE SPLITTING & VIRTUALIZATION</h2><p>Next, we'll make a hospital dashboard fast with 100,000 patient records: reduce unnecessary renders, load large pages intelligently and display enormous datasets without making the browser cry.</p><p><span class="btn btn-quiet">Lesson 044 · Coming next</span></p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-042.html">← Previous: Lesson 042</a><a href="../index.html#curriculum">Course map</a><a href="#top">Back to top ↑</a><span>LESSON 043 · REACT STATE MANAGEMENT & API CACHING</span><small>© <span id="year"></span> JavaScript University</small></footer></body></html>
