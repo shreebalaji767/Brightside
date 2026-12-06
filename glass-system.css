@@ -1234,3 +1234,38 @@ main :is(pre,pre *,code,.code-window,.editor-card,.editor-shell,[data-code-edito
 .hero-panel .roadmap-step i{opacity:1!important}
 .hero-panel a{color:#FFFBE3!important}
 .hero-panel :is(h1,h2,h3,h4,h5,h6,p,label){color:#FFFBE3!important}
+
+
+/* SITE-WIDE BLACK TYPOGRAPHY — all ordinary interface and lesson text. */
+body, body *:not(pre):not(pre *):not(code):not(code *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *) {
+  color:#000000!important;
+}
+body {
+  --ui-ink:#000000!important;
+  --ui-muted:#000000!important;
+  --ink:#000000!important;
+  --muted:#000000!important;
+  color:#000000!important;
+}
+/* Keep dark coding surfaces distinct; their foreground remains light. */
+body :is(pre,pre *,code,code *, .editor-card,.editor-card *, .editor-shell,.editor-shell *,[data-code-editor],[data-code-editor] *) {
+  color:#FFFBE3!important;
+}
+body :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor]) {
+  background:#252525!important;
+  color:#FFFBE3!important;
+}
+/* Replace formerly dark roadmap panels so black text stays legible. */
+body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) {
+  background:linear-gradient(135deg,rgba(255,253,224,.96),rgba(255,241,137,.78))!important;
+  color:#000000!important;
+  border-color:rgba(174,145,0,.35)!important;
+}
+body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) *:not(pre):not(pre *):not(code):not(code *) {
+  color:#000000!important;
+  text-shadow:none!important;
+}
+body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) .live-dot,
+body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) .roadmap-step i {
+  color:#000000!important;
+}
