@@ -103,3 +103,65 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
  .hero-minimal .hero-proof{gap:9px 14px;font-size:.59rem}
  .hero-minimal .hero-proof span+span:before{margin-right:14px}
 }
+
+
+/* Premium minimal landing page — no secondary content or competing navigation. */
+.landing-topbar{
+  min-height:74px!important;
+  padding:0 clamp(20px,5vw,72px)!important;
+  display:flex!important;
+  justify-content:flex-start!important;
+  background:rgba(255,253,245,.82)!important;
+  border-bottom:1px solid rgba(175,143,55,.13)!important;
+  box-shadow:none!important;
+  backdrop-filter:blur(18px)!important;
+  -webkit-backdrop-filter:blur(18px)!important;
+}
+.landing-topbar .brand{gap:11px!important;text-decoration:none!important}
+.landing-topbar .brand-logo{width:36px!important;height:36px!important;object-fit:contain}
+.landing-topbar .brand>span{font-size:.79rem!important;letter-spacing:.055em!important}
+.landing-topbar .brand b{font-weight:800!important}
+.hero-minimal{
+  min-height:calc(100svh - 74px)!important;
+  padding:64px 24px 90px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  border:0!important;
+  border-radius:0!important;
+  background:radial-gradient(ellipse at 50% 28%,rgba(255,255,255,.94),transparent 58%),linear-gradient(145deg,#fffdf6 0%,#fbf5e5 58%,#f8f0d9 100%)!important;
+}
+.hero-minimal .hero-copy{width:min(850px,100%)!important;margin:0 auto!important}
+.hero-minimal h1{
+  margin:0!important;
+  color:#292515!important;
+  font-size:clamp(3.35rem,8.2vw,7rem)!important;
+  font-weight:600!important;
+  line-height:.99!important;
+  letter-spacing:-.078em!important;
+}
+.hero-minimal h1 em{color:#9a771c!important;font-style:normal!important}
+.hero-minimal .hero-lead{
+  max-width:510px!important;
+  margin:26px auto 0!important;
+  color:#71684f!important;
+  font-size:clamp(.98rem,1.35vw,1.12rem)!important;
+  line-height:1.8!important;
+}
+.hero-minimal .hero-actions{justify-content:center!important;margin-top:34px!important}
+.hero-minimal .btn-primary{
+  min-height:50px!important;
+  padding:0 27px!important;
+  font-size:.9rem!important;
+  font-weight:750!important;
+  box-shadow:0 8px 22px rgba(153,119,27,.1),inset 0 1px rgba(255,255,255,.95)!important;
+}
+.hero-minimal .btn-primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(153,119,27,.15),inset 0 1px rgba(255,255,255,.95)!important}
+@media(max-width:650px){
+ .landing-topbar{min-height:66px!important;padding:0 20px!important}
+ .hero-minimal{min-height:calc(100svh - 66px)!important;padding:50px 22px 70px!important}
+ .hero-minimal h1{font-size:clamp(2.9rem,12vw,4.5rem)!important}
+ .hero-minimal .hero-lead{max-width:330px!important;margin-top:20px!important;font-size:.94rem!important}
+ .hero-minimal .hero-actions{margin-top:27px!important}
+}
