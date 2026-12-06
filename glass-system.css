@@ -2871,3 +2871,37 @@ pre{white-space:pre;overscroll-behavior-inline:contain}
 #campusQuest .cq-launch{text-decoration:none!important;min-height:48px;}
 #campusQuest .cq-launch:hover{text-decoration:none!important;transform:translateY(-2px);}
 #campusQuest .cq-launch:focus-visible{outline:3px solid #9d7615;outline-offset:4px;}
+
+
+/* CAMPUS QUEST FLOATING LAUNCHER — viewport-pinned, unclipped and touch-safe */
+#campusQuest:not(.cq-page){
+  position:fixed!important;inset:auto 0 0 auto!important;
+  width:0!important;height:0!important;overflow:visible!important;
+  pointer-events:none!important;z-index:2147483000!important;
+}
+#campusQuest:not(.cq-page) .cq-launch{
+  position:fixed!important;
+  right:max(14px,env(safe-area-inset-right,0px))!important;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;
+  z-index:2147483001!important;display:inline-flex!important;
+  align-items:center!important;justify-content:center!important;
+  width:max-content!important;max-width:calc(100vw - 28px)!important;
+  min-width:0!important;min-height:52px!important;
+  padding:8px 17px 8px 9px!important;gap:10px!important;
+  border:1px solid rgba(166,126,22,.42)!important;border-radius:999px!important;
+  background:linear-gradient(135deg,rgba(255,253,238,.97),rgba(255,232,164,.94))!important;
+  color:#30250a!important;
+  box-shadow:0 12px 34px rgba(77,55,5,.24),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  -webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;
+  text-decoration:none!important;white-space:nowrap!important;
+  pointer-events:auto!important;visibility:visible!important;opacity:1!important;
+}
+#campusQuest:not(.cq-page) .cq-launch:focus-visible{outline:3px solid #8b670e!important;outline-offset:4px!important}
+@media(max-width:480px){
+  #campusQuest:not(.cq-page) .cq-launch{
+    right:max(12px,env(safe-area-inset-right,0px))!important;
+    bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
+    min-height:50px!important;padding:7px 14px 7px 8px!important;font-size:13px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){#campusQuest:not(.cq-page) .cq-launch{transition:none!important}}
