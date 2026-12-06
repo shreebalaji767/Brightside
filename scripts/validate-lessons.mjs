@@ -19,7 +19,7 @@ function walk(dir) {
 
 function report(message) {
   errors.push(message);
-  console.error(\`::error::\${message}\`);
+  console.error("::error::" + message);
 }
 
 function extractNumbers(content, regex) {
@@ -42,25 +42,25 @@ function checkReference(sourceFile, raw, allowNextLesson = false) {
   try {
     decoded = decodeURIComponent(pathname);
   } catch {
-    report(\`\${path.relative(ROOT, sourceFile)}: malformed URL encoding in "\${raw}"\`);
+    report(path.relative(ROOT, sourceFile) + ': malformed URL encoding in "' + raw + '"');
     return;
   }
 
   const target = path.resolve(path.dirname(sourceFile), decoded.replace(/^\/+/, ""));
   if (fs.existsSync(target)) {
     if (fs.statSync(target).isDirectory() && !fs.existsSync(path.join(target, "index.html"))) {
-      report(\`\${path.relative(ROOT, sourceFile)}: directory has no index.html: "\${raw}"\`);
+      report(path.relative(ROOT, sourceFile) + ': directory has no index.html: "' + raw + '"');
     }
     return;
   }
 
   if (allowNextLesson) {
     const next = String(lessonNumbers.at(-1) + 1).padStart(3, "0");
-    const permitted = path.join(LESSONS_DIR, \`lesson-\${next}.html\`);
+    const permitted = path.join(LESSONS_DIR, "lesson-" + next + ".html");
     if (path.normalize(target) === path.normalize(permitted)) return;
   }
 
-  report(\`\${path.relative(ROOT, sourceFile)}: broken local reference "\${raw}"\`);
+  report(path.relative(ROOT, sourceFile) + ': broken local reference "' + raw + '"');
 }
 
 const lessonFiles = fs.existsSync(LESSONS_DIR)
@@ -77,10 +77,10 @@ if (!matchesExpected(lessonNumbers, expectedNumbers)) {
 }
 
 const rootLessons = fs.readdirSync(ROOT).filter((name) => /^lesson-\d{3}\./.test(name));
-if (rootLessons.length) report(\`Move numbered lesson files into lessons/: \${rootLessons.join(", ")}\`);
+if (rootLessons.length) report("Move numbered lesson files into lessons/: " + rootLessons.join(", "));
 
 for (const required of ["index.html", "academy.js", "service-worker.js"]) {
-  if (!fs.existsSync(path.join(ROOT, required))) report(\`Required file missing: \${required}\`);
+  if (!fs.existsSync(path.join(ROOT, required))) report("Required file missing: " + required);
 }
 
 if (fs.existsSync(path.join(ROOT, "index.html"))) {
@@ -99,7 +99,7 @@ if (fs.existsSync(path.join(ROOT, "service-worker.js"))) {
   const worker = fs.readFileSync(path.join(ROOT, "service-worker.js"), "utf8");
   const cached = new Set([...worker.matchAll(/\.\/lessons\/(lesson-\d{3}\.(?:html|css|js))/g)].map((m) => m[1]));
   for (const asset of walk(LESSONS_DIR).filter((file) => /\.(?:html|css|js)$/.test(file))) {
-    if (!cached.has(path.basename(asset))) report(\`Service worker is missing lessons/\${path.basename(asset)}\`);
+    if (!cached.has(path.basename(asset))) report("Service worker is missing lessons/" + path.basename(asset));
   }
 }
 
@@ -124,17 +124,18 @@ const jsFiles = walk(ROOT).filter((file) => file.endsWith(".js"));
 for (const file of jsFiles) {
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) {
-    report(\`JavaScript syntax error in \${path.relative(ROOT, file)}:\n\${(result.stderr || result.stdout || "node --check failed").trim()}\`);
+    report("JavaScript syntax error in " + path.relative(ROOT, file) + ":\n" +
+      (result.stderr || result.stdout || "node --check failed").trim());
   }
 }
 
 if (errors.length) {
-  console.error(\`\nValidation failed: \${errors.length} issue(s).\`);
+  console.error("\nValidation failed: " + errors.length + " issue(s).");
   process.exit(1);
 }
 
 console.log("Repository validation passed.");
-console.log(\`Lessons: \${lessonFiles.length}, numbered continuously from 001.\`);
-console.log(\`Links: checked \${htmlFiles.length} HTML files and \${cssFiles.length} CSS files.\`);
-console.log(\`JavaScript: syntax checked \${jsFiles.length} files.\`);
+console.log("Lessons: " + lessonFiles.length + ", numbered continuously from 001.");
+console.log("Links: checked " + htmlFiles.length + " HTML files and " + cssFiles.length + " CSS files.");
+console.log("JavaScript: syntax checked " + jsFiles.length + " files.");
 console.log("Homepage, progress tracker and service-worker lesson assets are synchronized.");
