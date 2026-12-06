@@ -126,7 +126,7 @@ if ([questHtmlPath, questJsPath, questCssPath, glassCssPath].every(file => fs.ex
   const questJs = fs.readFileSync(questJsPath, "utf8");
   const glassCss = fs.readFileSync(glassCssPath, "utf8");
   const academy = fs.readFileSync(path.join(ROOT, "academy.js"), "utf8");
-  const worker = fs.readFileSync(serviceWorkerPath, "utf8");
+  const worker = fs.readFileSync(path.join(ROOT, "service-worker.js"), "utf8");
   if (!/<body\b[^>]*class=["'][^"']*\bcq-page-body\b/i.test(questHtml) ||
       !/<div\s+id=["']cqMount["']/.test(questHtml)) {
     report("Campus Quest standalone page must opt into the game layout and provide its mount point.");
