@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 054: REST APIs, HTTP methods, status codes, Express architecture, Zod validation, pagination, filtering, sorting, versioning and hospital backend design.">
+<title>Lesson 054 — REST APIs & Hospital Backend Design | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-054.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-054.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html#curriculum">Curriculum</a><a href="lesson-053.html">Lesson 053</a><a href="#homework">Build challenge</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 054 · INTERMEDIATE → ADVANCED</p><h1>REST APIs & hospital backend design: <em>make the frontend talk to the backend</em></h1><p class="subtitle">Design reliable HTTP endpoints, validate every request, paginate large datasets, secure hospital workflows and build a maintainable Express + TypeScript API.</p><div class="meta"><span>HTTP + REST</span><span>EXPRESS</span><span>TYPESCRIPT</span><span>PRISMA</span><span>20 PARTS</span></div></section>
+<section class="chapter intro-card"><p class="label">THE DISASTER WE'RE SOLVING</p><p>The receptionist needs patients, doctors need appointments, billing needs invoices and the browser needs a safe way to ask the backend for all of it. The browser must not receive the database master key.</p><blockquote>Frontend: “Give me patient 101.”<br>Backend: “Who are you, what may you access, and is this request valid?”<br>Database: “Here is only the data the query is allowed to return.”</blockquote><div class="callout"><strong>Mission:</strong> build a predictable API boundary between the user interface, business rules and PostgreSQL. Examples use synthetic data. A real hospital system needs privacy, clinical safety, retention, audit and security controls appropriate to its jurisdiction.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#p1">What is an API?</a><a href="#p2">HTTP requests + responses</a><a href="#p3">HTTP methods</a><a href="#p4">Status codes</a><a href="#p5">REST resource design</a><a href="#p6">Express application</a><a href="#p7">Zod validation</a><a href="#p8">Controllers + services + repositories</a><a href="#p9">Pagination</a><a href="#p10">Filtering</a><a href="#p11">Sorting</a><a href="#p12">Response formats + errors</a><a href="#p13">API versioning</a><a href="#p14">Authentication + authorization</a><a href="#p15">Rate limiting + security</a><a href="#p16">Safe appointment booking</a><a href="#p17">Payment idempotency</a><a href="#p18">API testing + OpenAPI</a><a href="#p19">API mathematics</a><a href="#homework">Homework</a><a href="#exam">Exam</a></nav>
+<section class="chapter" id="p1"><p class="label">PART 01</p><h2>WHAT THE HELL IS AN API?</h2><p>API means <strong>Application Programming Interface</strong>. It defines how software components communicate. In our hospital, React is the receptionist's screen, Express is the processing department and PostgreSQL is the filing room. The frontend asks the backend for work; it does not connect directly to the database.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Layer</th><th>Responsibility</th><th>Hospital analogy</th></tr></thead><tbody><tr><td>Frontend</td><td>Collect input and display results</td><td>Receptionist's computer</td></tr><tr><td>Backend API</td><td>Authenticate, authorize, validate and apply rules</td><td>Hospital processing department</td></tr><tr><td>Database</td><td>Persist and retrieve records</td><td>Secure filing room</td></tr></tbody></table></div><pre><code>GET /api/v1/patients
+
+{
+  "success": true,
+  "data": [
+    { "id": "patient_001", "name": "Rahul Sharma" },
+    { "id": "patient_002", "name": "Priya Verma" }
+  ]
+}</code></pre><p>JSON (JavaScript Object Notation) is a common text format for exchanging structured data. It resembles JavaScript objects, but JSON has stricter syntax: keys and strings use double quotes, and it cannot contain functions, comments or <code>undefined</code>.</p></section>
+<section class="chapter" id="p2"><p class="label">PART 02</p><h2>HTTP REQUESTS AND RESPONSES</h2><p>HTTP is the protocol used for request/response communication between clients and servers. A request commonly has a method, URL, headers and sometimes a body.</p><pre><code>POST /api/v1/patients HTTP/1.1
+Host: hospital.example.com
+Content-Type: application/json
+Authorization: Bearer ACCESS_TOKEN
+
+{
+  "name": "Rahul Sharma",
+  "age": 35
+}</code></pre><p>The server returns a status line, headers and an optional body:</p><pre><code>HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "success": true,
+  "data": { "id": "patient_003", "name": "Rahul Sharma" }
+}</code></pre><p><code>Content-Type</code> describes the representation being sent. <code>Authorization</code> carries credentials. A bearer token must be protected in transit with HTTPS and handled carefully; never paste real tokens into logs or lessons.</p></section>
+<section class="chapter" id="p3"><p class="label">PART 03</p><h2>THE FIVE IMPORTANT HTTP METHODS</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Method</th><th>Common purpose</th><th>Safe?</th><th>Idempotent?</th></tr></thead><tbody><tr><td>GET</td><td>Retrieve a resource</td><td>Yes</td><td>Yes</td></tr><tr><td>POST</td><td>Create or process</td><td>No</td><td>Not generally</td></tr><tr><td>PUT</td><td>Replace a resource representation</td><td>No</td><td>Yes</td></tr><tr><td>PATCH</td><td>Partially update a resource</td><td>No</td><td>Depends on implementation</td></tr><tr><td>DELETE</td><td>Delete a resource</td><td>No</td><td>Yes</td></tr></tbody></table></div><h3>GET — retrieve</h3><pre><code>const response = await fetch("/api/v1/patients");
+if (!response.ok) throw new Error("Request failed");
+const result = await response.json();
+console.log(result.data);</code></pre><p>GET should not intentionally change server state. It is safe and idempotent.</p><h3>POST — create or process</h3><pre><code>const response = await fetch("/api/v1/patients", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ name: "Anita Sharma", age: 29 })
+});
+const result = await response.json();</code></pre><p><code>JSON.stringify()</code> converts a JavaScript value to JSON text. A POST may create a new resource each time it is repeated unless the API adds deduplication or idempotency behavior.</p><h3>PUT — replace</h3><pre><code>PUT /api/v1/patients/patient_001
+{ "name": "Rahul Sharma", "age": 36 }</code></pre><p>Repeating the same replacement should leave the resource in the same intended state. PUT is idempotent by HTTP semantics.</p><h3>PATCH — partially update</h3><pre><code>PATCH /api/v1/patients/patient_001
+{ "age": 36 }</code></pre><p>Only the selected field is changed. Whether a PATCH operation is idempotent depends on its design. Setting age to 36 is repeatable; “increment age by one” is not.</p><h3>DELETE — remove or deactivate</h3><pre><code>DELETE /api/v1/patients/patient_001</code></pre><p>Repeating a delete should have the same intended end state, even if the later response is 404 or 204. Hospital medical records often require retention or archival rather than physical deletion. An endpoint may therefore deactivate a record instead of destroying it.</p><div class="callout"><strong>Idempotent:</strong> repeating the same request has the same intended effect as performing it once. This does not require every repeated response to have identical status or body.</div></section>
+<section class="chapter" id="p4"><p class="label">PART 04</p><h2>HTTP STATUS CODES — THE SERVER'S ANSWER</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Status</th><th>Meaning</th><th>Hospital example</th></tr></thead><tbody><tr><td>200</td><td>OK</td><td>Patient retrieved</td></tr><tr><td>201</td><td>Created</td><td>Patient registered</td></tr><tr><td>202</td><td>Accepted</td><td>Report generation queued</td></tr><tr><td>204</td><td>No Content</td><td>Successful delete/deactivation with no body</td></tr><tr><td>400</td><td>Bad Request</td><td>Malformed request syntax</td></tr><tr><td>401</td><td>Unauthorized</td><td>Missing or invalid authentication</td></tr><tr><td>403</td><td>Forbidden</td><td>Authenticated user lacks permission</td></tr><tr><td>404</td><td>Not Found</td><td>Patient does not exist or is not visible</td></tr><tr><td>409</td><td>Conflict</td><td>Appointment slot already claimed</td></tr><tr><td>422</td><td>Unprocessable Content</td><td>Input fails semantic validation</td></tr><tr><td>429</td><td>Too Many Requests</td><td>Rate limit exceeded</td></tr><tr><td>500</td><td>Internal Server Error</td><td>Unexpected backend failure</td></tr><tr><td>502</td><td>Bad Gateway</td><td>Upstream service returned an invalid response</td></tr><tr><td>503</td><td>Service Unavailable</td><td>Backend temporarily unavailable</td></tr></tbody></table></div><h3>401 vs 403</h3><p><strong>401:</strong> the request has not established a valid identity. <strong>403:</strong> the server knows the identity, but that user is not allowed to perform the action. A receptionist without a valid login gets 401; an authenticated receptionist trying an admin-only operation gets 403.</p><h3>409 — conflict</h3><p>Two receptionists may try to book the same slot. The database must enforce the constraint; the losing request can receive 409 Conflict. A frontend availability check alone cannot prevent concurrent booking.</p></section>
+<section class="chapter" id="p5"><p class="label">PART 05</p><h2>REST RESOURCE DESIGN</h2><p>REST means Representational State Transfer. It is an architectural style with constraints such as a uniform interface, stateless interactions and cacheability where appropriate. A REST-style API organizes URLs around resources; the HTTP method describes the operation.</p><pre><code>GET    /api/v1/patients
+POST   /api/v1/patients
+GET    /api/v1/patients/:id
+PATCH  /api/v1/patients/:id
+DELETE /api/v1/patients/:id
+
+GET    /api/v1/doctors
+GET    /api/v1/appointments
+POST   /api/v1/appointments
+POST   /api/v1/appointments/:id/cancellation
+GET    /api/v1/invoices/:id
+POST   /api/v1/payments</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Resource</th><th>Endpoint family</th><th>Purpose</th></tr></thead><tbody><tr><td>Patients</td><td><code>/api/v1/patients</code></td><td>Patient management</td></tr><tr><td>Doctors</td><td><code>/api/v1/doctors</code></td><td>Profiles and availability</td></tr><tr><td>Appointments</td><td><code>/api/v1/appointments</code></td><td>Booking and cancellation</td></tr><tr><td>Admissions</td><td><code>/api/v1/admissions</code></td><td>Inpatient workflows</td></tr><tr><td>Prescriptions</td><td><code>/api/v1/prescriptions</code></td><td>Medication orders</td></tr><tr><td>Lab orders</td><td><code>/api/v1/lab-orders</code></td><td>Laboratory workflows</td></tr><tr><td>Invoices</td><td><code>/api/v1/invoices</code></td><td>Billing</td></tr><tr><td>Payments</td><td><code>/api/v1/payments</code></td><td>Payment processing</td></tr></tbody></table></div><p>Avoid action-heavy paths such as <code>/getAllPatients</code> when a resource-oriented route and method express the operation more clearly. Some explicit action subresources, such as cancellation, are reasonable when they represent a workflow rather than a simple field update.</p></section>
+<section class="chapter" id="p6"><p class="label">PART 06</p><h2>BUILD YOUR FIRST EXPRESS API</h2><p>Install the tools in a Node.js project:</p><pre><code>npm install express zod
+npm install -D typescript tsx @types/node @types/express</code></pre><pre><code>hospital-backend/
+├── src/
+│   ├── app.ts
+│   ├── routes/patient.routes.ts
+│   ├── controllers/patient.controller.ts
+│   ├── services/patient.service.ts
+│   ├── repositories/patient.repository.ts
+│   ├── middleware/validate.middleware.ts
+│   ├── middleware/error.middleware.ts
+│   ├── schemas/patient.schema.ts
+│   └── lib/prisma.ts
+└── package.json</code></pre><p>Separate responsibilities so HTTP handling, business rules and database access do not become one enormous spaghetti file.</p><pre><code>// src/app.ts
+import express from "express";
+import patientRoutes from "./routes/patient.routes";
+import { errorHandler } from "./middleware/error.middleware";
+
+const app = express();
+app.use(express.json({ limit: "32kb" }));
+app.get("/health", (_req, res) =&gt; res.status(200).json({
+  success: true, message: "Hospital API is running"
+}));
+app.use("/api/v1/patients", patientRoutes);
+app.use(errorHandler); // register after routes
+export default app;</code></pre><p><code>express.json()</code> parses JSON request bodies. The size limit helps prevent oversized payloads from consuming excessive resources. In production, configure proxy trust, CORS, HTTPS, logging and security middleware deliberately.</p></section>
+<section class="chapter" id="p7"><p class="label">PART 07</p><h2>REQUEST VALIDATION WITH ZOD</h2><p>Never blindly trust frontend input. Browser validation helps users; backend validation protects the API because clients can be modified or bypassed.</p><pre><code>// src/schemas/patient.schema.ts
+import { z } from "zod";
+
+export const createPatientSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  age: z.number().int().min(0).max(120),
+  phone: z.string().trim().min(8).max(20)
+});
+export type CreatePatientInput = z.infer&lt;typeof createPatientSchema&gt;;</code></pre><p><code>safeParse()</code> returns a success/failure result. <code>z.infer</code> derives a TypeScript type from the runtime schema. This age field is a simplified teaching example; real systems should model date of birth and demographic requirements rather than treating a stored age as permanently accurate.</p><pre><code>// src/middleware/validate.middleware.ts
+import { Request, Response, NextFunction } from "express";
+import { ZodType } from "zod";
+
+export function validateBody(schema: ZodType) {
+  return (req: Request, res: Response, next: NextFunction) =&gt; {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(422).json({
+        success: false,
+        message: "Validation failed",
+        errors: result.error.issues.map(issue =&gt; ({
+          field: issue.path.join("."), message: issue.message
+        }))
+      });
+    }
+    req.body = result.data;
+    next();
+  };
+}</code></pre><p>Use separate schemas for create, update, query and path parameters. A PATCH schema should make allowed fields optional while preventing clients from changing protected fields such as internal IDs, roles or audit columns.</p></section>
+<section class="chapter" id="p8"><p class="label">PART 08</p><h2>CONTROLLERS, SERVICES AND REPOSITORIES</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Layer</th><th>Responsibility</th></tr></thead><tbody><tr><td>Route</td><td>Maps method/path to middleware and controller</td></tr><tr><td>Middleware</td><td>Authentication, authorization, validation and request context</td></tr><tr><td>Controller</td><td>Reads HTTP input and formats HTTP response</td></tr><tr><td>Service</td><td>Business rules and workflows</td></tr><tr><td>Repository</td><td>Database queries and persistence</td></tr></tbody></table></div><pre><code>// patient.repository.ts — assumes a generated Prisma client
+export const patientRepository = {
+  findAll() {
+    return prisma.patient.findMany({
+      orderBy: { createdAt: "desc" }
+    });
+  },
+  findById(id: string) {
+    return prisma.patient.findUnique({ where: { id } });
+  },
+  create(data: CreatePatientInput) {
+    return prisma.patient.create({ data });
+  }
+};</code></pre><pre><code>// patient.service.ts
+export const patientService = {
+  async getPatient(id: string) {
+    const patient = await patientRepository.findById(id);
+    if (!patient) throw new AppError(404, "PATIENT_NOT_FOUND");
+    return patient;
+  },
+  createPatient(data: CreatePatientInput) {
+    return patientRepository.create(data);
+  }
+};</code></pre><pre><code>// patient.routes.ts
+const router = Router();
+router.get("/", patientController.getPatients);
+router.get("/:id", patientController.getPatient);
+router.post("/", validateBody(createPatientSchema), patientController.createPatient);
+export default router;</code></pre><p>The repository examples assume a shared Prisma instance and a matching <code>Patient</code> model. Adapt field names to your real schema. Do not add layers just to create folders; each layer should own a clear responsibility.</p></section>
+<section class="chapter" id="p9"><p class="label">PART 09</p><h2>PAGINATION — STOP SENDING 100,000 PATIENTS AT ONCE</h2><p>Pagination splits a large result into smaller pages. Offset pagination uses page and limit:</p><pre><code>GET /api/v1/patients?page=5&amp;limit=20</code></pre><p>Formula:</p><div class="formula">offset = (page − 1) × limit</div><p>Page 5, limit 20: <strong>(5 − 1) × 20 = 80</strong>. Skip 80 rows and return the next 20.</p><pre><code>const page = 5;
+const limit = 20;
+const skip = (page - 1) * limit; // 80
+
+const [patients, total] = await prisma.$transaction([
+  prisma.patient.findMany({
+    skip, take: limit,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }]
+  }),
+  prisma.patient.count()
+]);
+
+return {
+  patients, total, page, limit,
+  totalPages: Math.ceil(total / limit)
+};</code></pre><p>Stable ordering needs a unique tie-breaker, such as <code>id</code>, when timestamps can match. Validate query parameters: page must be a positive safe integer, limit must be within a sensible maximum (for example 100). Reject malformed input rather than silently accepting negative or enormous values.</p><h3>Cursor pagination</h3><p>Offset pagination can become expensive at large offsets and records can shift as new rows are inserted. Cursor pagination continues from a stable ordering key:</p><pre><code>const patients = await prisma.patient.findMany({
+  take: 10,
+  skip: cursor ? 1 : 0,
+  ...(cursor ? { cursor: { id: cursor } } : {}),
+  orderBy: { id: "asc" }
+});</code></pre><p>This example assumes the ID is a suitable ordered cursor. Production cursors should encode the indexed ordering values, be validated, and use a deterministic sort. Cursor pagination improves continuity but does not create a frozen snapshot across separate requests.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Offset</th><th>Cursor</th></tr></thead><tbody><tr><td>Simple page numbers</td><td>Continuation token / position</td></tr><tr><td>Useful for many admin tables</td><td>Useful for large changing feeds</td></tr><tr><td>Large offsets can be expensive</td><td>Can seek from indexed keys</td></tr><tr><td>Insertions can shift page boundaries</td><td>More stable with deterministic ordering</td></tr></tbody></table></div></section>
+<section class="chapter" id="p10"><p class="label">PART 10</p><h2>FILTERING — ASK THE DATABASE FOR WHAT YOU NEED</h2><p>Do not download 100,000 patients and filter them in React. Send filters to the API:</p><pre><code>GET /api/v1/patients?search=Rahul&amp;status=ACTIVE&amp;minAge=30</code></pre><pre><code>const patients = await prisma.patient.findMany({
+  where: {
+    isActive: true,
+    age: { gte: 30 },
+    name: { contains: "Rahul", mode: "insensitive" }
+  }
+});</code></pre><p>Combine filters with Prisma's <code>AND</code>, <code>OR</code> and <code>NOT</code> operators. Validate every query parameter and define which filters are supported. Never concatenate user input into SQL text. Use parameterized values and a controlled mapping from public filter names to known model fields.</p></section>
+<section class="chapter" id="p11"><p class="label">PART 11</p><h2>SORTING — ALLOWLIST THE FIELD</h2><pre><code>GET /api/v1/patients?sortBy=createdAt&amp;order=desc</code></pre><pre><code>const allowedSortFields = ["createdAt", "name"] as const;
+type SortField = typeof allowedSortFields[number];
+
+function getSortField(value: unknown): SortField {
+  if (typeof value === "string" &&
+      (allowedSortFields as readonly string[]).includes(value)) {
+    return value as SortField;
+  }
+  return "createdAt";
+}
+
+const sortBy = getSortField(req.query.sortBy);
+const order = req.query.order === "asc" ? "asc" : "desc";
+const patients = await prisma.patient.findMany({
+  orderBy: { [sortBy]: order }
+});</code></pre><p>Never let a request invent arbitrary SQL identifiers or fragments. SQL parameters represent values, not column names or sort directions. Allowlist those identifiers in application code.</p></section>
+<section class="chapter" id="p12"><p class="label">PART 12</p><h2>CONSISTENT RESPONSE FORMATS AND CENTRAL ERRORS</h2><pre><code>// Success
+{
+  "success": true,
+  "message": "Patients retrieved successfully",
+  "data": [],
+  "meta": { "page": 1, "limit": 10, "total": 100, "totalPages": 10 }
+}
+
+// Error
+{
+  "success": false,
+  "message": "Patient not found",
+  "error": { "code": "PATIENT_NOT_FOUND" }
+}</code></pre><p>Consistency makes frontend code predictable. Never expose stack traces, database errors, secrets or unnecessary patient information in production responses.</p><pre><code>// error.middleware.ts
+export class AppError extends Error {
+  constructor(public status: number, public code: string) {
+    super(code);
+  }
+}
+
+export function errorHandler(error: unknown, req: Request,
+  res: Response, next: NextFunction) {
+  if (res.headersSent) return next(error);
+  if (error instanceof AppError) {
+    return res.status(error.status).json({
+      success: false,
+      message: error.status === 404 ? "Resource not found" : "Request failed",
+      error: { code: error.code }
+    });
+  }
+  req.log?.error?.({ err: error }, "Unhandled API error");
+  return res.status(500).json({
+    success: false, message: "Internal server error",
+    error: { code: "INTERNAL_SERVER_ERROR" }
+  });
+}</code></pre><p>Adapt logging to your logger; the optional <code>req.log</code> illustrates structured logging and is not part of Express by default. Express error middleware has four parameters and is registered after routes. Typed application errors are safer than deciding status codes from arbitrary error-message strings.</p></section>
+<section class="chapter" id="p13"><p class="label">PART 13</p><h2>API VERSIONING AND COMPATIBILITY</h2><p>An older frontend may expect <code>{ id, name }</code> while a new backend returns <code>{ patient: { id, fullName } }</code>. That breaking change can break deployed clients.</p><pre><code>/api/v1/patients
+/api/v2/patients</code></pre><p>Keep V1 compatible while clients migrate to V2. Version when the public contract changes incompatibly, not for every internal refactor. Document deprecation dates, migration steps and support windows. URL versioning is common, though header-based versioning is another option.</p></section>
+<section class="chapter" id="p14"><p class="label">PART 14</p><h2>AUTHENTICATION, AUTHORIZATION AND RESOURCE ACCESS</h2><p>Lesson 053 covered identity and permissions. Apply those controls to every protected endpoint:</p><ol><li>Verify the session or token.</li><li>Identify the authenticated user from trusted server-side context.</li><li>Check account state and role/permission.</li><li>Check access to the specific patient, invoice or appointment.</li><li>Audit sensitive reads and changes where required.</li></ol><pre><code>type UserRole = "ADMIN" | "DOCTOR" | "RECEPTIONIST";
+function allowRoles(...roles: UserRole[]) {
+  return (req: AuthRequest, res: Response, next: NextFunction) =&gt; {
+    if (!req.user) return res.status(401).json({ message: "Login required" });
+    if (!roles.includes(req.user.role))
+      return res.status(403).json({ message: "Permission denied" });
+    next();
+  };
+}
+router.post("/", authenticate, allowRoles("ADMIN", "RECEPTIONIST"),
+  validateBody(createPatientSchema), patientController.createPatient);</code></pre><p>This is illustrative: define and populate a typed <code>req.user</code> only after verifying credentials. Role checks are not enough; scope database queries to records the user may access. Never trust a role, user ID or admin flag submitted in the request body.</p></section>
+<section class="chapter" id="p15"><p class="label">PART 15</p><h2>RATE LIMITING AND API SECURITY</h2><p>Install a rate limiter:</p><pre><code>npm install express-rate-limit</code></pre><pre><code>import rateLimit from "express-rate-limit";
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false
+});
+app.use("/api/", apiLimiter);</code></pre><p>This is a basic global example. Set stricter limits for login, password reset and expensive searches. In a multi-instance deployment, use a shared store so each server does not maintain an isolated counter.</p><ul><li>Use HTTPS and secure session/token handling.</li><li>Set strict body-size limits and validate path, query and body inputs.</li><li>Configure CORS for trusted origins; CORS is not authentication.</li><li>Use CSRF protection for cookie-authenticated state changes.</li><li>Apply authorization at role and individual-resource levels.</li><li>Use database constraints, parameterized queries and audit logs.</li><li>Never log passwords, access tokens, payment credentials or unnecessary medical data.</li></ul></section>
+<section class="chapter" id="p16"><p class="label">PART 16</p><h2>APPOINTMENT BOOKING — THE REAL CONCURRENCY TEST</h2><pre><code>POST /api/v1/appointments
+{
+  "patientId": "patient_001",
+  "doctorId": "doctor_001",
+  "scheduledAt": "2026-12-07T10:00:00.000Z"
+}</code></pre><p>The backend must verify patient and doctor existence, permission, schedule, time zone, slot duration, eligibility and current booking state. A read-then-create check is unsafe:</p><pre><code>// Unsafe under concurrency
+const existing = await prisma.appointment.findFirst({
+  where: { doctorId, scheduledAt }
+});
+if (!existing) {
+  await prisma.appointment.create({ data: { patientId, doctorId, scheduledAt } });
+}</code></pre><p>Two requests can both observe no booking and both attempt an insert. Enforce the invariant in PostgreSQL. A dedicated slot model can use a unique key:</p><pre><code>model DoctorSlot {
+  id          String   @id @default(cuid())
+  doctorId    String
+  scheduledAt DateTime
+  appointment Appointment?
+  @@unique([doctorId, scheduledAt])
+}</code></pre><p>Claim the slot and create the appointment in one transaction. Catch the unique-constraint conflict and map it to HTTP 409. A unique timestamp is only a simplified model: production scheduling must define duration, time zones, cancellation, rescheduling, recurring schedules and capacity.</p></section>
+<section class="chapter" id="p17"><p class="label">PART 17</p><h2>PAYMENT IDEMPOTENCY — DON'T CHARGE TWICE</h2><p>A payment request may time out after the provider has processed it. The frontend retries because it cannot tell whether the first request succeeded. Use an idempotency key:</p><pre><code>POST /api/v1/payments
+Idempotency-Key: 2d9b4a7c-example-key</code></pre><p>Persist the key, authenticated account, request fingerprint and final result. Enforce uniqueness in the database and coordinate key reservation with the payment workflow. A retry with the same key and same request returns the stored result; reusing the key with a different request should be rejected. Coordinate external payment providers using their idempotency support and durable state transitions. A header by itself does not provide idempotency.</p></section>
+<section class="chapter" id="p18"><p class="label">PART 18</p><h2>TEST YOUR API AND DOCUMENT IT</h2><pre><code>npm install -D vitest supertest @types/supertest</code></pre><pre><code>import { describe, it, expect } from "vitest";
+import request from "supertest";
+import app from "../src/app";
+
+describe("Hospital API", () =&gt; {
+  it("returns API health", async () =&gt; {
+    const response = await request(app).get("/health");
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+  });
+});</code></pre><p>Also test missing authentication, forbidden roles, patient-level access, invalid input, missing resources, pagination boundaries, invalid sorting, duplicate appointment races, payment retries and database failures. Use synthetic data and isolated test databases.</p><p>OpenAPI describes endpoints, methods, parameters, request/response schemas, authentication and status codes. Swagger UI can present that contract as an interactive reference. Keep docs and implementation synchronized.</p></section>
+<section class="chapter" id="p19"><p class="label">PART 19</p><h2>MATHEMATICS ALONGSIDE JAVASCRIPT</h2><h3>Pagination</h3><p>750 patients ÷ 25 per page = <strong>30 pages</strong>.</p><h3>Offset</h3><p>Page 12 with 25 per page: (12 − 1) × 25 = <strong>275</strong>.</p><h3>Throughput</h3><p>36,000 requests in one hour: 36,000 ÷ 3,600 = <strong>10 requests/second</strong> on average.</p><h3>Average latency</h3><p>For 100, 200, 150, 250 and 300 ms: total 1,000 ÷ 5 = <strong>200 ms</strong>.</p><pre><code>const latencies = [100, 200, 150, 250, 300];
+const total = latencies.reduce((sum, value) =&gt; sum + value, 0);
+const average = total / latencies.length;
+console.log(average); // 200</code></pre><div class="formula">requests per second = requests in interval ÷ seconds in interval</div><p>Average latency is not enough to understand user experience. Also measure percentiles such as p50, p95 and p99, plus error rate and throughput under realistic load.</p></section>
+<section class="chapter" id="homework"><p class="label">YOUR BUILD CHALLENGE</p><h2>BUILD A COMPLETE HOSPITAL API</h2><p id="homeworkCount">0 / 5 completed</p><div class="progress-track"><span id="homeworkBar"></span></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-homework><span>Build GET, POST, PATCH and deactivate patient endpoints with Zod validation.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Add validated pagination, search, filtering and allowlisted sorting.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Protect routes with authentication, role permissions and patient-level access checks.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Implement appointment booking with a database-enforced slot constraint and conflict response.</span></label><label class="homework-item"><input type="checkbox" data-homework><span>Test success, invalid input, unauthorized access, pagination and simultaneous booking requests.</span></label></div><button class="reset-homework" id="resetHomework" type="button">Reset homework</button></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>LESSON 054 EXAMINATION</h2><p class="exam-intro" id="examIntro">0/8 answered · Pass mark: 6/8</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><h3>1. Which method commonly retrieves patient records?</h3><label><input type="radio" name="q1" value="a"> POST</label><label><input type="radio" name="q1" value="b"> GET</label><label><input type="radio" name="q1" value="c"> DELETE</label></div>
+<div class="question" data-answer="c"><h3>2. Which status code means a resource was created?</h3><label><input type="radio" name="q2" value="a"> 200</label><label><input type="radio" name="q2" value="b"> 404</label><label><input type="radio" name="q2" value="c"> 201</label></div>
+<div class="question" data-answer="b"><h3>3. What does idempotent mean?</h3><label><input type="radio" name="q3" value="a"> Request always fails</label><label><input type="radio" name="q3" value="b"> Repeating it has the same intended effect</label><label><input type="radio" name="q3" value="c"> Request is encrypted</label></div>
+<div class="question" data-answer="a"><h3>4. Offset for page 6 with limit 20?</h3><label><input type="radio" name="q4" value="a"> 100</label><label><input type="radio" name="q4" value="b"> 120</label><label><input type="radio" name="q4" value="c"> 80</label></div>
+<div class="question" data-answer="c"><h3>5. Which status indicates insufficient permission?</h3><label><input type="radio" name="q5" value="a"> 401</label><label><input type="radio" name="q5" value="b"> 201</label><label><input type="radio" name="q5" value="c"> 403</label></div>
+<div class="question" data-answer="b"><h3>6. Where should hospital business rules generally live?</h3><label><input type="radio" name="q6" value="a"> CSS</label><label><input type="radio" name="q6" value="b"> Service layer</label><label><input type="radio" name="q6" value="c"> Browser console</label></div>
+<div class="question" data-answer="a"><h3>7. Why validate input on the backend?</h3><label><input type="radio" name="q7" value="a"> Frontend validation can be bypassed</label><label><input type="radio" name="q7" value="b"> To make buttons prettier</label><label><input type="radio" name="q7" value="c"> To replace the database</label></div>
+<div class="question" data-answer="c"><h3>8. What prevents a doctor slot being booked twice under concurrency?</h3><label><input type="radio" name="q8" value="a"> A CSS class</label><label><input type="radio" name="q8" value="b"> A frontend alert</label><label><input type="radio" name="q8" value="c"> A database-enforced unique constraint</label></div>
+<div class="exam-actions"><button type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Retry exam</button></div><p class="exam-result" id="examResult" aria-live="polite">Your result will appear here.</p></form></section>
+<section class="chapter"><p class="label">LESSON COMPLETE</p><h2>WHAT YOU CAN NOW DO</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Skill gained</th></tr></thead><tbody><tr><td>HTTP + REST</td><td>Design predictable resource endpoints</td></tr><tr><td>Methods + status codes</td><td>Communicate operation outcomes correctly</td></tr><tr><td>Express architecture</td><td>Separate routes, controllers, services and repositories</td></tr><tr><td>Zod validation</td><td>Reject malformed and untrusted input</td></tr><tr><td>Pagination + filtering + sorting</td><td>Query large datasets efficiently and safely</td></tr><tr><td>Versioning + errors</td><td>Maintain a stable API contract</td></tr><tr><td>Security + concurrency</td><td>Protect patient access and booking workflows</td></tr><tr><td>Testing + OpenAPI</td><td>Verify and document the API</td></tr></tbody></table></div><div class="callout"><strong>Next:</strong> Lesson 055 — Advanced API Engineering: Async Operations, Background Jobs, Message Queues, Redis, Caching, Webhooks, Real-Time Updates, WebSockets and Hospital Notification Systems.</div></section>
+<section class="chapter next-lesson"><p class="label">COMING NEXT</p><h2>LESSON 055 — BACKGROUND JOBS & REAL-TIME SYSTEMS</h2><p>Move slow work out of HTTP requests, process events reliably and send live hospital notifications.</p><a class="lesson-link" href="../index.html#curriculum">Back to the curriculum <span>↗</span></a></section>
+</main><footer class="lesson-footer"><a href="lesson-053.html">← Previous: Lesson 053</a><a href="../index.html#curriculum">All lessons ↑</a><span>JavaScript University · Learn · Practise · Build</span></footer></body></html>
