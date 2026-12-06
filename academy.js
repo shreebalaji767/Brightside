@@ -109,7 +109,7 @@
     deleteExercise(id) { const current = read(); current.saved = (current.saved || []).filter(item => item.id !== id); write(current); return current.saved; }
   };
   const quest = document.createElement("script");
-  quest.src = location.pathname.includes("/lessons/") ? "../campus-quest.js" : "campus-quest.js";
+  quest.src = location.pathname.includes("/lessons/") ? "../campus-quest.js?v=launcher-2" : "campus-quest.js?v=launcher-2";
   quest.async = true;
   document.head.append(quest);
 })();
