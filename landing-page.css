@@ -165,3 +165,54 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
  .hero-minimal .hero-lead{max-width:330px!important;margin-top:20px!important;font-size:.94rem!important}
  .hero-minimal .hero-actions{margin-top:27px!important}
 }
+
+
+/* Keep the minimal landing screen within the viewport without phantom scrolling. */
+html:has(body.landing-page),
+body.landing-page{
+  min-height:100%;
+  height:100%;
+  overflow:hidden!important;
+}
+body.landing-page{
+  min-height:100svh;
+  min-height:100dvh;
+}
+body.landing-page main#top{
+  height:calc(100svh - 74px);
+  height:calc(100dvh - 74px);
+  min-height:0!important;
+  overflow:hidden;
+}
+body.landing-page .hero-minimal{
+  box-sizing:border-box!important;
+  width:100%;
+  height:100%;
+  min-height:0!important;
+  padding:clamp(20px,5vh,56px) 24px!important;
+  overflow:hidden;
+}
+body.landing-page .hero-minimal .hero-copy{
+  max-height:100%;
+}
+@media(max-width:650px){
+  body.landing-page main#top{
+    height:calc(100svh - 66px);
+    height:calc(100dvh - 66px);
+  }
+  body.landing-page .hero-minimal{
+    padding:clamp(18px,4vh,36px) 22px!important;
+  }
+}
+@media(max-height:620px){
+  body.landing-page .hero-minimal h1{
+    font-size:clamp(2.4rem,8vh,4.5rem)!important;
+  }
+  body.landing-page .hero-minimal .hero-lead{
+    margin-top:16px!important;
+    line-height:1.55!important;
+  }
+  body.landing-page .hero-minimal .hero-actions{
+    margin-top:20px!important;
+  }
+}
