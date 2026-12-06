@@ -71,7 +71,7 @@ const rows = await prisma.$queryRaw`
 CREATE POLICY patient_read_policy ON "Patient"
 FOR SELECT
 USING ("id" = current_setting('app.current_patient_id', true));</code></pre><p>Set a transaction-local identity context from trusted backend code:</p><pre><code>await prisma.$transaction(async tx =&gt; {
-  await tx.$executeRaw`
+  await tx.$queryRaw`
     SELECT set_config('app.current_patient_id', ${patientId}, true)
   `;
   return tx.patient.findMany();
