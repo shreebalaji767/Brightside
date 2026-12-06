@@ -116,6 +116,37 @@ for (const required of ["index.html", "academy.js", "service-worker.js", "manife
   if (!fs.existsSync(path.join(ROOT, required))) report("Required project file missing: " + required);
 }
 
+
+const questHtmlPath = path.join(ROOT, "campus-quest.html");
+const questJsPath = path.join(ROOT, "campus-quest.js");
+const questCssPath = path.join(ROOT, "campus-quest-page.css");
+const glassCssPath = path.join(ROOT, "glass-system.css");
+if ([questHtmlPath, questJsPath, questCssPath, glassCssPath].every(file => fs.existsSync(file))) {
+  const questHtml = fs.readFileSync(questHtmlPath, "utf8");
+  const questJs = fs.readFileSync(questJsPath, "utf8");
+  const glassCss = fs.readFileSync(glassCssPath, "utf8");
+  const academy = fs.readFileSync(path.join(ROOT, "academy.js"), "utf8");
+  const worker = fs.readFileSync(serviceWorkerPath, "utf8");
+  if (!/<body\\b[^>]*class=["'][^"']*\\bcq-page-body\\b/i.test(questHtml) ||
+      !/<div\\s+id=["']cqMount["']/.test(questHtml)) {
+    report("Campus Quest standalone page must opt into the game layout and provide its mount point.");
+  }
+  if (!questJs.includes('const launcher = isQuestPage ? ""') ||
+      !questJs.includes('if (!isQuestPage) return;')) {
+    report("Campus Quest must render only its launcher on ordinary pages.");
+  }
+  if (!glassCss.includes("HARD GUARD: game panels must never appear on ordinary site pages")) {
+    report("Global CSS must prevent Campus Quest game panels from appearing outside the standalone game page.");
+  }
+  if (!academy.includes("campus-quest.js?v=launcher-2")) {
+    report("Campus Quest launcher script must use a cache-busted URL on ordinary pages.");
+  }
+  if (!worker.includes("Game assets are network-first") ||
+      !worker.includes("campus-quest\\\\.js|campus-quest-page\\\\.css")) {
+    report("Service worker must fetch fresh Campus Quest assets before using cached copies.");
+  }
+}
+
 const htmlFiles = walk(ROOT).filter(file => file.endsWith(".html"));
 const htmlInfo = new Map();
 for (const file of htmlFiles) {
