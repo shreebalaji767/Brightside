@@ -112,7 +112,7 @@ for (const number of lessonNumbers) {
   }
 }
 
-for (const required of ["index.html", "academy.js", "service-worker.js", "manifest.webmanifest"]) {
+for (const required of ["index.html", "campus.html", "academy.js", "service-worker.js", "manifest.webmanifest"]) {
   if (!fs.existsSync(path.join(ROOT, required))) report("Required project file missing: " + required);
 }
 
@@ -169,12 +169,12 @@ for (const file of htmlFiles) {
   htmlInfo.set(path.normalize(file), { raw, clean, ids });
 }
 
-const homepage = htmlInfo.get(path.join(ROOT, "index.html"));
+const homepage = htmlInfo.get(path.join(ROOT, "campus.html"));
 if (homepage) {
   const linked = [...homepage.raw.matchAll(/lessons\/lesson-(\d{3})\.html/g)].map(match => Number(match[1]));
   const unique = [...new Set(linked)].sort((a, b) => a - b);
   if (unique.length !== expectedNumbers.length || unique.some((number, index) => number !== expectedNumbers[index])) {
-    report("Homepage lesson links do not match the complete published lesson sequence.");
+    report("Course homepage lesson links do not match the complete published lesson sequence.");
   }
 }
 
