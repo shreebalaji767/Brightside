@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 022: Master JavaScript Promises, resolve, reject, then, catch, finally, chaining, Promise combinators, the event loop and API requests.">
+<title>Lesson 022 — Promises & Promise Chaining | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-022.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css">
+<link rel="icon" type="image/png" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-022.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+<link rel="stylesheet" href="../glass-system.css?v=1"></head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-021.html">Lesson 021</a><a href="../practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 022</p><h1>PROMISES: <em>HOW JAVASCRIPT HANDLES FUTURE RESULTS WITHOUT CALLBACK HELL 🚀</em></h1><p class="subtitle">Resolve · Reject · Then · Catch · Finally · Chaining · Promise combinators · JavaScript + Asynchronous Programming + Logic</p><div class="meta"><span>PROMISE STATES</span><span>CHAINING</span><span>ERROR HANDLING</span><span>API REQUESTS</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 022 OF 023</b><a href="lesson-021.html">← Previous lesson</a><a href="../index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#problem">Why Promises?</a><a href="#states">Promise states</a><a href="#create">Create a Promise</a><a href="#resolve">Resolve & then</a><a href="#reject">Reject & catch</a><a href="#finally">Finally</a><a href="#chain">Promise chaining</a><a href="#errors">Errors & recovery</a><a href="#static">Resolve & reject helpers</a><a href="#all">Promise.all()</a><a href="#combinators">Other combinators</a><a href="#loop">Promises & event loop</a><a href="#project">Laboratory project</a><a href="#fetch">Fetch & APIs</a><a href="#mistakes">Common mistakes</a><a href="#math">Mathematics lab</a><a href="#exam">Exam</a><a href="#homework">Homework</a></nav>
+<section class="chapter" id="problem"><p class="label">WELCOME BACK, PROGRAMMER · PART 01</p><h2>What the hell is a Promise?</h2><p>In Lesson 021, we learned that JavaScript can schedule work for later. Now imagine a hospital laboratory. A doctor orders a blood test. The lab needs time to process it. The doctor cannot receive the result immediately. The operation might succeed, fail, or still be working.</p><p>A Promise is JavaScript's object for representing the eventual outcome of an operation. It is not a guarantee that success will happen. It is a handle for a value that may become available later—or for a reason explaining why it failed.</p><h3>The callback return-value trap</h3><pre><code>function getLabResult() {
+  setTimeout(() => {
+    return "Hemoglobin: 13 g/dL";
+  }, 3000);
+}
+const result = getLabResult();
+console.log(result); // undefined</code></pre><p>The return statement belongs to the timer callback, not to <code>getLabResult()</code>. The outer function finishes immediately. Its caller receives <code>undefined</code>; the later callback cannot travel backwards in time and change that already-returned value.</p><div class="note"><b>Promise idea:</b> return a Promise now. The Promise will later communicate the successful value or the rejection reason to code that is waiting for its outcome.</div></section>
+<section class="chapter" id="states"><p class="label">PART 02</p><h2>Three states: pending, fulfilled, rejected.</h2><div class="promise-states"><article><span class="state-dot pending"></span><b>PENDING</b><p>The operation has not settled yet. The lab is still processing the sample.</p></article><article><span class="state-dot fulfilled"></span><b>FULFILLED</b><p>The operation succeeded and has a fulfillment value. The report is ready.</p></article><article><span class="state-dot rejected"></span><b>REJECTED</b><p>The operation failed and has a rejection reason. The sample was unusable.</p></article></div><p>A Promise starts pending. It can become fulfilled or rejected. Those two outcomes are called <b>settled</b>. A settled Promise never changes its state again.</p><p>Terminology matters: <b>fulfilled</b> means success; <b>rejected</b> means failure; <b>settled</b> means either one. A Promise is not “running” just because its state is pending—the work may be performed by a timer, browser API, server, or other operation.</p></section>
+<section class="chapter" id="create"><p class="label">PART 03</p><h2>Create a Promise with <code>new Promise()</code>.</h2><pre><code>const myPromise = new Promise((resolve, reject) => {
+  // Start or coordinate an operation here.
+});</code></pre><div class="table-wrap"><table><thead><tr><th>Part</th><th>Meaning</th></tr></thead><tbody><tr><td><code>new Promise()</code></td><td>Constructs a Promise object</td></tr><tr><td><code>resolve</code></td><td>Fulfills the Promise (or adopts the state of a supplied Promise/thenable)</td></tr><tr><td><code>reject</code></td><td>Rejects the Promise with a reason</td></tr><tr><td>Executor</td><td>The function passed to the constructor; it runs immediately</td></tr></tbody></table></div><p>Important: the executor function runs synchronously when you construct the Promise. Promise handlers such as <code>.then()</code> still run asynchronously as microtasks after the current JavaScript stack completes.</p><pre><code>console.log("A");
+const promise = new Promise((resolve) => {
+  console.log("B — executor runs now");
+  resolve("C — future result");
+});
+promise.then(value => console.log(value));
+console.log("D");
+
+// A, B — executor runs now, D, C — future result</code></pre></section>
+<section class="chapter" id="resolve"><p class="label">PART 04</p><h2><code>resolve()</code> and <code>.then()</code>: success path.</h2><p>Call <code>resolve(value)</code> to fulfill the Promise with a value. Attach <code>.then()</code> to receive that value:</p><pre><code>const labPromise = new Promise((resolve, reject) => {
+  resolve("Blood test completed");
+});
+
+labPromise.then((result) => {
+  console.log(result);
+});</code></pre><p>Output: <code>Blood test completed</code>. The <code>result</code> parameter receives the fulfillment value.</p><h3>A laboratory delay</h3><pre><code>const labPromise = new Promise((resolve) => {
+  console.log("Laboratory received the sample.");
+  setTimeout(() => {
+    resolve("Test completed successfully!");
+  }, 3000);
+});
+
+labPromise.then(result => console.log(result));</code></pre><p>The executor logs immediately and schedules a timer. The Promise remains pending until the timer calls <code>resolve()</code>. Once fulfilled, the registered <code>.then()</code> reaction is queued as a microtask.</p><div class="note"><b>Even an already-fulfilled Promise does not call its .then() handler inline.</b> Promise reaction callbacks are asynchronous microtasks.</div></section>
+<section class="chapter" id="reject"><p class="label">PART 05</p><h2><code>reject()</code> and <code>.catch()</code>: failure path.</h2><pre><code>const labPromise = new Promise((resolve, reject) => {
+  const sampleIsValid = false;
+  if (sampleIsValid) {
+    resolve("Test completed successfully.");
+  } else {
+    reject(new Error("Invalid blood sample."));
+  }
+});
+
+labPromise
+  .then(result => console.log("SUCCESS:", result))
+  .catch(error => console.log("ERROR:", error.message));</code></pre><p>Because the sample is invalid, the Promise rejects. The success handler is skipped and <code>.catch()</code> receives the rejection reason. Prefer rejecting with an <code>Error</code> object: it has a useful message and stack trace.</p><h3>Executor return values are ignored</h3><pre><code>const promise = new Promise((resolve, reject) => {
+  return "Hello"; // does NOT fulfill the Promise
+});
+// It stays pending forever.
+
+const correct = new Promise(resolve => {
+  resolve("Hello");
+});</code></pre><p>An ordinary <code>return</code> from the executor does not settle the Promise. Use <code>resolve()</code> or <code>reject()</code>. If the executor throws synchronously, the constructor turns that thrown error into a rejection.</p></section>
+<section class="chapter" id="finally"><p class="label">PART 06</p><h2><code>.finally()</code>: cleanup either way.</h2><p>Use <code>.finally()</code> for work that should happen after settlement regardless of success or failure: hide a loading indicator, re-enable a button, stop a spinner, or release a temporary resource.</p><pre><code>processLabTest()
+  .then(result => console.log("Result:", result))
+  .catch(error => console.error("Problem:", error.message))
+  .finally(() => {
+    console.log("Laboratory process finished.");
+  });</code></pre><p><code>.finally()</code> normally preserves the original fulfillment value or rejection reason. If its callback throws or returns a rejected Promise, the Promise returned by <code>.finally()</code> becomes rejected with that new failure. It is not a replacement for <code>.catch()</code> when you need to handle an error.</p><div class="table-wrap"><table><thead><tr><th>Method</th><th>Runs when</th><th>Purpose</th></tr></thead><tbody><tr><td><code>.then()</code></td><td>Fulfilled</td><td>Handle success</td></tr><tr><td><code>.catch()</code></td><td>Rejected</td><td>Handle failure or recover</td></tr><tr><td><code>.finally()</code></td><td>Either settled outcome</td><td>Cleanup</td></tr></tbody></table></div></section>
+<section class="chapter" id="chain"><p class="label">PART 07</p><h2>Promise chaining: a conveyor belt of future results.</h2><p>Imagine a patient workflow: register patient → generate patient ID → calculate fee → create receipt. Nested callbacks can become callback hell. Promise chains keep the steps flatter:</p><pre><code>registerPatient()
+  .then(patient => generatePatientId(patient))
+  .then(id => calculateFee(id))
+  .then(fee => generateReceipt(fee))
+  .then(receipt => console.log(receipt))
+  .catch(error => console.error("Workflow failed:", error));</code></pre><p>Each call to <code>.then()</code> returns a new Promise. If a handler returns a normal value, the next Promise fulfills with that value. If it returns another Promise, the chain waits for that Promise to settle and adopts its outcome. If it throws, the next Promise rejects.</p><h3>Follow the values</h3><pre><code>Promise.resolve(10)
+  .then(number => {
+    console.log(number);
+    return number * 2;
+  })
+  .then(number => {
+    console.log(number);
+    return number + 5;
+  })
+  .then(number => console.log(number));
+
+// 10, 20, 25</code></pre><div class="formula">10 × 2 = 20 &nbsp; → &nbsp; 20 + 5 = 25</div><h3>Forgetting return means passing undefined</h3><pre><code>Promise.resolve(10)
+  .then(number => {
+    number * 2; // no return
+  })
+  .then(result => console.log(result)); // undefined
+
+// Correct:
+Promise.resolve(10)
+  .then(number => number * 2)
+  .then(result => console.log(result)); // 20</code></pre><p><b>Golden rule:</b> if the next step needs the value or Promise produced by this step, return it.</p></section>
+<section class="chapter" id="errors"><p class="label">PART 08</p><h2>Errors travel down the chain.</h2><pre><code>Promise.resolve(10)
+  .then(number => {
+    console.log("Step 1:", number);
+    return number * 2;
+  })
+  .then(number => {
+    console.log("Step 2:", number);
+    throw new Error("Something went wrong!");
+  })
+  .then(number => console.log("Skipped:", number))
+  .catch(error => console.log("Caught:", error.message));</code></pre><p>The third <code>.then()</code> is skipped. The rejection continues until a rejection handler catches it.</p><h3>A catch can recover</h3><pre><code>Promise.reject(new Error("Server unavailable"))
+  .catch(error => {
+    console.log("Error:", error.message);
+    return "Using backup server";
+  })
+  .then(result => console.log(result));</code></pre><p>Returning a normal value from <code>.catch()</code> fulfills the Promise returned by that catch, so the next success handler runs. If the catch throws or returns a rejected Promise, the chain remains rejected.</p><pre><code>Promise.reject(new Error("Original error"))
+  .catch(error => {
+    console.log(error.message);
+    throw new Error("Recovery failed");
+  })
+  .catch(error => console.log(error.message));</code></pre><p>Output: <code>Original error</code>, then <code>Recovery failed</code>.</p></section>
+<section class="chapter" id="static"><p class="label">PART 09</p><h2><code>Promise.resolve()</code> and <code>Promise.reject()</code>.</h2><p>These static methods create already-settled Promises without writing <code>new Promise()</code>.</p><pre><code>Promise.resolve("Success!")
+  .then(value => console.log(value));
+
+Promise.reject(new Error("Failure!"))
+  .catch(error => console.log(error.message));</code></pre><p><code>Promise.resolve(value)</code> adopts a Promise or thenable supplied to it; otherwise it fulfills with that value. <code>Promise.reject(reason)</code> creates a rejected Promise with that reason. They are useful when a function needs to return a Promise consistently.</p></section>
+<section class="chapter" id="all"><p class="label">PART 10</p><h2><code>Promise.all()</code>: wait for every success.</h2><p>A hospital dashboard might need patient details, billing information and lab status. <code>Promise.all()</code> accepts an iterable of values and Promises. Its returned Promise fulfills with an array of results when every input fulfills. The result order matches the input order, not completion order.</p><pre><code>const patient = Promise.resolve("Patient: Ramesh");
+const billing = Promise.resolve("Bill: ₹500");
+const lab = Promise.resolve("Lab: Completed");
+
+Promise.all([patient, billing, lab])
+  .then(results => console.log(results));</code></pre><h3>Different completion times</h3><pre><code>const first = new Promise(resolve => setTimeout(() => resolve("First"), 3000));
+const second = new Promise(resolve => setTimeout(() => resolve("Second"), 1000));
+const third = new Promise(resolve => setTimeout(() => resolve("Third"), 2000));
+
+Promise.all([first, second, third])
+  .then(results => console.log(results));
+// ["First", "Second", "Third"] — input order</code></pre><p>If any input rejects, the combined Promise rejects with that rejection reason. This is often called fail-fast behaviour. It does <b>not</b> cancel the other operations; they may continue in the background.</p></section>
+<section class="chapter" id="combinators"><p class="label">PART 11</p><h2>Four Promise combinators.</h2><div class="table-wrap"><table><thead><tr><th>Method</th><th>Fulfills when</th><th>Rejects when</th></tr></thead><tbody><tr><td><code>Promise.all()</code></td><td>Every input fulfills</td><td>Any input rejects</td></tr><tr><td><code>Promise.allSettled()</code></td><td>Every input settles (always fulfills for a normal iterable)</td><td>Only if iteration itself fails</td></tr><tr><td><code>Promise.race()</code></td><td>First input to settle fulfills</td><td>First input to settle rejects</td></tr><tr><td><code>Promise.any()</code></td><td>First input to fulfill</td><td>All inputs reject (AggregateError)</td></tr></tbody></table></div><h3><code>Promise.allSettled()</code></h3><pre><code>const tasks = [
+  Promise.resolve("Patient record loaded"),
+  Promise.reject(new Error("Billing service failed")),
+  Promise.resolve("Lab report loaded")
+];
+Promise.allSettled(tasks).then(results => console.log(results));
+// Each entry: { status: "fulfilled", value: ... }
+// or: { status: "rejected", reason: ... }</code></pre><p>Use it when you need the outcome of every operation, even if some fail.</p><h3><code>Promise.race()</code></h3><pre><code>const slow = new Promise(resolve => setTimeout(() => resolve("Slow"), 3000));
+const fast = new Promise(resolve => setTimeout(() => resolve("Fast"), 1000));
+Promise.race([slow, fast]).then(console.log); // Fast</code></pre><p>The first input to settle wins, whether it fulfills or rejects. This does not cancel the losers.</p><h3><code>Promise.any()</code></h3><pre><code>const first = Promise.reject("Server 1 failed");
+const second = new Promise(resolve => setTimeout(() => resolve("Server 2 responded"), 1000));
+const third = new Promise(resolve => setTimeout(() => resolve("Server 3 responded"), 2000));
+Promise.any([first, second, third]).then(console.log); // Server 2 responded</code></pre><p>It ignores rejections while waiting for the first fulfillment. If all inputs reject, it rejects with an <code>AggregateError</code> containing the individual reasons.</p></section>
+<section class="chapter" id="loop"><p class="label">PART 12 · CONNECT TO LESSON 021</p><h2>Promise callbacks and the event loop.</h2><pre><code>console.log("A");
+Promise.resolve().then(() => console.log("B"));
+console.log("C");
+// A, C, B</code></pre><p>The Promise is fulfilled, but its <code>.then()</code> reaction is queued as a microtask. Synchronous code continues and prints C. After the current JavaScript execution completes, the microtask runs and prints B.</p><pre><code>console.log("Start");
+setTimeout(() => console.log("Timer 1"), 0);
+Promise.resolve()
+  .then(() => {
+    console.log("Promise 1");
+    setTimeout(() => console.log("Timer 2"), 0);
+  })
+  .then(() => console.log("Promise 2"));
+console.log("End");
+
+// Start, End, Promise 1, Promise 2, Timer 1, Timer 2</code></pre><p>First the synchronous logs. Then the Promise microtasks are drained. The first Promise handler schedules Timer 2, but Promise 2 is another microtask and runs before the event loop processes the timer tasks. In this browser example, Timer 1 was scheduled first, so it is processed before Timer 2 once both are eligible.</p></section>
+<section class="chapter" id="project"><p class="label">PART 13 · BUILD A REAL PROJECT</p><h2>🏥 Project 022 — Hospital laboratory result simulator.</h2><p>Build a tiny learning application that accepts a demo patient name, simulates a lab test, displays a loading state, and handles success or a damaged sample. This is a programming demonstration only: it does not generate, store or interpret real medical results.</p><div class="lab-card promise-app"><span class="academy-kicker">POTATO GENERAL HOSPITAL · TRAINING ENVIRONMENT</span><h3>Laboratory result desk</h3><label for="patientName">Demo patient name</label><input id="patientName" type="text" maxlength="60" placeholder="Enter a fictional patient name"><label for="sampleStatus">Sample condition</label><select id="sampleStatus"><option value="valid">Valid sample — simulate success</option><option value="invalid">Damaged sample — simulate rejection</option></select><button class="primary" id="testButton" type="button">Process demonstration test</button><p id="loading" class="loading-message" aria-live="polite"></p><section id="result" class="lab-result" aria-live="polite">Your simulated result will appear here.</section><p class="note">Fictional training data only. The displayed value is hard-coded sample text, not a clinical measurement or medical advice.</p></div><h3>How the Promise is used</h3><pre><code>function processLabTest(patientName, sampleStatus) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (sampleStatus === "invalid") {
+        reject(new Error("The sample was damaged."));
+        return;
+      }
+      resolve({
+        patient: patientName,
+        test: "Demonstration blood panel",
+        status: "Completed",
+        simulatedValue: "Example value — not a real result"
+      });
+    }, 1800);
+  });
+}</code></pre><p>The function returns a Promise immediately. The timer later settles it. The caller decides what to do with the fulfilled object or the rejection.</p></section>
+<section class="chapter" id="fetch"><p class="label">PART 14 · REAL-WORLD API BASICS</p><h2><code>fetch()</code> returns a Promise.</h2><p>Applications use APIs to communicate with servers: login services, online stores, booking systems, and patient-management backends. <code>fetch()</code> makes an HTTP request and returns a Promise for a Response object.</p><pre><code>fetch("https://jsonplaceholder.typicode.com/users/1")
+  .then(response => {
+    if (!response.ok) {
+      throw new Error("HTTP error: " + response.status);
+    }
+    return response.json();
+  })
+  .then(user => {
+    console.log("Name:", user.name);
+    console.log("Email:", user.email);
+  })
+  .catch(error => {
+    console.error("Request failed:", error.message);
+  });</code></pre><p><code>response.json()</code> also returns a Promise because reading and parsing the response body is asynchronous. That's why it is returned from the first <code>.then()</code>.</p><div class="note"><b>Critical fetch detail:</b> fetch generally rejects for network-level failures, but HTTP responses such as 404 or 500 do not automatically reject. Check <code>response.ok</code> and throw an error when the status is not successful. Also remember that a browser may block a request because of CORS rules.</div></section>
+<section class="chapter" id="mistakes"><p class="label">PART 15</p><h2>Common Promise mistakes.</h2><h3>1. Forgetting to return the Promise</h3><pre><code>function getPatient() {
+  fetch("/api/patient"); // caller receives undefined
+}
+function getPatientCorrectly() {
+  return fetch("/api/patient");
+}</code></pre><h3>2. Forgetting return inside .then()</h3><pre><code>fetch("/api/patient")
+  .then(response => {
+    response.json(); // next step receives undefined
+  });
+
+fetch("/api/patient")
+  .then(response => response.json()); // returned correctly</code></pre><h3>3. Wrapping an existing Promise unnecessarily</h3><pre><code>// Unnecessary wrapper:
+function getData() {
+  return new Promise((resolve, reject) => {
+    fetch("/api/data").then(resolve).catch(reject);
+  });
+}
+// Simpler:
+function getData() {
+  return fetch("/api/data");
+}</code></pre><h3>4. Assuming fetch rejects for HTTP 404</h3><p>It generally does not. Inspect <code>response.ok</code> and throw if the status is not acceptable.</p><h3>5. Forgetting to handle a rejection</h3><p>Attach a suitable rejection handler at the right boundary. An unhandled rejection makes debugging difficult and may be reported by the host environment.</p></section>
+<section class="chapter" id="math"><p class="label">PART 16 · MATHEMATICS LAB 🧮</p><h2>Calculate a demonstration hospital bill through a Promise chain.</h2><p>Consultation ₹500 + laboratory ₹800 + medicine ₹350:</p><div class="formula">500 + 800 + 350 = ₹1,650</div><p>10% discount = ₹1,650 × 0.10 = ₹165. Final amount = ₹1,650 − ₹165 = ₹1,485.</p><pre><code>const billPromise = Promise.resolve({
+  consultation: 500,
+  laboratory: 800,
+  medicine: 350
+});
+
+billPromise
+  .then(bill => bill.consultation + bill.laboratory + bill.medicine)
+  .then(total => {
+    const discount = total * 0.10;
+    return total - discount;
+  })
+  .then(finalBill => console.log("Final bill:", finalBill));
+// Final bill: 1485</code></pre><p>Why <code>0.10</code>? Because 10 ÷ 100 = 0.10. If the patient pays ₹2,000, change = ₹2,000 − ₹1,485 = ₹515. Real billing systems need server-side validation, secure records and careful money representation (often integer paise).</p></section>
+<section class="chapter" id="exam"><p class="label">PART 17 · FINAL EXAM</p><h2>Promises examination.</h2><p>Eight questions. Pass mark: 6/8.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="a"><b>1. What is a Promise?</b><label><input type="radio" name="q1" value="a"> An object representing an eventual result</label><label><input type="radio" name="q1" value="b"> A loop that repeats forever</label><label><input type="radio" name="q1" value="c"> A CSS animation</label></div>
+<div class="question" data-answer="b"><b>2. Which three states can a Promise have?</b><label><input type="radio" name="q2" value="a"> Start, stop, pause</label><label><input type="radio" name="q2" value="b"> Pending, fulfilled, rejected</label><label><input type="radio" name="q2" value="c"> Open, closed, loading</label></div>
+<div class="question" data-answer="c"><b>3. Which method handles a rejection?</b><label><input type="radio" name="q3" value="a"> .then()</label><label><input type="radio" name="q3" value="b"> .finally()</label><label><input type="radio" name="q3" value="c"> .catch()</label></div>
+<div class="question" data-answer="a"><b>4. What does the Promise executor do?</b><label><input type="radio" name="q4" value="a"> Runs immediately when the Promise is constructed</label><label><input type="radio" name="q4" value="b"> Waits until .then() is called</label><label><input type="radio" name="q4" value="c"> Runs only after a timer</label></div>
+<div class="question" data-answer="b"><b>5. What does a .then() handler's returned value become?</b><label><input type="radio" name="q5" value="a"> The original Promise changes in place</label><label><input type="radio" name="q5" value="b"> The fulfillment value of the next Promise in the chain</label><label><input type="radio" name="q5" value="c"> A timer identifier</label></div>
+<div class="question" data-answer="c"><b>6. What does Promise.all() do if one input rejects?</b><label><input type="radio" name="q6" value="a"> It cancels all other operations</label><label><input type="radio" name="q6" value="b"> It ignores the rejection</label><label><input type="radio" name="q6" value="c"> The combined Promise rejects</label></div>
+<div class="question" data-answer="a"><b>7. Which combinator waits for every input to settle?</b><label><input type="radio" name="q7" value="a"> Promise.allSettled()</label><label><input type="radio" name="q7" value="b"> Promise.race()</label><label><input type="radio" name="q7" value="c"> Promise.any()</label></div>
+<div class="question" data-answer="b"><b>8. Why check response.ok after fetch()?</b><label><input type="radio" name="q8" value="a"> fetch rejects automatically for every HTTP error</label><label><input type="radio" name="q8" value="b"> HTTP 404/500 responses generally still fulfill fetch's Promise</label><label><input type="radio" name="q8" value="c"> It converts JSON into JavaScript</label></div>
+<div class="exam-actions"><button class="primary" type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/8 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">PART 18 · HOMEWORK</p><h2>Promises under pressure. The potato examiner is watching.</h2><ol><li><b>Predict the output:</b> explain why <code>A</code> and <code>D</code> print before the Promise values in the sample chain from Part 12.</li><li><b>Create a Promise:</b> wait two seconds; fulfill with <code>"Payment successful"</code> when the amount is positive, otherwise reject with an Error.</li><li><b>Promise chain:</b> start at 5, multiply by 10, add 25, divide by 5, then print the result.</li><li><b>Promise.all():</b> create three fulfilled Promises for patient, billing and lab demo data; display the combined array.</li><li><b>API practice:</b> fetch <code>https://jsonplaceholder.typicode.com/users</code>, check <code>response.ok</code>, parse JSON and print each user's name.</li><li><b>Extra challenge:</b> use <code>Promise.allSettled()</code> for three operations where one fails. Display each status without losing the successful results.</li></ol></section>
+<section class="chapter"><p class="label">LESSON 022 · SUMMARY</p><h2>What you can now do.</h2><ul><li>Explain pending, fulfilled, rejected and settled Promise states</li><li>Create Promises and use resolve and reject</li><li>Handle success, failure and cleanup with then, catch and finally</li><li>Build chains, return values and recover from errors</li><li>Use Promise.resolve, Promise.reject, all, allSettled, race and any</li><li>Explain why Promise handlers run as microtasks</li><li>Fetch API data and check HTTP response status</li><li>Build a simulated laboratory workflow and calculate a bill</li></ul></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 023</span><h2>ASYNC/AWAIT: MAKING ASYNCHRONOUS JAVASCRIPT LOOK LIKE NORMAL CODE</h2><p>Async functions · await · try/catch/finally · sequential versus concurrent operations · Promise.all with await · API requests · sample patient dashboard.</p><a class="primary" href="lesson-023.html">Start Lesson 023 ↗</a></section>
+</main><footer class="lesson-footer"><a href="lesson-021.html">← Previous: Lesson 021</a><a href="../index.html">JavaScript University home</a><span>LESSON 022 · PROMISES</span></footer><script src="../lesson-campus-nav.js" defer></script></body></html>

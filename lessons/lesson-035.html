@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 035: learn PostgreSQL, UUIDs, constraints, joins, node-postgres, connection pools, transactions, migrations, pagination, indexes and build a professional hospital backend.">
+<title>Lesson 035 — PostgreSQL & Professional Backend Databases | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-035.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1">
+<link rel="icon" type="image/png" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-035.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-036.html">Lesson 036</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 035 · BEGINNER → INTERMEDIATE</p><h1>PostgreSQL: moving from a small database to <em>professional backend database development</em></h1><p class="subtitle">Build a professional database, connect it to Express.js, manage relationships, use UUIDs, connection pools, migrations and store real application data.</p><div class="meta"><span>JAVASCRIPT + SQL</span><span>POSTGRESQL</span><span>31 PARTS</span><span>HOSPITAL BACKEND</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 034, we learned SQL and connected Express to SQLite. Our application could store patients permanently, retrieve and update records, connect patients to doctors, calculate statistics, and use joins and transactions.</p><p>Now imagine an application with 10,000 patients, 500 doctors, 100,000 appointments, billing records, medicine inventory and multiple staff members using it at the same time.</p><p>We need a database designed for reliable, concurrent, structured data management. Meet <strong>PostgreSQL</strong>.</p><p>And no, the elephant does not eat your patient records. Probably.</p></section>
+<nav class="toc"><b>IN THIS LESSON</b>
+<a href="#part-01">PART 01 · WHAT IS POSTGRESQL?</a><a href="#part-02">PART 02 · INSTALL POSTGRESQL</a><a href="#part-03">PART 03 · WHAT IS PSQL?</a><a href="#part-04">PART 04 · CREATE A DATABASE</a><a href="#part-05">PART 05 · CREATE YOUR FIRST TABLE</a><a href="#part-06">PART 06 · POSTGRESQL DATA TYPES</a><a href="#part-07">PART 07 · INSERT DATA & RETURNING</a><a href="#part-08">PART 08 · UUID IDENTIFIERS</a><a href="#part-09">PART 09 · DATABASE CONSTRAINTS</a><a href="#part-10">PART 10 · PATIENTS, DOCTORS & APPOINTMENTS</a><a href="#part-11">PART 11 · INSERT RELATED RECORDS</a><a href="#part-12">PART 12 · POSTGRESQL JOINS</a><a href="#part-13">PART 13 · CONNECT POSTGRESQL TO NODE.JS</a><a href="#part-14">PART 14 · ENVIRONMENT VARIABLES</a><a href="#part-15">PART 15 · CONNECTION POOLING</a><a href="#part-16">PART 16 · FIRST QUERY FROM JAVASCRIPT</a><a href="#part-17">PART 17 · CREATE DATABASE TABLES</a><a href="#part-18">PART 18 · BUILD A PATIENT CONTROLLER</a><a href="#part-19">PART 19 · VALIDATE UUIDS</a><a href="#part-20">PART 20 · CREATE ROUTES</a><a href="#part-21">PART 21 · START EXPRESS</a><a href="#part-22">PART 22 · TEST THE API</a><a href="#part-23">PART 23 · TRANSACTIONS WITH A POOL</a><a href="#part-24">PART 24 · DATABASE MIGRATIONS</a><a href="#part-25">PART 25 · PAGINATION</a><a href="#part-26">PART 26 · SQL STATISTICS</a><a href="#part-27">PART 27 · EXPLAIN & INDEXES</a><a href="#part-28">PART 28 · DATABASE SECURITY</a><a href="#part-29">PART 29 · PROJECT STRUCTURE</a><a href="#part-30">PART 30 · INTERACTIVE QUIZ</a><a href="#part-31">PART 31 · HOMEWORK</a><a href="#learned">WHAT YOU HAVE LEARNED</a><a href="#next-036">NEXT · LESSON 036</a></nav>
+
+<section class="chapter" id="part-01"><p class="label">PART 01</p><h2>WHAT IS POSTGRESQL?</h2><p><strong>PostgreSQL</strong> is an open-source relational database management system (RDBMS). Open-source means its source code is publicly available under its license. Relational means it organizes data into tables and relationships. A database management system stores, queries, updates and protects information.</p><p>PostgreSQL is often shortened to <strong>Postgres</strong>. Both names refer to the same database system. Official website: <a href="https://www.postgresql.org/" target="_blank" rel="noopener noreferrer">PostgreSQL</a>.</p><h3>SQLite vs PostgreSQL</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Feature</th><th>SQLite</th><th>PostgreSQL</th></tr></thead><tbody><tr><td>Architecture</td><td>Embedded database engine</td><td>Client-server database</td></tr><tr><td>Storage</td><td>Usually one database file</td><td>Database server manages storage</td></tr><tr><td>Setup</td><td>Very simple</td><td>Server setup or managed hosting</td></tr><tr><td>Data types</td><td>Flexible type system</td><td>Rich, strongly defined types</td></tr><tr><td>Concurrency</td><td>Good for many local use cases</td><td>Designed for concurrent database workloads</td></tr><tr><td>Common learning use</td><td>Small apps and local storage</td><td>Professional backend systems</td></tr></tbody></table></div><p>Neither is universally better. SQLite is excellent for many applications. PostgreSQL is especially useful when an application needs a dedicated database server, concurrent access, sophisticated queries and advanced relational features.</p><h3>Client-server architecture</h3><pre><code>EXPRESS APPLICATION
+        |
+        v
+POSTGRESQL DRIVER (pg)
+        |
+        v
+POSTGRESQL SERVER
+        |
+        v
+DATABASE + TABLES + INDEXES</code></pre><p>Express sends SQL through a driver. PostgreSQL executes it and returns rows or a result status. The database server can run on the same computer or another machine.</p></section>
+
+<section class="chapter" id="part-02"><p class="label">PART 02</p><h2>INSTALL POSTGRESQL</h2><p>You can install PostgreSQL locally or use a managed PostgreSQL service. For learning, a local installation is useful.</p><ul><li><a href="https://www.postgresql.org/download/windows/" target="_blank" rel="noopener noreferrer">Windows installer</a></li><li><a href="https://www.postgresql.org/download/macosx/" target="_blank" rel="noopener noreferrer">macOS installation options</a></li><li><a href="https://www.postgresql.org/download/linux/" target="_blank" rel="noopener noreferrer">Linux instructions</a></li></ul><p>During installation, you may choose the installation directory, server port, administrator password, locale and tools such as pgAdmin. PostgreSQL's default port is <code>5432</code>.</p><pre><code>3000 = Express development server
+5432 = PostgreSQL default port</code></pre><p>They are two different services. pgAdmin is a graphical interface for creating databases, running queries and inspecting records. <a href="https://www.pgadmin.org/" target="_blank" rel="noopener noreferrer">Official pgAdmin website</a>.</p><p>You can use pgAdmin or the command-line client <code>psql</code>. We'll work with SQL directly so you understand what is happening.</p></section>
+
+<section class="chapter" id="part-03"><p class="label">PART 03</p><h2>WHAT IS PSQL?</h2><p><code>psql</code> is PostgreSQL's interactive terminal client. It lets you communicate with PostgreSQL through SQL and special terminal commands.</p><pre><code>psql --version
+psql -U postgres
+psql -h localhost -p 5432 -U postgres</code></pre><p><code>-U</code> specifies the database user. <code>postgres</code> is commonly the initial administrative user. You may be asked for its password.</p><h3>Useful psql commands</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody><tr><td><code>\l</code></td><td>List databases</td></tr><tr><td><code>\c database_name</code></td><td>Connect to a database</td></tr><tr><td><code>\dt</code></td><td>List tables</td></tr><tr><td><code>\d table_name</code></td><td>Describe a table</td></tr><tr><td><code>\du</code></td><td>List roles</td></tr><tr><td><code>\q</code></td><td>Quit psql</td></tr></tbody></table></div><p>Important: commands such as <code>\l</code> are psql meta-commands, not ordinary SQL. They do not work in every SQL editor.</p></section>
+
+<section class="chapter" id="part-04"><p class="label">PART 04</p><h2>CREATE YOUR FIRST POSTGRESQL DATABASE</h2><p>Let's create a hospital database.</p><pre><code>CREATE DATABASE hospital_db;</code></pre><p>Then, from the psql prompt, connect:</p><pre><code>\c hospital_db</code></pre><p>A PostgreSQL server can contain several databases. Each database can contain schemas, tables, indexes and other objects.</p><h3>What is a schema?</h3><p>A schema is a namespace inside a database. It organizes database objects. PostgreSQL commonly uses a schema named <code>public</code>.</p><pre><code>CREATE SCHEMA hospital;
+
+CREATE TABLE hospital.patients (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL
+);</code></pre><p>The fully qualified name <code>hospital.patients</code> means schema <code>hospital</code>, table <code>patients</code>. Schemas help organize large applications.</p></section>
+
+<section class="chapter" id="part-05"><p class="label">PART 05</p><h2>CREATE YOUR FIRST POSTGRESQL TABLE</h2><pre><code>CREATE TABLE patients (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    age INTEGER NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre><ul><li><code>CREATE TABLE</code> creates a table.</li><li><code>INTEGER GENERATED ALWAYS AS IDENTITY</code> generates integer identifiers using an internal sequence.</li><li><code>PRIMARY KEY</code> uniquely identifies each row and cannot be NULL.</li><li><code>VARCHAR(100)</code> stores text with a declared maximum length of 100 characters.</li><li><code>NOT NULL</code> requires a value.</li><li><code>TIMESTAMPTZ</code> stores an instant with time-zone-aware input/output behavior. PostgreSQL normalizes the instant internally; it does not preserve the original named time zone.</li><li><code>DEFAULT NOW()</code> supplies the current timestamp when no value is provided.</li></ul></section>
+
+<section class="chapter" id="part-06"><p class="label">PART 06</p><h2>POSTGRESQL DATA TYPES</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Type</th><th>Example</th><th>Purpose</th></tr></thead><tbody><tr><td><code>INTEGER</code></td><td>25</td><td>Whole number</td></tr><tr><td><code>BIGINT</code></td><td>9000000000</td><td>Large whole number</td></tr><tr><td><code>NUMERIC(10,2)</code></td><td>1250.50</td><td>Exact decimal</td></tr><tr><td><code>REAL</code></td><td>98.6</td><td>Floating-point number</td></tr><tr><td><code>TEXT</code></td><td>'Amit'</td><td>Text</td></tr><tr><td><code>VARCHAR(100)</code></td><td>'Hansi'</td><td>Length-limited text</td></tr><tr><td><code>BOOLEAN</code></td><td>TRUE</td><td>True or false</td></tr><tr><td><code>DATE</code></td><td>'2026-12-05'</td><td>Calendar date</td></tr><tr><td><code>TIMESTAMPTZ</code></td><td>Timestamp</td><td>Time-zone-aware instant</td></tr><tr><td><code>UUID</code></td><td>UUID value</td><td>128-bit identifier</td></tr><tr><td><code>JSONB</code></td><td>JSON object</td><td>Structured JSON data</td></tr></tbody></table></div><h3>NUMERIC vs REAL: money is not a guessing game</h3><p>For a bill amount such as ₹1,250.50, use an exact decimal database type:</p><pre><code>amount NUMERIC(10,2)</code></pre><p>Floating-point values are approximate. JavaScript demonstrates this:</p><pre><code>console.log(0.1 + 0.2);
+// 0.30000000000000004</code></pre><p>The computer isn't drunk; binary floating-point cannot represent every decimal fraction exactly. For money, consider integer minor units (paise) or a decimal arithmetic library in JavaScript, together with an appropriate database type.</p></section>
+
+<section class="chapter" id="part-07"><p class="label">PART 07</p><h2>INSERT DATA AND RETURNING</h2><pre><code>INSERT INTO patients (name, age, city)
+VALUES
+    ('Amit', 32, 'Hansi'),
+    ('Pooja', 28, 'Hisar'),
+    ('Ravi', 45, 'Ambala');
+
+SELECT * FROM patients;</code></pre><p>The identity column generates IDs and <code>created_at</code> is populated automatically. PostgreSQL also supports <code>RETURNING</code>:</p><pre><code>INSERT INTO patients (name, age, city)
+VALUES ('Neha', 35, 'Chandigarh')
+RETURNING *;</code></pre><p>This inserts the row and returns the new record in the same statement. It is especially useful in backend APIs because you do not need a separate SELECT just to retrieve the inserted row.</p></section>
+
+<section class="chapter" id="part-08"><p class="label">PART 08</p><h2>UUID: IDENTIFIERS THAT ARE NOT SIMPLE COUNTERS</h2><p>Sequential IDs look like <code>1, 2, 3, 4</code>. UUID means <strong>Universally Unique Identifier</strong>. Example:</p><pre><code>550e8400-e29b-41d4-a716-446655440000</code></pre><p>A UUID is a 128-bit identifier. It can be generated independently by multiple systems with an extremely low collision probability. PostgreSQL supports the UUID type.</p><pre><code>CREATE TABLE doctors (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    specialization VARCHAR(100) NOT NULL
+);
+
+INSERT INTO doctors (name, specialization)
+VALUES ('Dr Sharma', 'Medicine')
+RETURNING *;</code></pre><p>UUIDs are useful in distributed systems and public-facing identifiers. But a UUID is <strong>not</strong> a security mechanism. It never replaces authentication or authorization.</p></section>
+
+<section class="chapter" id="part-09"><p class="label">PART 09</p><h2>CONSTRAINTS: MAKING THE DATABASE REFUSE NONSENSE</h2><p>Constraints are rules enforced by the database, even if an application forgets to validate something.</p><h3>UNIQUE</h3><pre><code>CREATE TABLE staff (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL
+);</code></pre><p>Two staff members cannot have the same non-NULL email in this table.</p><h3>CHECK</h3><pre><code>CREATE TABLE patient_profiles (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    age INTEGER CHECK (age >= 0 AND age <= 130)
+);</code></pre><p>The database rejects an age outside the allowed range.</p><h3>DEFAULT</h3><pre><code>CREATE TABLE appointments (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    status TEXT DEFAULT 'scheduled'
+);</code></pre><p>If no status is supplied, PostgreSQL uses <code>scheduled</code>.</p><h3>FOREIGN KEY</h3><p>A foreign key connects records across tables. We'll use it to connect appointments to existing patients and doctors.</p></section>
+
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>CREATE PATIENTS, DOCTORS AND APPOINTMENTS</h2><pre><code>CREATE TABLE patients (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    age INTEGER NOT NULL CHECK (age BETWEEN 0 AND 130),
+    city VARCHAR(100) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE doctors (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    specialization VARCHAR(100) NOT NULL,
+    experience INTEGER NOT NULL CHECK (experience >= 0)
+);
+
+CREATE TABLE appointments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id UUID NOT NULL REFERENCES patients(id),
+    doctor_id UUID NOT NULL REFERENCES doctors(id),
+    appointment_date TIMESTAMPTZ NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'scheduled'
+);</code></pre><p>An appointment must reference an existing patient and an existing doctor. If you supply a nonexistent ID, the foreign-key constraint rejects it. This is <strong>referential integrity</strong>: relationships remain valid according to database rules.</p></section>
+
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>INSERT RELATED RECORDS</h2><p>First create a doctor and retrieve the generated UUID:</p><pre><code>INSERT INTO doctors (name, specialization, experience)
+VALUES ('Dr Sharma', 'Medicine', 12)
+RETURNING id;</code></pre><p>Create a patient similarly:</p><pre><code>INSERT INTO patients (name, age, city)
+VALUES ('Amit', 32, 'Hansi')
+RETURNING id;</code></pre><p>Copy the actual UUIDs returned by PostgreSQL. Then use them to create the appointment:</p><pre><code>INSERT INTO appointments (
+    patient_id, doctor_id, appointment_date
+)
+VALUES (
+    'PASTE_PATIENT_UUID',
+    'PASTE_DOCTOR_UUID',
+    '2026-12-06 10:30:00+05:30'
+)
+RETURNING *;</code></pre><p>The placeholder strings above must be replaced with actual UUID values. Notice that the appointment stores IDs rather than duplicating the patient's and doctor's names. That is relational design.</p></section>
+
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>POSTGRESQL JOINS</h2><p>Retrieve appointment information with patient and doctor names:</p><pre><code>SELECT
+    appointments.id,
+    patients.name AS patient_name,
+    doctors.name AS doctor_name,
+    doctors.specialization,
+    appointments.appointment_date,
+    appointments.status
+FROM appointments
+JOIN patients ON appointments.patient_id = patients.id
+JOIN doctors ON appointments.doctor_id = doctors.id;</code></pre><p>One query combines related information from three tables.</p><h3>LEFT JOIN</h3><p>What if you want every patient, including those who have no appointments?</p><pre><code>SELECT
+    patients.name,
+    appointments.id AS appointment_id
+FROM patients
+LEFT JOIN appointments
+    ON appointments.patient_id = patients.id;</code></pre><p>LEFT JOIN keeps all rows from the left table. If a patient has no appointment, the appointment columns are NULL. This is useful for finding patients who have never booked, doctors with no appointments, and departments with no activity.</p></section>
+
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>CONNECT POSTGRESQL TO NODE.JS</h2><p>We'll use <code>pg</code>, also known as node-postgres. It is a Node.js driver for PostgreSQL. <a href="https://node-postgres.com/" target="_blank" rel="noopener noreferrer">node-postgres documentation</a>.</p><pre><code>mkdir postgres-hospital
+cd postgres-hospital
+npm init -y
+npm install express pg dotenv
+npm install --save-dev nodemon</code></pre><p>Create this project structure:</p><pre><code>postgres-hospital/
+├── server.js
+├── .env
+├── .gitignore
+├── database/
+│   └── pool.js
+├── routes/
+│   └── patientRoutes.js
+└── controllers/
+    └── patientController.js</code></pre><p>Import the driver with <code>const { Pool } = require("pg");</code>. <code>Pool</code> manages reusable database connections.</p></section>
+
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>ENVIRONMENT VARIABLES: KEEP PASSWORDS OUT OF SOURCE CODE</h2><p>Never hardcode a real database password in JavaScript and then push it to GitHub. Store configuration outside your source code.</p><p>Create <code>.env</code>:</p><pre><code>PORT=3000
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/hospital_db</code></pre><p>Connection string parts:</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Part</th><th>Meaning</th></tr></thead><tbody><tr><td><code>postgresql://</code></td><td>Database protocol</td></tr><tr><td><code>postgres</code></td><td>Database username</td></tr><tr><td><code>YOUR_PASSWORD</code></td><td>Database password</td></tr><tr><td><code>localhost</code></td><td>Database server address</td></tr><tr><td><code>5432</code></td><td>PostgreSQL port</td></tr><tr><td><code>hospital_db</code></td><td>Database name</td></tr></tbody></table></div><p>Create <code>.gitignore</code>:</p><pre><code>node_modules/
+.env
+*.log</code></pre><p>Never commit real credentials. If a secret is exposed, rotate it; deleting it in a later commit does not remove it from Git history.</p></section>
+
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>CONNECTION POOLING: REUSE CONNECTIONS</h2><p>Opening and closing a new database connection for every request can create unnecessary overhead. A connection pool maintains reusable connections. A request borrows a connection, performs database work and releases it back into the pool.</p><p>Create <code>database/pool.js</code>:</p><pre><code>const { Pool } = require("pg");
+
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 2000
+});
+
+pool.on("error", (error) => {
+    console.error("Unexpected idle database connection error:", error);
+});
+
+module.exports = pool;</code></pre><ul><li><code>connectionString</code>: where and how to connect.</li><li><code>max: 10</code>: maximum pool connections.</li><li><code>idleTimeoutMillis</code>: how long an unused connection may remain idle.</li><li><code>connectionTimeoutMillis</code>: how long to wait when acquiring a connection.</li></ul><p>These are learning defaults, not universal production values. Plan pool size according to application instances, database connection limits and workload.</p></section>
+
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>RUN YOUR FIRST POSTGRESQL QUERY FROM JAVASCRIPT</h2><p>Create <code>testDatabase.js</code>:</p><pre><code>require("dotenv").config();
+const pool = require("./database/pool");
+
+async function testConnection() {
+    try {
+        const result = await pool.query(
+            "SELECT NOW() AS current_time"
+        );
+        console.log(result.rows[0]);
+    } catch (error) {
+        console.error("Database connection failed:", error);
+    } finally {
+        await pool.end();
+    }
+}
+
+testConnection();</code></pre><p>Run <code>node testDatabase.js</code>. PostgreSQL returns its current timestamp. An entire database server has been awakened to answer a question JavaScript could answer with <code>new Date()</code>. But the important thing is that the connection works.</p><p><code>pool.query()</code> sends SQL, <code>await</code> waits for the result, and <code>result.rows</code> is an array of JavaScript objects:</p><pre><code>const result = await pool.query(
+    "SELECT * FROM patients"
+);
+console.log(result.rows);</code></pre><p>Database communication is asynchronous, so use <code>async</code>/<code>await</code> rather than blocking the Node.js process.</p></section>
+
+<section class="chapter" id="part-17"><p class="label">PART 17</p><h2>CREATE THE DATABASE TABLES</h2><p>Create <code>database/schema.sql</code>:</p><pre><code>CREATE TABLE IF NOT EXISTS patients (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    age INTEGER NOT NULL CHECK (age BETWEEN 0 AND 130),
+    city VARCHAR(100) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS doctors (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    specialization VARCHAR(100) NOT NULL,
+    experience INTEGER NOT NULL CHECK (experience >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS appointments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id UUID NOT NULL REFERENCES patients(id),
+    doctor_id UUID NOT NULL REFERENCES doctors(id),
+    appointment_date TIMESTAMPTZ NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'scheduled'
+        CHECK (status IN ('scheduled', 'completed', 'cancelled')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre><p>Run it from your project folder:</p><pre><code>psql -U postgres -d hospital_db -f database/schema.sql</code></pre><p>Or paste the SQL into pgAdmin's Query Tool. Inspect the tables with <code>\dt</code> inside psql.</p></section>
+
+<section class="chapter" id="part-18"><p class="label">PART 18</p><h2>BUILD A POSTGRESQL PATIENT CONTROLLER</h2><p>Create <code>controllers/patientController.js</code>. The controller uses parameterized queries, validates incoming data and passes unexpected errors to Express error middleware.</p><pre><code>const pool = require("../database/pool");
+
+async function getAllPatients(req, res, next) {
+    try {
+        const result = await pool.query(`
+            SELECT id, name, age, city, created_at
+            FROM patients
+            ORDER BY created_at DESC
+        `);
+        res.json({ count: result.rowCount, patients: result.rows });
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function getPatientById(req, res, next) {
+    try {
+        const { id } = req.params;
+        const result = await pool.query(
+            `SELECT id, name, age, city, created_at
+             FROM patients WHERE id = $1`,
+            [id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: "Patient not found" });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function createPatient(req, res, next) {
+    try {
+        const { name, age, city } = req.body;
+        if (
+            typeof name !== "string" || name.trim() === "" ||
+            !Number.isInteger(age) || age < 0 || age > 130 ||
+            typeof city !== "string" || city.trim() === ""
+        ) {
+            return res.status(400).json({
+                error: "Valid name, age and city are required"
+            });
+        }
+        const result = await pool.query(
+            `INSERT INTO patients (name, age, city)
+             VALUES ($1, $2, $3)
+             RETURNING id, name, age, city, created_at`,
+            [name.trim(), age, city.trim()]
+        );
+        res.status(201).json({
+            message: "Patient created",
+            patient: result.rows[0]
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function deletePatient(req, res, next) {
+    try {
+        const result = await pool.query(
+            "DELETE FROM patients WHERE id = $1 RETURNING id",
+            [req.params.id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: "Patient not found" });
+        }
+        res.json({ message: "Patient deleted" });
+    } catch (error) {
+        next(error);
+    }
+}
+
+module.exports = {
+    getAllPatients,
+    getPatientById,
+    createPatient,
+    deletePatient
+};</code></pre><h3>Why $1 instead of the SQLite question mark?</h3><p>With node-postgres, placeholders are <code>$1</code>, <code>$2</code>, and so on:</p><pre><code>await pool.query(
+    "SELECT * FROM patients WHERE city = $1 AND age >= $2",
+    ["Hansi", 30]
+);</code></pre><p>The first value is bound to <code>$1</code>, the second to <code>$2</code>. Parameterized queries keep user values separate from SQL instructions. Never concatenate untrusted user input into SQL.</p></section>
+
+<section class="chapter" id="part-19"><p class="label">PART 19</p><h2>VALIDATE UUIDS BEFORE QUERYING</h2><p>If someone requests <code>GET /patients/potato</code>, PostgreSQL will reject the invalid UUID. Validate the identifier at the API boundary before querying.</p><p>Create <code>utils/validation.js</code>:</p><pre><code>const UUID_PATTERN =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isValidUUID(value) {
+    return typeof value === "string" &&
+        UUID_PATTERN.test(value);
+}
+
+module.exports = { isValidUUID };</code></pre><p>In the controller:</p><pre><code>const { isValidUUID } = require("../utils/validation");
+
+if (!isValidUUID(req.params.id)) {
+    return res.status(400).json({
+        error: "Invalid patient ID format"
+    });
+}</code></pre><p>Apply this to both GET-by-ID and DELETE-by-ID. API validation improves error responses; database constraints remain necessary as a second line of defense.</p></section>
+
+<section class="chapter" id="part-20"><p class="label">PART 20</p><h2>CREATE ROUTES</h2><p>Create <code>routes/patientRoutes.js</code>:</p><pre><code>const express = require("express");
+const router = express.Router();
+
+const {
+    getAllPatients,
+    getPatientById,
+    createPatient,
+    deletePatient
+} = require("../controllers/patientController");
+
+router.get("/", getAllPatients);
+router.get("/:id", getPatientById);
+router.post("/", createPatient);
+router.delete("/:id", deletePatient);
+
+module.exports = router;</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead><tbody><tr><td>GET</td><td><code>/patients</code></td><td>Retrieve all patients</td></tr><tr><td>GET</td><td><code>/patients/:id</code></td><td>Retrieve one patient</td></tr><tr><td>POST</td><td><code>/patients</code></td><td>Create a patient</td></tr><tr><td>DELETE</td><td><code>/patients/:id</code></td><td>Delete a patient</td></tr></tbody></table></div><p>Update operations and doctor/appointment APIs will be added in the next project-building stages.</p></section>
+
+<section class="chapter" id="part-21"><p class="label">PART 21</p><h2>START THE EXPRESS APPLICATION</h2><p>Create <code>server.js</code>:</p><pre><code>require("dotenv").config();
+const express = require("express");
+const pool = require("./database/pool");
+const patientRoutes = require("./routes/patientRoutes");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+app.use("/patients", patientRoutes);
+
+app.get("/", (req, res) => {
+    res.json({ message: "Hospital PostgreSQL API is running" });
+});
+
+app.use((req, res) => {
+    res.status(404).json({ error: "Route not found" });
+});
+
+app.use((error, req, res, next) => {
+    console.error(error);
+    res.status(500).json({ error: "Internal server error" });
+});
+
+const server = app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});
+
+async function shutdown() {
+    console.log("Shutting down server...");
+    server.close(async () => {
+        try {
+            await pool.end();
+        } finally {
+            process.exit(0);
+        }
+    });
+}
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);</code></pre><p>In <code>package.json</code>, add:</p><pre><code>{
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  }
+}</code></pre><p>Start the application with <code>npm run dev</code>. The API now uses PostgreSQL.</p></section>
+
+<section class="chapter" id="part-22"><p class="label">PART 22</p><h2>TEST THE API</h2><p>Use Postman, Insomnia or another HTTP client.</p><h3>Create a patient</h3><p><strong>POST</strong> <code>http://localhost:3000/patients</code>, with JSON body:</p><pre><code>{
+  "name": "Amit",
+  "age": 32,
+  "city": "Hansi"
+}</code></pre><p>Expected status: <code>201 Created</code>. PostgreSQL returns a generated UUID; the example below uses a placeholder.</p><pre><code>{
+  "message": "Patient created",
+  "patient": {
+    "id": "generated-uuid",
+    "name": "Amit",
+    "age": 32,
+    "city": "Hansi"
+  }
+}</code></pre><h3>Other requests</h3><pre><code>GET    http://localhost:3000/patients
+GET    http://localhost:3000/patients/YOUR_PATIENT_UUID
+DELETE http://localhost:3000/patients/YOUR_PATIENT_UUID</code></pre><p>Restart Express and retrieve the patient again. The record remains stored unless you deleted it. That's persistence.</p></section>
+
+<section class="chapter" id="part-23"><p class="label">PART 23</p><h2>CONNECTION-POOL TRANSACTIONS</h2><p>Suppose a patient books an appointment. We need to check the patient, check the doctor and create the appointment as one transaction. With node-postgres, every statement in one transaction must use the <strong>same database connection</strong>. Do not assume separate <code>pool.query()</code> calls use the same connection.</p><pre><code>const pool = require("./database/pool");
+
+async function createAppointment(patientId, doctorId, date) {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        const patient = await client.query(
+            "SELECT id FROM patients WHERE id = $1",
+            [patientId]
+        );
+        if (patient.rowCount === 0) {
+            throw new Error("Patient not found");
+        }
+
+        const doctor = await client.query(
+            "SELECT id FROM doctors WHERE id = $1",
+            [doctorId]
+        );
+        if (doctor.rowCount === 0) {
+            throw new Error("Doctor not found");
+        }
+
+        const appointment = await client.query(
+            `INSERT INTO appointments
+                (patient_id, doctor_id, appointment_date)
+             VALUES ($1, $2, $3)
+             RETURNING *`,
+            [patientId, doctorId, date]
+        );
+
+        await client.query("COMMIT");
+        return appointment.rows[0];
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+}</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Command</th><th>Meaning</th></tr></thead><tbody><tr><td><code>pool.connect()</code></td><td>Borrow a database connection</td></tr><tr><td><code>BEGIN</code></td><td>Start transaction</td></tr><tr><td><code>COMMIT</code></td><td>Save transaction changes</td></tr><tr><td><code>ROLLBACK</code></td><td>Undo transaction changes</td></tr><tr><td><code>client.release()</code></td><td>Return connection to pool</td></tr></tbody></table></div><p><code>finally</code> releases the borrowed connection even when something fails. Otherwise, connections can remain occupied and the pool may run out. In production code, handle rollback failures carefully so the original error is not accidentally hidden.</p></section>
+
+<section class="chapter" id="part-24"><p class="label">PART 24</p><h2>DATABASE MIGRATIONS: CHANGE STRUCTURE WITHOUT DESTROYING DATA</h2><p>Imagine your application is running and you need to add an email column to patients. Deleting and recreating the database would destroy records. A <strong>migration</strong> is a version-controlled change to database structure or data.</p><pre><code>database/
+├── migrations/
+│   ├── 001_create_patients.sql
+│   ├── 002_create_doctors.sql
+│   ├── 003_create_appointments.sql
+│   └── 004_add_patient_email.sql</code></pre><p>Migration 004:</p><pre><code>ALTER TABLE patients
+ADD COLUMN email VARCHAR(255);</code></pre><p>This adds a column without deleting existing patient rows. You could then add a partial unique index:</p><pre><code>CREATE UNIQUE INDEX patients_email_unique
+ON patients(email)
+WHERE email IS NOT NULL;</code></pre><p>This allows multiple NULL email values but prevents duplicate non-NULL emails. Migration tools track which changes have been applied.</p><ul><li><a href="https://salsita.github.io/node-pg-migrate/" target="_blank" rel="noopener noreferrer">node-pg-migrate documentation</a></li><li><a href="https://knexjs.org/" target="_blank" rel="noopener noreferrer">Knex.js documentation</a></li><li><a href="https://www.prisma.io/docs/orm/prisma-migrate" target="_blank" rel="noopener noreferrer">Prisma Migrate documentation</a></li></ul></section>
+
+<section class="chapter" id="part-25"><p class="label">PART 25</p><h2>PAGINATION WITH POSTGRESQL</h2><p>Returning 100,000 patient records in one request is wasteful. Instead, return a page of records.</p><pre><code>SELECT id, name, age, city
+FROM patients
+ORDER BY created_at DESC, id DESC
+LIMIT $1 OFFSET $2;</code></pre><p>Controller example:</p><pre><code>async function getPatients(req, res, next) {
+    try {
+        const page = Number(req.query.page ?? 1);
+        const limit = Number(req.query.limit ?? 10);
+
+        if (
+            !Number.isInteger(page) || page < 1 ||
+            !Number.isInteger(limit) || limit < 1 || limit > 100
+        ) {
+            return res.status(400).json({
+                error: "Invalid page or limit"
+            });
+        }
+
+        const offset = (page - 1) * limit;
+        const result = await pool.query(
+            `SELECT id, name, age, city
+             FROM patients
+             ORDER BY created_at DESC, id DESC
+             LIMIT $1 OFFSET $2`,
+            [limit, offset]
+        );
+        res.json({ page, limit, patients: result.rows });
+    } catch (error) {
+        next(error);
+    }
+}</code></pre><h3>Mathematics time</h3><p class="formula">offset = (page − 1) × limit</p><p>For page 4 with 10 records per page: <strong>(4 − 1) × 10 = 30</strong>. Skip 30 records and return the next 10.</p><p>Large OFFSET values can become expensive. Cursor-based or keyset pagination can be more efficient for large datasets. A simplified continuation query might look like:</p><pre><code>SELECT id, name, created_at
+FROM patients
+WHERE created_at < $1
+ORDER BY created_at DESC
+LIMIT 10;</code></pre><p>In a real implementation, use a stable cursor that includes a tie-breaker such as both timestamp and ID.</p></section>
+
+<section class="chapter" id="part-26"><p class="label">PART 26</p><h2>ADVANCED SQL STATISTICS</h2><p>Let the database calculate statistics rather than loading every record into JavaScript.</p><pre><code>-- Total patients
+SELECT COUNT(*) AS total_patients
+FROM patients;
+
+-- Average age
+SELECT ROUND(AVG(age), 2) AS average_age
+FROM patients;
+
+-- Appointments per doctor, including doctors with zero
+SELECT
+    doctors.name,
+    COUNT(appointments.id) AS total_appointments
+FROM doctors
+LEFT JOIN appointments
+    ON appointments.doctor_id = doctors.id
+GROUP BY doctors.id, doctors.name
+ORDER BY total_appointments DESC;</code></pre><p>LEFT JOIN keeps doctors with zero appointments. An INNER JOIN would omit them.</p><h3>Monthly appointment statistics</h3><pre><code>SELECT
+    DATE_TRUNC('month', appointment_date) AS month,
+    COUNT(*) AS total_appointments
+FROM appointments
+GROUP BY DATE_TRUNC('month', appointment_date)
+ORDER BY month;</code></pre><h3>Conditional counting</h3><pre><code>SELECT
+    COUNT(*) AS total,
+    COUNT(*) FILTER (WHERE status = 'scheduled') AS scheduled,
+    COUNT(*) FILTER (WHERE status = 'completed') AS completed,
+    COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled
+FROM appointments;</code></pre><p>This PostgreSQL aggregate FILTER feature is useful for dashboard summaries.</p></section>
+
+<section class="chapter" id="part-27"><p class="label">PART 27</p><h2>PERFORMANCE: EXPLAIN AND INDEXES</h2><p>Inspect how PostgreSQL plans a query:</p><pre><code>EXPLAIN
+SELECT *
+FROM patients
+WHERE city = 'Hansi';</code></pre><p>For actual execution measurements:</p><pre><code>EXPLAIN ANALYZE
+SELECT *
+FROM patients
+WHERE city = 'Hansi';</code></pre><p>Be careful: <code>EXPLAIN ANALYZE</code> actually executes the statement. With data-modifying statements, it can change data unless you use a suitable transaction and roll it back.</p><p>Create an index:</p><pre><code>CREATE INDEX idx_patients_city
+ON patients(city);</code></pre><p>An index gives PostgreSQL another possible way to find matching rows. It does not guarantee faster queries. The query planner considers table size, statistics, estimated costs and other factors. For a tiny table, a sequential scan may be faster. Measure before adding indexes.</p></section>
+
+<section class="chapter" id="part-28"><p class="label">PART 28</p><h2>IMPORTANT POSTGRESQL SECURITY RULES</h2><ol><li>Never expose database passwords in frontend JavaScript.</li><li>Never commit a real <code>.env</code> file.</li><li>Use parameterized SQL queries.</li><li>Use a dedicated database role for your application.</li><li>Give that role only the permissions it needs.</li><li>Protect database ports from public access unless deliberately configured.</li><li>Use encrypted connections when required by your hosting environment.</li><li>Back up the database and test restoring backups.</li><li>Validate incoming API data.</li><li>Protect private records with authentication and authorization.</li></ol><p>A UUID is not an access-control system. Knowing a patient's UUID must not automatically grant access. The backend must verify the user's identity and permissions on every protected operation.</p></section>
+
+<section class="chapter" id="part-29"><p class="label">PART 29</p><h2>YOUR POSTGRESQL PROJECT STRUCTURE</h2><pre><code>postgres-hospital/
+├── server.js
+├── package.json
+├── package-lock.json
+├── .env
+├── .gitignore
+├── database/
+│   ├── pool.js
+│   ├── schema.sql
+│   └── migrations/
+│       ├── 001_create_patients.sql
+│       ├── 002_create_doctors.sql
+│       └── 003_create_appointments.sql
+├── controllers/
+│   ├── patientController.js
+│   ├── doctorController.js
+│   └── appointmentController.js
+├── routes/
+│   ├── patientRoutes.js
+│   ├── doctorRoutes.js
+│   └── appointmentRoutes.js
+├── middleware/
+│   ├── errorHandler.js
+│   └── authenticate.js
+└── utils/
+    └── validation.js</code></pre><p>As applications grow, you may introduce services, repositories, tests, configuration modules, logging and migration tooling. Don't add folders just to look impressive. Every folder should have a clear responsibility.</p></section>
+
+<section class="chapter" id="part-30"><p class="label">PART 30 · INTERACTIVE QUIZ</p><h2>LESSON 035 QUIZ</h2><p>Answer all eight questions. You need at least 6 correct answers to pass.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><p><strong>1. What is PostgreSQL?</strong></p><label><input type="radio" name="q1" value="a" required> A JavaScript framework</label><label><input type="radio" name="q1" value="b"> A relational database management system</label><label><input type="radio" name="q1" value="c"> A browser</label><label><input type="radio" name="q1" value="d"> A CSS library</label></div>
+<div class="question" data-answer="c"><p><strong>2. What is PostgreSQL's default port?</strong></p><label><input type="radio" name="q2" value="a" required> 3000</label><label><input type="radio" name="q2" value="b"> 8080</label><label><input type="radio" name="q2" value="c"> 5432</label><label><input type="radio" name="q2" value="d"> 3306</label></div>
+<div class="question" data-answer="b"><p><strong>3. Which Node.js package connects us to PostgreSQL?</strong></p><label><input type="radio" name="q3" value="a" required> express</label><label><input type="radio" name="q3" value="b"> pg</label><label><input type="radio" name="q3" value="c"> nodemon</label><label><input type="radio" name="q3" value="d"> better-sqlite3</label></div>
+<div class="question" data-answer="b"><p><strong>4. What does a connection pool do?</strong></p><label><input type="radio" name="q4" value="a" required> Deletes old records</label><label><input type="radio" name="q4" value="b"> Reuses database connections</label><label><input type="radio" name="q4" value="c"> Creates HTML pages</label><label><input type="radio" name="q4" value="d"> Encrypts JavaScript</label></div>
+<div class="question" data-answer="b"><p><strong>5. Which placeholder style does node-postgres use?</strong></p><label><input type="radio" name="q5" value="a" required> ?</label><label><input type="radio" name="q5" value="b"> $1, $2, $3</label><label><input type="radio" name="q5" value="c"> %s</label><label><input type="radio" name="q5" value="d"> #1</label></div>
+<div class="question" data-answer="c"><p><strong>6. Which command saves a transaction?</strong></p><label><input type="radio" name="q6" value="a" required> ROLLBACK</label><label><input type="radio" name="q6" value="b"> BEGIN</label><label><input type="radio" name="q6" value="c"> COMMIT</label><label><input type="radio" name="q6" value="d"> RELEASE</label></div>
+<div class="question" data-answer="a"><p><strong>7. What is a migration?</strong></p><label><input type="radio" name="q7" value="a" required> A database structure or data change tracked over time</label><label><input type="radio" name="q7" value="b"> A frontend animation</label><label><input type="radio" name="q7" value="c"> A server restart</label><label><input type="radio" name="q7" value="d"> A password format</label></div>
+<div class="question" data-answer="b"><p><strong>8. Which PostgreSQL type stores exact decimal values?</strong></p><label><input type="radio" name="q8" value="a" required> REAL</label><label><input type="radio" name="q8" value="b"> NUMERIC</label><label><input type="radio" name="q8" value="c"> TEXT</label><label><input type="radio" name="q8" value="d"> BOOLEAN</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/8 answered</p></form></section>
+
+<section class="chapter" id="part-31"><p class="label">PART 31 · HOMEWORK</p><h2>BUILD A POSTGRESQL HOSPITAL BACKEND</h2><p>Build these features yourself:</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Method</th><th>Endpoint</th><th>Task</th></tr></thead><tbody><tr><td>GET</td><td><code>/patients</code></td><td>List patients</td></tr><tr><td>POST</td><td><code>/patients</code></td><td>Create patient</td></tr><tr><td>GET</td><td><code>/patients/:id</code></td><td>Retrieve one patient</td></tr><tr><td>DELETE</td><td><code>/patients/:id</code></td><td>Delete patient</td></tr><tr><td>GET</td><td><code>/doctors</code></td><td>List doctors</td></tr><tr><td>POST</td><td><code>/doctors</code></td><td>Create doctor</td></tr><tr><td>POST</td><td><code>/appointments</code></td><td>Book appointment</td></tr><tr><td>GET</td><td><code>/appointments</code></td><td>Show appointments with patient and doctor names</td></tr><tr><td>GET</td><td><code>/statistics</code></td><td>Show hospital statistics</td></tr></tbody></table></div><p>Your statistics endpoint should return a shape like this (the values are examples, not actual database results):</p><pre><code>{
+  "totalPatients": 100,
+  "totalDoctors": 12,
+  "totalAppointments": 350,
+  "scheduledAppointments": 40,
+  "completedAppointments": 290,
+  "cancelledAppointments": 20
+}</code></pre><p>Use PostgreSQL, Express, Node.js, connection pooling, parameterized queries, foreign keys, UUIDs, SQL joins, aggregate functions, transactions and environment variables. Use synthetic data only in this learning project.</p></section>
+
+<section class="chapter" id="learned"><p class="label">LESSON 035 · COMPLETION CHECKLIST</p><h2>WHAT YOU HAVE LEARNED</h2><ul class="learning-checklist"><li>PostgreSQL architecture and installation</li><li>psql and pgAdmin</li><li>Databases and schemas</li><li>PostgreSQL data types</li><li>Identity columns and UUIDs</li><li>Primary keys and foreign keys</li><li>UNIQUE, CHECK, NOT NULL and DEFAULT</li><li>INSERT, SELECT and RETURNING</li><li>JOIN and LEFT JOIN</li><li>Connecting Express using pg</li><li>Environment variables</li><li>Connection pooling</li><li>Asynchronous database queries</li><li>Parameterized SQL</li><li>UUID validation</li><li>Transactions using a pooled client</li><li>Database migrations</li><li>Pagination and aggregate queries</li><li>EXPLAIN and indexes</li><li>Database security fundamentals</li></ul></section>
+
+<section class="chapter" id="next-036"><p class="label">NEXT · LESSON 036</p><h2>DATABASE DESIGN: BUILDING A COMPLETE HOSPITAL DATABASE WITHOUT CREATING A MONSTER</h2><p>Next, we move from writing database queries to designing an entire database architecture.</p><ol><li>ER diagrams and entity relationships.</li><li>One-to-one, one-to-many and many-to-many relationships.</li><li>Database normalization: 1NF, 2NF and 3NF in depth.</li><li>Designing patients, doctors, staff and departments.</li><li>Appointments, admissions and discharge records.</li><li>Billing, invoices and payments.</li><li>Medicine inventory and pharmacy records.</li><li>Database constraints and cascading operations.</li><li>Preventing duplicate records.</li><li>Designing a complete hospital database schema.</li><li>Advanced SQL across the entire system.</li><li>Connecting the finished database to Express.</li></ol><p><strong>We are moving from writing database queries to designing the entire database architecture.</strong></p><p><a class="btn btn-primary" href="lesson-036.html">Start Lesson 036 →</a></p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-034.html">← Previous: Lesson 034</a><a href="../index.html#curriculum">Course map</a><a href="lesson-036.html">Next: Lesson 036 →</a><span>LESSON 035 · POSTGRESQL & BACKEND DATABASES</span><small>© <span id="year"></span> JavaScript University</small></footer>
+</body></html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 020: Learn JavaScript callbacks, higher-order functions, array methods, asynchronous callbacks and build a patient search application.">
+<title>Lesson 020 — Callbacks & Higher-Order Functions | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-020.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css">
+<link rel="icon" type="image/png" href="../javascript-logo.png?v=20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-020.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+<link rel="stylesheet" href="../glass-system.css?v=1"></head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-021.html">Lesson 021</a><a href="../practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 020</p><h1>CALLBACK FUNCTIONS & HIGHER-ORDER FUNCTIONS: <em>HOW TO GIVE JAVASCRIPT A FUNCTION AND TELL IT WHEN TO USE IT 🧠</em></h1><p class="subtitle">JavaScript + Functions + Logic + Arrays + Mathematics + Application Development</p><div class="meta"><span>FUNCTIONS AS VALUES</span><span>CALLBACKS</span><span>ARRAY METHODS</span><span>ASYNC BASICS</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 020 OF 023</b><a href="lesson-019.html">← Previous lesson</a><a href="../index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#values">Functions are values</a><a href="#callback">What is a callback?</a><a href="#arguments">Arguments & inline callbacks</a><a href="#higher">Higher-order functions</a><a href="#foreach">forEach()</a><a href="#map">map()</a><a href="#filter">filter()</a><a href="#find">find()</a><a href="#reduce">reduce()</a><a href="#compare">Method comparison</a><a href="#async">Sync vs async</a><a href="#project">Patient manager project</a><a href="#mistakes">Common mistakes</a><a href="#lab">Interactive array lab</a><a href="#exam">Exam</a><a href="#homework">Homework</a></nav>
+<section class="chapter" id="values"><p class="label">WELCOME BACK, PROGRAMMER · PART 01</p><h2>Functions are values. JavaScript lets you pass them around.</h2><p>In Lesson 019, closures taught functions to remember their surrounding variables. Now we discover that a function can be stored, passed into another function, and returned from one.</p><pre><code>function sayHello() {
+  console.log("Hello, Potato!");
+}
+
+const myFunction = sayHello; // store the function
+myFunction();                 // call it</code></pre><p><code>sayHello</code> refers to the function. <code>sayHello()</code> executes it immediately. Those parentheses are not decoration; they are the big red RUN button.</p><div class="table-wrap"><table><thead><tr><th>Expression</th><th>Meaning</th></tr></thead><tbody><tr><td><code>sayHello</code></td><td>The function value / reference</td></tr><tr><td><code>sayHello()</code></td><td>Run the function and use its return value</td></tr><tr><td><code>const fn = sayHello</code></td><td>Store a reference to the function</td></tr><tr><td><code>const result = sayHello()</code></td><td>Run it now and store what it returns</td></tr></tbody></table></div><pre><code>function makePotato() {
+  console.log("POTATO CREATED!");
+}
+
+const a = makePotato;   // no call yet
+const b = makePotato(); // runs now; returns undefined
+console.log(b);         // undefined</code></pre><p>Functions can live in variables, arrays and objects, be passed as arguments, and be returned by other functions. JavaScript treats them as first-class values.</p></section>
+<section class="chapter" id="callback"><p class="label">PART 02</p><h2>What is a callback function?</h2><p>A callback is a function passed to another function so the receiving function can call it when appropriate. Imagine reception finishing a patient's registration and then calling the doctor. Reception does not need to know the doctor's entire job description; it just needs the callback instruction.</p><pre><code>function greetPatient() {
+  console.log("Welcome to Potato Hospital!");
+}
+
+function registerPatient(callback) {
+  console.log("Registering patient...");
+  callback();
+}
+
+registerPatient(greetPatient);</code></pre><div class="formula">registerPatient(greetPatient) → callback = greetPatient → callback()</div><p>Output:</p><pre><code>Registering patient...
+Welcome to Potato Hospital!</code></pre><p>Notice we pass <code>greetPatient</code>, not <code>greetPatient()</code>. The receiving function decides when to invoke it. A callback is not automatically asynchronous; it can run immediately or later.</p></section>
+<section class="chapter" id="arguments"><p class="label">PART 03</p><h2>Callbacks can receive arguments too.</h2><pre><code>function displayPatient(name, age, city) {
+  console.log("Name:", name);
+  console.log("Age:", age);
+  console.log("City:", city);
+}
+
+function registerPatient(name, age, city, callback) {
+  console.log("Registration completed.");
+  callback(name, age, city);
+}
+
+registerPatient("Mr. Potato", 45, "Hansi", displayPatient);</code></pre><p>The caller decides which values to pass. The callback's parameters receive them in the same order.</p><h3>Anonymous and inline callbacks</h3><pre><code>registerPatient("Mr. Potato", () => {
+  console.log("Registration successful!");
+});
+
+// Or pass values to the inline callback:
+function processPatient(name, callback) {
+  callback(name);
+}
+processPatient("Mrs. Tomato", patientName => {
+  console.log("Verified:", patientName);
+});</code></pre><p>Use a named callback when it is reused or deserves a clear name. Use an inline arrow callback when the small instruction is only needed at that call site.</p></section>
+<section class="chapter" id="higher"><p class="label">PART 04</p><h2>Higher-order functions: functions managing functions.</h2><p>A higher-order function accepts one or more functions as arguments, returns a function, or does both.</p><pre><code>function calculate(a, b, operation) {
+  return operation(a, b);
+}
+
+function add(x, y) { return x + y; }
+function multiply(x, y) { return x * y; }
+
+console.log(calculate(10, 5, add));      // 15
+console.log(calculate(10, 5, multiply)); // 50</code></pre><p><code>calculate</code> is higher-order because it receives <code>operation</code>. The supplied <code>add</code> and <code>multiply</code> functions act as callbacks.</p><div class="formula">Addition: 10 + 5 = 15 &nbsp; · &nbsp; Multiplication: 10 × 5 = 50</div><h3>Discount calculator factory</h3><pre><code>function calculatePrice(price, discountFunction) {
+  return discountFunction(price);
+}
+
+const tenPercent = price => price - price * 10 / 100;
+const twentyPercent = price => price - price * 20 / 100;
+
+console.log(calculatePrice(1000, tenPercent));  // 900
+console.log(calculatePrice(1000, twentyPercent)); // 800</code></pre><p>One general calculator accepts different rules. Formula: final price = P − (P × D ÷ 100). For real financial software, store money in integer paise or use a suitable decimal-money approach.</p></section>
+<section class="chapter" id="foreach"><p class="label">PART 05</p><h2><code>forEach()</code>: do something with every item.</h2><pre><code>const patients = ["Mr. Potato", "Mrs. Tomato", "Mr. Onion"];
+
+patients.forEach(function (patient, index) {
+  console.log(index, patient);
+});</code></pre><p>The callback runs once for each element. It receives the current element, its index, and optionally the original array.</p><pre><code>patients.forEach((patient, index, originalArray) => {
+  console.log(patient, index, originalArray.length);
+});</code></pre><div class="note"><b>Remember:</b> <code>forEach()</code> is for doing an action for every item. It returns <code>undefined</code>; it does not create a transformed array. Use it to render records, log values or update the UI.</div></section>
+<section class="chapter" id="map"><p class="label">PART 06</p><h2><code>map()</code>: transform every item into a new array.</h2><pre><code>const patients = ["potato", "tomato", "onion"];
+const uppercase = patients.map(patient => patient.toUpperCase());
+console.log(uppercase); // ["POTATO", "TOMATO", "ONION"]</code></pre><p><code>map()</code> calls the callback for every element and collects each returned value into a new array. The original array remains unchanged.</p><div class="formula">f(x) = 2x &nbsp; · &nbsp; [1, 2, 3, 4] → [2, 4, 6, 8]</div><pre><code>const numbers = [1, 2, 3, 4];
+const doubled = numbers.map(number => number * 2);
+
+// Hospital bill illustration:
+const bills = [500, 1000, 1500];
+const billsWithFivePercent = bills.map(bill => bill * 1.05);
+// [525, 1050, 1575]</code></pre><p>With curly braces in an arrow callback, remember to write <code>return</code>. Without it, the callback returns <code>undefined</code>.</p></section>
+<section class="chapter" id="filter"><p class="label">PART 07</p><h2><code>filter()</code>: keep only items that pass a test.</h2><pre><code>const ages = [12, 25, 40, 17, 65, 8];
+const adults = ages.filter(age => age >= 18);
+console.log(adults); // [25, 40, 65]</code></pre><p>The callback should return a truthy or falsy result. Truthy means keep the item; falsy means leave it out. It creates a new array containing every item that passes.</p><div class="formula">Keep x when x ≥ 18</div><pre><code>const patients = [
+  { name: "Potato", age: 45 },
+  { name: "Tomato", age: 12 },
+  { name: "Onion", age: 60 },
+  { name: "Carrot", age: 8 }
+];
+const adultsOnly = patients.filter(patient => patient.age >= 18);</code></pre></section>
+<section class="chapter" id="find"><p class="label">PART 08</p><h2><code>find()</code>: return the first match.</h2><pre><code>const patients = [
+  { id: 101, name: "Potato" },
+  { id: 102, name: "Tomato" },
+  { id: 103, name: "Onion" }
+];
+
+const patient = patients.find(record => record.id === 102);
+console.log(patient); // { id: 102, name: "Tomato" }</code></pre><p><code>find()</code> returns the first matching element, or <code>undefined</code> if there is no match. Unlike <code>filter()</code>, it does not return an array of all matches.</p><pre><code>const numbers = [5, 10, 15, 20, 25];
+numbers.find(n => n > 10);   // 15
+numbers.filter(n => n > 10); // [15, 20, 25]</code></pre></section>
+<section class="chapter" id="reduce"><p class="label">PART 09 · MATHEMATICS CONNECTION</p><h2><code>reduce()</code>: many values become one accumulated result.</h2><p>Think of reduce as a running total. The accumulator stores the result so far; the current value is the next item being processed.</p><pre><code>const bills = [500, 700, 300, 1000];
+const total = bills.reduce((sum, bill) => {
+  return sum + bill;
+}, 0);
+
+console.log(total); // 2500</code></pre><div class="table-wrap"><table><thead><tr><th>Step</th><th>Sum before</th><th>Current bill</th><th>Sum after</th></tr></thead><tbody><tr><td>Initial</td><td>—</td><td>—</td><td>0</td></tr><tr><td>1</td><td>0</td><td>500</td><td>500</td></tr><tr><td>2</td><td>500</td><td>700</td><td>1200</td></tr><tr><td>3</td><td>1200</td><td>300</td><td>1500</td></tr><tr><td>4</td><td>1500</td><td>1000</td><td>2500</td></tr></tbody></table></div><p>The <code>0</code> is the initial accumulator value. Supplying it makes empty arrays safe for this sum operation: <code>[].reduce((sum, value) =&gt; sum + value, 0)</code> returns 0.</p><div class="formula">500 + 700 + 300 + 1000 = ₹2,500</div><p>Reduce can total bills, count records, calculate averages, group records and build summaries.</p></section>
+<section class="chapter" id="compare"><p class="label">PART 10</p><h2>Which array method should you choose?</h2><div class="table-wrap"><table><thead><tr><th>Method</th><th>Purpose</th><th>Typical result</th></tr></thead><tbody><tr><td><code>forEach()</code></td><td>Perform an action for each item</td><td><code>undefined</code></td></tr><tr><td><code>map()</code></td><td>Transform every item</td><td>New array</td></tr><tr><td><code>filter()</code></td><td>Keep every matching item</td><td>New array</td></tr><tr><td><code>find()</code></td><td>Find the first matching item</td><td>Element or undefined</td></tr><tr><td><code>reduce()</code></td><td>Accumulate into a result</td><td>Accumulator result</td></tr></tbody></table></div><pre><code>const numbers = [10, 20, 30, 40];
+numbers.forEach(n => console.log(n));
+const doubled = numbers.map(n => n * 2);       // [20, 40, 60, 80]
+const big = numbers.filter(n => n > 20);        // [30, 40]
+const first = numbers.find(n => n > 20);        // 30
+const total = numbers.reduce((sum, n) => sum+n, 0); // 100</code></pre></section>
+<section class="chapter" id="async"><p class="label">PART 11</p><h2>Synchronous vs asynchronous callbacks.</h2><h3>Synchronous: callback runs during this call</h3><pre><code>function processPatient(callback) {
+  console.log("Step 1: Registration started");
+  callback();
+  console.log("Step 3: Registration finished");
+}
+processPatient(() => console.log("Step 2: Patient verified"));</code></pre><p>Output order: registration started → patient verified → registration finished. The callback executes immediately when the program reaches <code>callback()</code>.</p><h3>Asynchronous: callback is scheduled for later</h3><pre><code>console.log("Registration started");
+setTimeout(() => {
+  console.log("Registration completed");
+}, 2000);
+console.log("Doctor notified");</code></pre><p>Output: Registration started → Doctor notified → Registration completed. The timer schedules work for later; it does not block the following line. A 2,000 ms timeout means a minimum delay, not a promise of execution at the exact millisecond. The event loop and task queues are coming in Lesson 021.</p><div class="note"><b>Important distinction:</b> A callback describes how a function is supplied and invoked. Synchronous/asynchronous describes when it runs. A callback can be either.</div></section>
+<section class="chapter" id="project"><p class="label">PART 12 · PRACTICAL APPLICATION</p><h2>Build a patient search and filtering application.</h2><p>This small browser project combines arrays, callbacks, DOM events and bill mathematics. It uses made-up demo records only.</p><pre><code>const patients = [
+  { id: 101, name: "Mr. Potato", age: 45, bill: 1500 },
+  { id: 102, name: "Mrs. Tomato", age: 12, bill: 500 },
+  { id: 103, name: "Mr. Onion", age: 60, bill: 2500 },
+  { id: 104, name: "Ms. Carrot", age: 25, bill: 1000 }
+];
+
+function displayPatients(patientArray) {
+  patientArray.forEach(patient => {
+    console.log(patient.name, patient.age, patient.bill);
+  });
+  const total = patientArray.reduce(
+    (sum, patient) => sum + patient.bill, 0
+  );
+  console.log("Total bill:", total);
+}
+
+const adults = patients.filter(patient => patient.age >= 18);
+const onion = patients.find(patient => patient.name.includes("Onion"));
+displayPatients(adults);</code></pre><div class="lab-card"><h3>Potato Hospital · live patient manager</h3><p>Search the demo names, show adult records, or show everyone. The total changes to match the visible results.</p><label for="patientSearch">Search patient name</label><input id="patientSearch" type="search" placeholder="Try potato, tomato, onion..."><div class="form-actions"><button class="primary" type="button" id="showAdultPatients">Show adults (18+)</button><button class="secondary" type="button" id="showAllPatients">Show all</button></div><div id="patientResults" class="patient-results" aria-live="polite"></div><p class="patient-total" id="patientTotal">Total shown: ₹0</p></div><p>In a real application, render untrusted text with <code>textContent</code>, not by injecting it as HTML. Real patient records require authentication, authorization, secure storage and audit controls; this demo is not a clinical records system.</p></section>
+<section class="chapter" id="mistakes"><p class="label">PART 13</p><h2>Common callback mistakes.</h2><h3>Mistake 1: calling instead of passing</h3><pre><code>function greet() { console.log("Hello!"); }
+function process(callback) { callback(); }
+
+process(greet);   // correct: pass the function
+// process(greet()); // wrong: runs greet now, passes undefined</code></pre><p>If <code>greet()</code> returns nothing, <code>process</code> receives <code>undefined</code> and calling it causes a TypeError.</p><h3>Mistake 2: forgetting return in map</h3><pre><code>const doubled = [1, 2, 3].map(number => {
+  number * 2; // no return: undefined
+});
+
+const correct = [1, 2, 3].map(number => {
+  return number * 2;
+});
+// Or: [1, 2, 3].map(number => number * 2)</code></pre><h3>Mistake 3: using map just to perform an action</h3><p>If you only need to log or update the page for each item, prefer <code>forEach()</code>. Use <code>map()</code> when you need the new array.</p><h3>Mistake 4: forgetting reduce's initial value</h3><p>Without an initial value, reduce uses the first array element as the accumulator and throws on an empty array. For a numeric total, explicitly start at zero.</p></section>
+<section class="chapter" id="lab"><p class="label">PART 14 · INTERACTIVE ARRAY LAB</p><h2>Operate the five array methods.</h2><div class="lab-card"><h3>Choose an operation</h3><label for="arrayOperation">Array method</label><select id="arrayOperation"><option value="forEach">forEach — list all names</option><option value="map">map — uppercase names</option><option value="filter">filter — age 18+</option><option value="find">find — first patient age 18+</option><option value="reduce">reduce — total all bills</option></select><button class="primary" id="runArrayLab" type="button">Run method</button><pre class="output" id="arrayOutput" aria-live="polite">Choose a method and run it.</pre></div><div class="lab-card"><h3>Callback calculator</h3><div class="form-grid"><label>First number<input type="number" id="calcA" value="10"></label><label>Second number<input type="number" id="calcB" value="5"></label><label>Operation<select id="calcOperation"><option value="add">Add</option><option value="subtract">Subtract</option><option value="multiply">Multiply</option><option value="divide">Divide</option></select></label></div><button class="primary" id="runCallbackCalc" type="button">Calculate with callback</button><pre class="output" id="callbackCalcOutput" aria-live="polite">Result appears here.</pre></div><div class="lab-card"><h3>Callback timing experiment</h3><button class="primary" id="runTimingDemo" type="button">Run timing demo</button><pre class="output" id="timingOutput" aria-live="polite">The synchronous messages appear first; the timer callback appears later.</pre></div></section>
+<section class="chapter" id="homework"><p class="label">PART 15 · HOMEWORK</p><h2>Write the code yourself. The potato examiner is watching.</h2><ol><li><b>Callback calculator:</b> create <code>calculate(a, b, callback)</code> and test addition, subtraction, multiplication and division.</li><li><b>Patient filtering:</b> use <code>filter()</code> to keep patients aged 18 or older.</li><li><b>Total billing:</b> use <code>reduce()</code> to calculate 500 + 200 + 1,000 + 700 = ₹2,400.</li><li><b>Transform records:</b> use <code>map()</code> to return uppercase patient names.</li><li><b>Find a patient:</b> use <code>find()</code> to locate the record named Onion.</li><li><b>Mini application:</b> create a patient list with a search field, adult filter, total-bill calculation and safe DOM rendering.</li></ol></section>
+<section class="chapter" id="exam"><p class="label">PART 16 · FINAL EXAM</p><h2>Callback & higher-order function examination.</h2><p>Six questions. Pass mark: 5/6.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><b>1. What is a callback?</b><label><input type="radio" name="q1" value="a"> A variable that stores a number</label><label><input type="radio" name="q1" value="b"> A function passed to another function</label><label><input type="radio" name="q1" value="c"> A loop that repeats forever</label><label><input type="radio" name="q1" value="d"> A CSS property</label></div>
+<div class="question" data-answer="b"><b>2. What does map() return?</b><label><input type="radio" name="q2" value="a"> Always undefined</label><label><input type="radio" name="q2" value="b"> A new transformed array</label><label><input type="radio" name="q2" value="c"> Only the first item</label><label><input type="radio" name="q2" value="d"> A Boolean</label></div>
+<div class="question" data-answer="c"><b>3. Which method keeps items that pass a condition?</b><label><input type="radio" name="q3" value="a"> map()</label><label><input type="radio" name="q3" value="b"> reduce()</label><label><input type="radio" name="q3" value="c"> filter()</label><label><input type="radio" name="q3" value="d"> forEach()</label></div>
+<div class="question" data-answer="b"><b>4. What does [1, 2, 3].reduce((sum, n) =&gt; sum + n, 0) return?</b><label><input type="radio" name="q4" value="a"> 3</label><label><input type="radio" name="q4" value="b"> 6</label><label><input type="radio" name="q4" value="c"> [1, 2, 3]</label><label><input type="radio" name="q4" value="d"> undefined</label></div>
+<div class="question" data-answer="a"><b>5. What is a higher-order function?</b><label><input type="radio" name="q5" value="a"> A function that accepts or returns functions</label><label><input type="radio" name="q5" value="b"> A function with a very long name</label><label><input type="radio" name="q5" value="c"> A function that only uses numbers</label><label><input type="radio" name="q5" value="d"> A function that always runs twice</label></div>
+<div class="question" data-answer="b"><b>6. What happens with process(greet()) instead of process(greet)?</b><label><input type="radio" name="q6" value="a"> The function is passed without running</label><label><input type="radio" name="q6" value="b"> greet runs immediately and its return value is passed</label><label><input type="radio" name="q6" value="c"> JavaScript ignores greet</label><label><input type="radio" name="q6" value="d"> It always works identically</label></div>
+<div class="exam-actions"><button class="primary" type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/6 answered</p></form></section>
+<section class="chapter"><p class="label">LESSON 020 · SUMMARY</p><h2>What you can now do.</h2><ul><li>Store functions in variables and pass them as values</li><li>Explain and write callback functions</li><li>Build higher-order functions and function-based calculators</li><li>Use forEach, map, filter, find and reduce correctly</li><li>Understand synchronous and asynchronous callbacks</li><li>Build a patient search and filtering mini application</li><li>Debug common callback and array-method mistakes</li></ul></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 021</span><h2>ASYNCHRONOUS JAVASCRIPT: SETTIMEOUT, SETINTERVAL, THE CALL STACK & THE EVENT LOOP</h2><p>Synchronous vs asynchronous execution · call stack · browser Web APIs · task queue · event loop · microtasks · live hospital token display.</p><a class="primary" href="lesson-021.html">Start Lesson 021 ↗</a></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-019.html">← Previous: Lesson 019</a><a href="../index.html">JavaScript University home</a><span>LESSON 020 · CALLBACKS</span></footer><script src="../lesson-campus-nav.js" defer></script></body></html>

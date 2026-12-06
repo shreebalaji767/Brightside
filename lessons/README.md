@@ -1,0 +1,11 @@
+# Lessons
+
+This folder contains all numbered JavaScript University lesson pages and their lesson-specific assets.
+
+- `lesson-NNN.html` — lesson content
+- `lesson-NNN.css` — optional lesson-specific styles
+- `lesson-NNN.js` — optional lesson-specific interactions
+
+Shared site assets remain in the repository root. Lesson pages reference those shared assets with `../` paths.
+
+When adding a lesson, use the next available number, keep its page and lesson-specific assets in this folder, and update the homepage catalogue, `academy.js`, `service-worker.js`, and previous/next lesson navigation.

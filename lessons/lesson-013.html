@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 013: JavaScript numbers, floating-point precision, Math methods, percentages, conversion and hospital billing calculator."><title>Lesson 013 — Numbers & the Math Object | JavaScript University</title><link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-013.css"><link rel="icon" type="image/png" href="../javascript-logo.png?v=20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329"><link rel="stylesheet" href="../design-system.css"><script src="lesson-013.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1"></head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-012.html">Lesson 012</a><a href="../practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header><main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 013</p><h1>NUMBERS & THE MATH OBJECT: <em>MAKE JAVASCRIPT CALCULATE 🧮</em></h1><p class="subtitle">JavaScript + Mathematics · Arithmetic, precision, percentages and practical billing</p><div class="meta"><span>NUMBER FUNDAMENTALS</span><span>MATH TOOLBOX</span><span>HOSPITAL BILLING PROJECT</span></div></section><div class="lesson-campus-bar"><div class="campus-left"><b>JAVASCRIPT UNIVERSITY · COURSE 01</b><small>LESSON 013 OF 023 · LEARN AT YOUR OWN PACE</small></div><div class="campus-links"><a href="lesson-012.html">← LESSON 012</a><a href="lesson-014.html">LESSON 014 →</a></div></div>
+<aside class="teaching-note"><b>Welcome back, programmer.</b><p>Today JavaScript gets a calculator. We will teach it arithmetic, rounding, percentages, random numbers and how not to turn a hospital bill into financial potato soup.</p></aside>
+<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#ch1">01 · Number data type</a><a href="#ch2">02 · Floating-point precision</a><a href="#ch3">03 · Basic arithmetic</a><a href="#ch4">04 · Powers and roots</a><a href="#ch5">05 · The Math object</a><a href="#ch6">06 · Math methods</a><a href="#ch7">07 · Random numbers</a><a href="#ch8">08 · Convert text to numbers</a><a href="#ch9">09 · NaN and Infinity</a><a href="#ch10">10 · Percentages</a><a href="#calculator">Mini calculator</a><a href="#billing">Hospital billing</a><a href="#mathLab">Interactive Math Lab</a><a href="#exam">Final exam</a><a href="#homework">Homework</a></aside><article id="chapters">
+<section class="chapter" id="ch1"><p class="label">PART 01</p><h2>What is a number in JavaScript?</h2><p>JavaScript's ordinary <code>number</code> type represents integers, decimals and negative values. It does not have separate everyday <code>int</code> and <code>float</code> types.</p><pre><code>const age = 25;
+const fee = 99.50;
+const balance = -500;
+console.log(typeof age);     // "number"
+console.log(typeof fee);     // "number"
+console.log(typeof balance); // "number"</code></pre><p>Most ordinary JavaScript numbers use IEEE 754 double-precision floating-point representation. That gives a huge useful range, but not every decimal fraction can be represented exactly.</p><div class="formula">1250.75 = 1250 + 75/100</div><p>For most calculations this is fine. For money, we must be deliberate about precision and rounding.</p></section>
+<section class="chapter" id="ch2"><p class="label">PART 02</p><h2>The floating-point potato disaster</h2><p>Run this innocent-looking calculation:</p><pre><code>console.log(0.1 + 0.2);       // 0.30000000000000004
+console.log(0.1 + 0.2 === 0.3); // false</code></pre><p>Computers store numbers in binary (0s and 1s). Some decimal fractions repeat when written in binary, just as 1/3 repeats in decimal. JavaScript stores the nearest representable value, so tiny precision differences can appear.</p><h3>Money: count paise, not floating-point rupees</h3><p>For amounts with two decimal places, a common strategy is storing integer paise. ₹1 = 100 paise.</p><pre><code>const consultation = 25050; // ₹250.50
+const medicine = 10025;     // ₹100.25
+const test = 15075;         // ₹150.75
+const totalPaise = consultation + medicine + test;
+console.log(totalPaise);        // 50150
+console.log(totalPaise / 100);  // 501.5</code></pre><p>For larger financial systems, define currency precision and rounding rules carefully or use a decimal arithmetic library. Integer paise is a useful teaching pattern, not a universal accounting solution.</p></section>
+<section class="chapter" id="ch3"><p class="label">PART 03</p><h2>Basic mathematical operations</h2><table><thead><tr><th>Operation</th><th>JavaScript</th><th>Example</th><th>Result</th></tr></thead><tbody><tr><td>Addition</td><td><code>+</code></td><td><code>100 + 50</code></td><td>150</td></tr><tr><td>Subtraction</td><td><code>-</code></td><td><code>1500 - 1000</code></td><td>500</td></tr><tr><td>Multiplication</td><td><code>*</code></td><td><code>50 * 4</code></td><td>200</td></tr><tr><td>Division</td><td><code>/</code></td><td><code>1000 / 4</code></td><td>250</td></tr><tr><td>Remainder</td><td><code>%</code></td><td><code>10 % 3</code></td><td>1</td></tr></tbody></table><pre><code>function checkEvenOrOdd(number) {
+  return number % 2 === 0 ? "Even" : "Odd";
+}
+console.log(checkEvenOrOdd(14)); // Even
+console.log(checkEvenOrOdd(15)); // Odd</code></pre><p>The remainder operator is useful for even/odd checks, grouping items and repeating cycles. It returns the remainder after division.</p><div class="formula">10 = (3 × 3) + 1</div></section>
+<section class="chapter" id="ch4"><p class="label">PART 04</p><h2>Powers and square roots</h2><p>Use <code>**</code> for exponentiation. The <code>^</code> symbol is bitwise XOR, not power.</p><pre><code>console.log(2 ** 3);       // 8
+console.log(5 ** 2);       // 25
+console.log(2 ^ 3);        // 1 — NOT exponentiation!
+console.log(Math.sqrt(25)); // 5
+console.log(Math.sqrt(2));  // 1.4142135623730951</code></pre><p>A square root asks which number multiplied by itself gives the original number. Not every square root is an integer.</p><div class="formula">√25 = 5 because 5 × 5 = 25</div></section>
+<section class="chapter" id="ch5"><p class="label">PART 05</p><h2>Meet the Math object</h2><p><code>Math</code> is a built-in JavaScript object containing mathematical constants and methods. No installation required.</p><div class="math-tools"><div><b>123</b><strong>round()</strong><small>Nearest integer</small></div><div><b>√</b><strong>sqrt()</strong><small>Square root</small></div><div><b>↑</b><strong>ceil()</strong><small>Toward +∞</small></div><div><b>↓</b><strong>floor()</strong><small>Toward −∞</small></div></div><pre><code>Math.round(4.7);
+Math.floor(4.9);
+Math.ceil(4.1);
+Math.abs(-25);
+Math.max(10, 50, 25);
+Math.min(10, 50, 25);</code></pre></section>
+<section class="chapter" id="ch6"><p class="label">PART 06</p><h2>Rounding and other Math methods</h2><table><thead><tr><th>Input</th><th>round()</th><th>floor()</th><th>ceil()</th></tr></thead><tbody><tr><td>4.2</td><td>4</td><td>4</td><td>5</td></tr><tr><td>4.5</td><td>5</td><td>4</td><td>5</td></tr><tr><td>4.9</td><td>5</td><td>4</td><td>5</td></tr><tr><td>−4.2</td><td>−4</td><td>−5</td><td>−4</td></tr><tr><td>−4.5</td><td>−4</td><td>−5</td><td>−4</td></tr></tbody></table><p><code>Math.floor()</code> rounds toward negative infinity, while <code>Math.ceil()</code> rounds toward positive infinity. For halfway values, <code>Math.round()</code> rounds toward positive infinity.</p><pre><code>console.log(Math.abs(-100)); // 100
+console.log(Math.max(10, 50, 25)); // 50
+console.log(Math.min(10, 50, 25)); // 10
+
+const marks = [70, 85, 92, 65, 88];
+console.log(Math.max(...marks)); // 92
+console.log(Math.min(...marks)); // 65
+console.log(Math.pow(2, 3)); // 8</code></pre><p>The spread syntax <code>...marks</code> passes array values as individual arguments.</p></section>
+<section class="chapter" id="ch7"><p class="label">PART 07</p><h2>Random numbers — make JavaScript roll a potato</h2><p><code>Math.random()</code> returns a pseudo-random number from 0 inclusive up to (but never including) 1.</p><pre><code>const randomNumber = Math.floor(Math.random() * 10); // 0–9
+const diceRoll = Math.floor(Math.random() * 6) + 1;  // 1–6
+
+function randomInteger(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+console.log(randomInteger(1, 100));</code></pre><div class="formula">⌊ random × (max − min + 1) ⌋ + min</div><p>This is suitable for games and casual simulations. Do not use <code>Math.random()</code> for passwords, authentication codes or security-sensitive values; use the Web Crypto API instead.</p><button class="secondary" type="button" id="rollDice">Roll a six-sided die 🎲</button><p id="diceResult" class="lab-output" aria-live="polite">Your imaginary die is waiting.</p></section>
+<section class="chapter" id="ch8"><p class="label">PART 08</p><h2>Convert text into numbers</h2><p>HTML input values are strings, even when <code>type="number"</code>. Convert them before doing arithmetic.</p><pre><code>const priceText = "500";
+console.log(priceText + 100); // "500100"
+console.log(Number(priceText) + 100); // 600
+
+Number("25.75");        // 25.75
+Number("hello");        // NaN
+Number("");             // 0
+parseInt("25.99", 10);  // 25
+parseInt("100px", 10);  // 100
+parseFloat("25.75");    // 25.75
+parseFloat("100.50 rupees"); // 100.5</code></pre><table><thead><tr><th>Input</th><th>Number()</th><th>parseInt()</th><th>parseFloat()</th></tr></thead><tbody><tr><td><code>"25"</code></td><td>25</td><td>25</td><td>25</td></tr><tr><td><code>"25.75"</code></td><td>25.75</td><td>25</td><td>25.75</td></tr><tr><td><code>"100px"</code></td><td>NaN</td><td>100</td><td>100</td></tr><tr><td><code>""</code></td><td>0</td><td>NaN</td><td>NaN</td></tr></tbody></table><p>Use <code>Number()</code> when the entire input must be numeric. Use parsing functions only when accepting a numeric prefix is intentional. Validate with <code>Number.isFinite()</code> and range checks.</p></section>
+<section class="chapter" id="ch9"><p class="label">PART 09</p><h2>NaN, Infinity and negative zero</h2><pre><code>console.log(Number("potato")); // NaN
+console.log(NaN === NaN);      // false
+console.log(Number.isNaN(NaN)); // true
+
+console.log(10 / 0); // Infinity
+console.log(Number.isFinite(100)); // true
+console.log(Number.isFinite(Infinity)); // false
+console.log(Number.isFinite(NaN)); // false
+
+console.log(0 === -0); // true
+console.log(Object.is(0, -0)); // false</code></pre><p><code>NaN</code> means Not-a-Number. It is unusual because it is not equal to itself; use <code>Number.isNaN()</code> to test for it. <code>Number.isFinite()</code> rejects both NaN and infinities. Negative zero is an advanced edge case you may rarely need.</p></section>
+<section class="chapter" id="ch10"><p class="label">PART 10</p><h2>Percentages — mathematics you will use constantly</h2><p>Percent means “per hundred”.</p><div class="formula">Percentage result = (percentage ÷ 100) × amount</div><pre><code>const amount = 1000;
+const percentage = 10;
+console.log(amount * percentage / 100); // 100
+
+const price = 2000;
+const discountPercent = 15;
+const discount = price * discountPercent / 100;
+console.log(discount); // 300
+console.log(price - discount); // 1700
+
+const oldFee = 500, newFee = 600;
+const increasePercent = (newFee - oldFee) / oldFee * 100;
+console.log(increasePercent); // 20</code></pre><p>Percentage increase = (new − old) ÷ old × 100. Percentage decrease = (old − new) ÷ old × 100. Check that the old value is not zero before dividing.</p></section>
+<section class="chapter" id="calculator"><p class="label">PRACTICAL PROJECT</p><h2>Build a mini calculator</h2><p>This calculator validates input, prevents division by zero and supports arithmetic, percentages, powers and remainders.</p><div class="project-preview"><div class="lab-grid"><div><label for="calcFirst">First number</label><input id="calcFirst" type="number" step="any" placeholder="e.g. 125"></div><div><label for="calcSecond">Second number</label><input id="calcSecond" type="number" step="any" placeholder="e.g. 25"></div></div><label for="calcOperation">Operation</label><select id="calcOperation"><option value="add">Addition (+)</option><option value="subtract">Subtraction (−)</option><option value="multiply">Multiplication (×)</option><option value="divide">Division (÷)</option><option value="percentage">Percentage (first × second ÷ 100)</option><option value="power">Power (**)</option><option value="remainder">Remainder (%)</option></select><button class="primary" type="button" id="calculateButton">Calculate</button><p class="lab-output" id="calcResult" aria-live="polite">Your result will appear here.</p></div><pre><code>function calculate(first, second, operation) {
+  if (!Number.isFinite(first) || !Number.isFinite(second)) {
+    return "Please enter valid numbers.";
+  }
+  switch (operation) {
+    case "add": return first + second;
+    case "subtract": return first - second;
+    case "multiply": return first * second;
+    case "divide": return second === 0 ? "Cannot divide by zero." : first / second;
+    case "percentage": return first * second / 100;
+    default: return "Unknown operation.";
+  }
+}</code></pre><p>This is a learning calculator, not a financial-grade calculation engine. Billing software needs explicit currency precision, rounding rules and validation.</p></section>
+<section class="chapter" id="billing"><p class="label">PRACTICAL PROJECT · FICTIONAL DATA</p><h2>Hospital billing calculator 🏥</h2><p>Our sample services total ₹1,700. A 10% discount is ₹170, leaving ₹1,530. Try changing the service amounts and discount. This demo uses integer paise and fake data only.</p><div class="billing-card"><div class="billing-row"><label for="consultation">Consultation (₹)</label><input id="consultation" type="number" min="0" step="0.01" value="500"></div><div class="billing-row"><label for="registration">Registration (₹)</label><input id="registration" type="number" min="0" step="0.01" value="100"></div><div class="billing-row"><label for="laboratory">Laboratory test (₹)</label><input id="laboratory" type="number" min="0" step="0.01" value="750"></div><div class="billing-row"><label for="medicines">Medicines (₹)</label><input id="medicines" type="number" min="0" step="0.01" value="350"></div><div class="billing-row"><label for="discountPercent">Discount (%)</label><input id="discountPercent" type="number" min="0" max="100" step="0.01" value="10"></div><div class="bill-summary"><div><span>Subtotal</span><b id="billSubtotal">₹1,700.00</b></div><div><span>Discount</span><b id="billDiscount">−₹170.00</b></div><div class="bill-total"><span>Final bill</span><b id="billFinal">₹1,530.00</b></div></div><p id="billError" role="status" aria-live="polite"></p></div><pre><code>const services = [
+  { name: "Consultation", pricePaise: 50000 },
+  { name: "Registration", pricePaise: 10000 },
+  { name: "Lab test", pricePaise: 75000 },
+  { name: "Medicines", pricePaise: 35000 }
+];
+const subtotal = services.reduce((sum, item) => sum + item.pricePaise, 0);
+const discount = Math.round(subtotal * 10 / 100);
+const finalBill = subtotal - discount;</code></pre><p>Real hospital billing must follow applicable accounting, tax, refund and regulatory rules. Never enter real patient information in this learning demo.</p></section>
+</article></div>
+<section class="chapter" id="mathLab"><p class="label">EXPERIMENT ZONE</p><h2>Interactive Math Laboratory 🧪</h2><div class="project-preview"><label for="mathNumber">Enter a number</label><input id="mathNumber" type="number" step="any" value="4.7"><div class="math-results"><div><small>Math.round()</small><strong id="roundResult">5</strong></div><div><small>Math.floor()</small><strong id="floorResult">4</strong></div><div><small>Math.ceil()</small><strong id="ceilResult">5</strong></div><div><small>Math.abs()</small><strong id="absResult">4.7</strong></div><div><small>Math.sqrt()</small><strong id="sqrtResult">2.1679</strong></div></div><label for="randomMin">Random integer range</label><div class="lab-grid"><input id="randomMin" type="number" value="1" aria-label="Minimum"><input id="randomMax" type="number" value="10" aria-label="Maximum"></div><button class="secondary" id="randomButton" type="button">Generate random integer</button><p id="randomResult" class="lab-output" aria-live="polite">Your random number will appear here.</p></div></section>
+<section class="chapter" id="mistakes"><p class="label">PART 13</p><h2>Common number and math mistakes</h2><table><thead><tr><th>Mistake</th><th>Why it happens</th><th>Better approach</th></tr></thead><tbody><tr><td><code>2 ^ 3</code></td><td>^ is XOR</td><td><code>2 ** 3</code></td></tr><tr><td><code>0.1 + 0.2 === 0.3</code></td><td>Binary floating-point precision</td><td>Choose a suitable numeric strategy</td></tr><tr><td><code>"500" + 100</code></td><td>Concatenates text</td><td><code>Number("500") + 100</code></td></tr><tr><td><code>Math.floor(-4.2)</code> expected −4</td><td>Floor goes toward −∞</td><td>Understand negative rounding</td></tr><tr><td><code>10 / 0</code></td><td>Produces Infinity</td><td>Validate divisors</td></tr><tr><td><code>Number("hello")</code></td><td>Produces NaN</td><td>Validate input with Number.isFinite()</td></tr><tr><td>Assuming toFixed() returns a number</td><td>It returns a string</td><td>Convert only if later numeric work is needed</td></tr></tbody></table><p><code>(25).toFixed(2)</code> returns <code>"25.00"</code> — a string formatted with two decimal places. It does not make earlier floating-point calculations exact.</p></section>
+<section class="chapter" id="exam"><p class="label">CHECK YOUR UNDERSTANDING</p><h2>Numbers and mathematics exam — 12 questions 📝</h2><p>Choose one answer per question. You need 9/12 (75%) to pass.</p><form id="examForm" class="exam-form">
+<div class="question" data-answer="b"><b>1. What is typeof 25.5?</b><label><input type="radio" name="q1" value="a"> integer</label><label><input type="radio" name="q1" value="b"> number</label><label><input type="radio" name="q1" value="c"> string</label></div>
+<div class="question" data-answer="b"><b>2. What is 10 % 3?</b><label><input type="radio" name="q2" value="a"> 3</label><label><input type="radio" name="q2" value="b"> 1</label><label><input type="radio" name="q2" value="c"> 0</label></div>
+<div class="question" data-answer="b"><b>3. Which operator performs exponentiation?</b><label><input type="radio" name="q3" value="a"> ^</label><label><input type="radio" name="q3" value="b"> **</label><label><input type="radio" name="q3" value="c"> //</label></div>
+<div class="question" data-answer="b"><b>4. What does Math.floor(4.9) return?</b><label><input type="radio" name="q4" value="a"> 5</label><label><input type="radio" name="q4" value="b"> 4</label><label><input type="radio" name="q4" value="c"> 4.9</label></div>
+<div class="question" data-answer="b"><b>5. What does Math.ceil(4.1) return?</b><label><input type="radio" name="q5" value="a"> 4</label><label><input type="radio" name="q5" value="b"> 5</label><label><input type="radio" name="q5" value="c"> 4.1</label></div>
+<div class="question" data-answer="a"><b>6. What does Math.sqrt(81) return?</b><label><input type="radio" name="q6" value="a"> 9</label><label><input type="radio" name="q6" value="b"> 8</label><label><input type="radio" name="q6" value="c"> 18</label></div>
+<div class="question" data-answer="b"><b>7. What is Number("hello")?</b><label><input type="radio" name="q7" value="a"> 0</label><label><input type="radio" name="q7" value="b"> NaN</label><label><input type="radio" name="q7" value="c"> Infinity</label></div>
+<div class="question" data-answer="c"><b>8. What does parseInt("25.9", 10) return?</b><label><input type="radio" name="q8" value="a"> 25.9</label><label><input type="radio" name="q8" value="b"> 26</label><label><input type="radio" name="q8" value="c"> 25</label></div>
+<div class="question" data-answer="b"><b>9. What is 20% of 500?</b><label><input type="radio" name="q9" value="a"> 50</label><label><input type="radio" name="q9" value="b"> 100</label><label><input type="radio" name="q9" value="c"> 200</label></div>
+<div class="question" data-answer="a"><b>10. What range can Math.random() return?</b><label><input type="radio" name="q10" value="a"> 0 inclusive to 1 exclusive</label><label><input type="radio" name="q10" value="b"> Integer from 1 to 10</label><label><input type="radio" name="q10" value="c"> Always 0.5</label></div>
+<div class="question" data-answer="b"><b>11. Why can 0.1 + 0.2 produce an unexpected decimal?</b><label><input type="radio" name="q11" value="a"> A syntax error</label><label><input type="radio" name="q11" value="b"> Floating-point representation</label><label><input type="radio" name="q11" value="c"> Because + is subtraction</label></div>
+<div class="question" data-answer="b"><b>12. What does (2500).toFixed(2) return?</b><label><input type="radio" name="q12" value="a"> 2500 as a number</label><label><input type="radio" name="q12" value="b"> "2500.00" as a string</label><label><input type="radio" name="q12" value="c"> 25.00</label></div>
+<button class="primary" type="submit">Submit exam</button><button class="secondary" id="retryExam" type="button">Try again</button><p id="examResult" class="exam-result" aria-live="polite">0/12 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">YOUR MISSIONS</p><h2>Homework — mathematical training</h2><ol><li>Calculate the total of five numbers.</li><li>Write a function that checks whether a number is even or odd.</li><li>Return the largest of three numbers.</li><li>Calculate the square of a number.</li><li>Calculate the square root of 144.</li><li>Generate a random integer between 1 and 50.</li><li>Calculate 18% of ₹2,500.</li><li>Calculate the average of <code>[70, 80, 90, 100]</code>.</li><li>Convert text input into a number and reject invalid input.</li><li>Write a billing function that calculates subtotal, discount and final amount.</li></ol><h3>Boss-level challenge — exam marks analyser</h3><p>Accept five marks and display total, average, highest, lowest, percentage and pass/fail. Use arrays, loops, functions, conditions and Math methods.</p><h3>Lesson 013 completion checklist</h3><p>Number type · floating-point precision · arithmetic · remainder · powers · square roots · Math.round/floor/ceil · max/min · random integers · Number/parseInt/parseFloat · NaN · Infinity · percentages · calculator · integer-paise billing.</p></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 014</span><h2>TYPE CONVERSION, TRUTHINESS & JAVASCRIPT COERCION 🤯</h2><p>Explore implicit and explicit conversion, truthy and falsy values, Boolean(), == versus ===, null, undefined, NaN, ??, || and logical assignment — then build a robust input-validation app.</p><a class="primary" href="lesson-014.html">Start Lesson 014 ↗</a></section></main><footer class="lesson-footer"><a href="lesson-012.html">← Previous: Lesson 012</a><a href="../index.html">JavaScript University home</a><span>LESSON 013 · NUMBERS & MATH</span></footer><script src="../lesson-campus-nav.js" defer></script></body></html>

@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 012: JavaScript strings, text processing, template literals, regular expressions and a patient information formatter."><title>Lesson 012 — Strings | JavaScript University</title><link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-012.css"><link rel="icon" type="image/png" href="../javascript-logo.png?v=20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329"><link rel="stylesheet" href="../design-system.css"><script src="lesson-012.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1"></head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-011.html">Lesson 011</a><a href="lesson-013.html">Next: Lesson 013</a><a href="../practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header><main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 012</p><h1>STRINGS: HOW TO MAKE JAVASCRIPT <em>UNDERSTAND AND MANIPULATE TEXT 🔤</em></h1><p class="subtitle">JavaScript + Mathematics · Text processing, search and practical app development</p><div class="meta"><span>TEXT FUNDAMENTALS</span><span>REGULAR EXPRESSIONS</span><span>INTERACTIVE STRING LAB</span></div></section><div class="lesson-campus-bar"><div class="campus-left"><b>JAVASCRIPT UNIVERSITY · COURSE 01</b><small>LESSON 012 OF 023 · LEARN AT YOUR OWN PACE</small></div><div class="campus-links"><a href="lesson-011.html">← LESSON 011</a><a href="lesson-013.html">LESSON 013 →</a></div></div><aside class="teaching-note"><b>Welcome back, programmer.</b><p>JavaScript has been staring at names, addresses and messages like a confused potato. Today it learns to clean text, search it, slice it, replace it and build useful messages.</p></aside>
+<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#ch1">01 · What is a string?</a><a href="#ch2">02 · Quotes and escaping</a><a href="#ch3">03 · Length and indexing</a><a href="#ch4">04 · Case conversion</a><a href="#ch5">05 · Trim whitespace</a><a href="#ch6">06 · Search methods</a><a href="#ch7">07 · Slice and substring</a><a href="#ch8">08 · Replace text</a><a href="#ch9">09 · Split and join</a><a href="#ch10">10 · Template literals</a><a href="#ch11">11 · Regular expressions</a><a href="#ch12">12 · String mathematics</a><a href="#project">Patient formatter</a><a href="#stringLab">Interactive lab</a><a href="#exam">Final exam</a><a href="#homework">Homework</a></aside><article id="chapters">
+<section class="chapter" id="ch1"><p class="label">PART 01</p><h2>What the hell is a string?</h2><p>A <b>string</b> is a JavaScript data type used to represent text: letters, spaces, punctuation, symbols and even digits.</p><pre><code>const name = "Ramesh";
+console.log(typeof 25);   // "number"
+console.log(typeof "25"); // "string"
+console.log(25 + 5);      // 30
+console.log("25" + 5);    // "255"</code></pre><p>The first addition calculates. The second joins text and a number. Joining text is called <b>concatenation</b>.</p></section>
+<section class="chapter" id="ch2"><p class="label">PART 02</p><h2>Three ways to write strings</h2><p>JavaScript supports single quotes, double quotes and backticks.</p><pre><code>const a = 'Hello';
+const b = "Hello";
+const c = &#96;Hello&#96;;
+
+const message = 'The doctor said "Drink water".';
+const escaped = "She said \"Hello\".";</code></pre><p>A backslash escapes special characters: <code>\n</code> means new line, <code>\t</code> means tab and <code>\\</code> means a literal backslash. Backticks also support interpolation and multiline strings.</p></section>
+<section class="chapter" id="ch3"><p class="label">PART 03</p><h2>Length and indexing — count the text potatoes</h2><p><code>.length</code> counts UTF-16 code units. For ordinary English letters this usually matches expected character count. Spaces count too.</p><pre><code>const name = "Ramesh";
+console.log(name.length); // 6
+console.log("Shree Balaji".length); // 12</code></pre><div class="string-index"><div>P<small>0</small></div><div>O<small>1</small></div><div>T<small>2</small></div><div>A<small>3</small></div><div>T<small>4</small></div><div>O<small>5</small></div></div><pre><code>const word = "POTATO";
+console.log(word[0]); // P
+console.log(word[2]); // T
+console.log(word[word.length - 1]); // O</code></pre><p>Indexes start at zero, so last index = length − 1. Strings are <b>immutable</b>: you cannot change one character in place.</p><pre><code>let word = "POTATO";
+word[0] = "T";
+console.log(word); // POTATO — unchanged
+word = "T" + word.slice(1);
+console.log(word); // TOTATO</code></pre><p>Unicode note: <code>"😀".length</code> is 2 because this emoji uses two UTF-16 code units. <code>Array.from("😀").length</code> is 1 code point. Visible grapheme clusters can be more complex still.</p></section>
+<section class="chapter" id="ch4"><p class="label">PART 04</p><h2>Uppercase and lowercase</h2><pre><code>const name = "Ramesh Kumar";
+console.log(name.toUpperCase()); // RAMESH KUMAR
+console.log(name.toLowerCase()); // ramesh kumar
+console.log("Ramesh" === "ramesh"); // false</code></pre><p>Normalize both strings for a simple case-insensitive comparison:</p><pre><code>const stored = "Ramesh Kumar";
+const searched = "ramesh kumar";
+console.log(stored.toLowerCase() === searched.toLowerCase()); // true</code></pre></section>
+<section class="chapter" id="ch5"><p class="label">PART 05</p><h2><code>trim()</code> — remove outside whitespace</h2><pre><code>const raw = "     Ramesh Kumar     ";
+console.log(raw.trim()); // "Ramesh Kumar"
+console.log("   POTATO   ".trimStart()); // "POTATO   "
+console.log("   POTATO   ".trimEnd());   // "   POTATO"</code></pre><p><code>trim()</code> removes whitespace at the beginning and end, not between words. It returns a new string and does not validate a person's name.</p></section>
+<section class="chapter" id="ch6"><p class="label">PART 06</p><h2>Search inside strings</h2><pre><code>const message = "Welcome to Shree Balaji Hospital";
+console.log(message.includes("Hospital")); // true
+console.log(message.startsWith("Welcome")); // true
+console.log(message.endsWith("Hospital")); // true</code></pre><p><code>includes()</code>, <code>startsWith()</code> and <code>endsWith()</code> return Booleans. They are case-sensitive. Normalize case when appropriate. These are simple text checks, not secure file validation.</p></section>
+<section class="chapter" id="ch7"><p class="label">PART 07</p><h2><code>slice()</code> and <code>substring()</code></h2><p><code>slice(start, end)</code> extracts up to, but does not include, the end position. Negative indexes count backward.</p><pre><code>const word = "JAVASCRIPT";
+console.log(word.slice(0, 4)); // JAVA
+console.log(word.slice(-6));   // SCRIPT
+console.log(word.substring(0, 4)); // JAVA
+console.log(word.substring(-6));  // JAVASCRIPT</code></pre><p><code>substring()</code> treats negative positions as zero and swaps its arguments if start is greater than end. Learn <code>slice()</code> first for general extraction.</p></section>
+<section class="chapter" id="ch8"><p class="label">PART 08</p><h2><code>replace()</code> and <code>replaceAll()</code></h2><pre><code>const text = "potato potato potato";
+console.log(text.replace("potato", "tomato"));
+// tomato potato potato
+console.log(text.replaceAll("potato", "tomato"));
+// tomato tomato tomato</code></pre><p>With a plain string search, <code>replace()</code> replaces the first match. <code>replaceAll()</code> replaces every match. Both return a new string.</p></section>
+<section class="chapter" id="ch9"><p class="label">PART 09</p><h2><code>split()</code> and <code>join()</code> — strings meet arrays</h2><pre><code>const parts = "Ramesh Kumar".split(" ");
+console.log(parts); // ["Ramesh", "Kumar"]
+const words = ["JavaScript", "is", "powerful"];
+console.log(words.join(" ")); // JavaScript is powerful
+console.log(words.join(" - ")); // JavaScript - is - powerful</code></pre><p><code>split()</code> turns a string into an array; <code>join()</code> turns an array into a string. For n items, join usually inserts n − 1 separators. Real CSV files need a proper parser because quoted fields can contain commas.</p></section>
+<section class="chapter" id="ch10"><p class="label">PART 10</p><h2>Template literals — backtick magic</h2><p>Template literals use backticks and a dollar sign followed by curly braces to insert an expression.</p><pre><code>const name = "Ramesh";
+const age = 25;
+const message = &#96;Patient &#36;&#123;name&#125; is &#36;&#123;age&#125; years old.&#96;;
+
+const price = 500;
+const quantity = 3;
+const bill = &#96;Total bill: ₹&#36;&#123;price * quantity&#125;&#96;;</code></pre><p>Inside the curly braces you can put a variable, calculation or function call. Template literals also support multiline text without manually adding <code>\n</code>.</p></section>
+<section class="chapter" id="ch11"><p class="label">PART 11</p><h2>Regular expressions — describe a text pattern</h2><p>A regular expression (RegEx) describes a pattern. It can search or test text, but a simple pattern is not a complete real-world validation system.</p><pre><code>const pattern = /hello/;
+console.log(pattern.test("hello world")); // true
+console.log(/[0-9]/.test("Patient 123")); // true
+const onlyDigits = /^[0-9]+$/;
+const tenDigits = /^[0-9]{10}$/;
+console.log(onlyDigits.test("12345")); // true
+console.log(tenDigits.test("9876543210")); // true</code></pre><div class="table-wrap"><table><tr><th>Pattern</th><th>Meaning</th></tr><tr><td><code>^</code> / <code>$</code></td><td>Start / end of input</td></tr><tr><td><code>[0-9]</code> or <code>\d</code></td><td>A digit</td></tr><tr><td><code>\w</code></td><td>A word character</td></tr><tr><td><code>\s</code></td><td>Whitespace</td></tr><tr><td><code>+</code> / <code>*</code></td><td>One or more / zero or more</td></tr><tr><td><code>?</code></td><td>Zero or one (also has other regex uses)</td></tr><tr><td><code>{3}</code></td><td>Exactly three repetitions</td></tr><tr><td><code>.</code></td><td>Any character except line terminators by default</td></tr></table></div><pre><code>const note = "Patient 101 paid 500 rupees";
+console.log(note.match(/[0-9]+/g)); // ["101", "500"]</code></pre><p>The <code>g</code> flag finds all matches. A ten-digit pattern checks shape only; it cannot prove a phone number is assigned or reachable.</p></section>
+<section class="chapter" id="ch12"><p class="label">PART 12</p><h2>Mathematics with strings</h2><pre><code>function countWords(sentence) {
+  const clean = sentence.trim();
+  if (clean === "") return 0;
+  return clean.split(/\s+/).length;
+}
+console.log(countWords("JavaScript makes apps")); // 3
+console.log(countWords("   ")); // 0
+const maximum = 100;
+const used = "I love JavaScript".length;
+console.log(maximum - used); // remaining characters</code></pre><div class="formula">Remaining = Maximum − Used</div><p>For emoji-heavy input, UTF-16 code units, Unicode code points and user-perceived grapheme clusters are different ways of counting. Choose the right measure for the interface you build.</p></section>
+<section class="chapter" id="project"><p class="label">PRACTICAL PROJECT</p><h2>Patient information formatter</h2><p>This fictional-data demo trims a name, applies simple English-style capitalization and displays a formatted result. Real names have diverse capitalization conventions; do not blindly reformat every person's name in production.</p><div class="project-preview"><label for="patientName">Sample patient name</label><div class="task-form"><input id="patientName" type="text" placeholder="   e.g. RAMESH   KUMAR   "><button id="formatButton" type="button">Format name</button></div><p id="formatterResult" class="lab-output" aria-live="polite">Your formatted name appears here.</p></div><pre><code>function formatName(name) {
+  const clean = name.trim();
+  if (!clean) return "Please enter a name.";
+  return clean.toLowerCase().split(/\s+/)
+    .map(word => word[0].toUpperCase() + word.slice(1))
+    .join(" ");
+}</code></pre><p>We combined strings, arrays, <code>map()</code>, functions, conditions and the click event from Lesson 011.</p></section></article></div>
+<section class="chapter" id="stringLab"><p class="label">EXPERIMENT ZONE</p><h2>Interactive string laboratory 🧪</h2><label for="stringInput">Your string</label><textarea id="stringInput" rows="3">   JavaScript is absolutely ridiculous!   </textarea><div class="lab-grid"><div><label for="stringOperation">Choose an operation</label><select id="stringOperation"><option value="trim">Remove outside spaces — trim()</option><option value="upper">Uppercase — toUpperCase()</option><option value="lower">Lowercase — toLowerCase()</option><option value="length">Count UTF-16 code units — length</option><option value="slice">Extract first 8 characters — slice()</option><option value="includes">Search for the term below</option><option value="replace">Replace spaces with dashes</option><option value="words">Count words</option></select></div><div><label for="searchTerm">Search term</label><input id="searchTerm" value="JavaScript"></div></div><div class="lab-output"><small>RESULT</small><strong id="stringResult">JavaScript is absolutely ridiculous!</strong><p id="stringMeta"></p></div><button id="resetStringLab" class="secondary" type="button">Reset laboratory</button></section>
+<section class="chapter" id="exam"><p class="label">CHECK YOUR UNDERSTANDING</p><h2>String exam — 12 questions 📝</h2><p>Choose one answer per question. You need 9/12 (75%) to pass.</p><form id="examForm" class="exam-form">
+<div class="question" data-answer="b"><b>1. What is the data type of "500"?</b><label><input type="radio" name="q1" value="a"> number</label><label><input type="radio" name="q1" value="b"> string</label><label><input type="radio" name="q1" value="c"> boolean</label></div>
+<div class="question" data-answer="b"><b>2. What does "Ramesh".length return?</b><label><input type="radio" name="q2" value="a"> 5</label><label><input type="radio" name="q2" value="b"> 6</label><label><input type="radio" name="q2" value="c"> 7</label></div>
+<div class="question" data-answer="a"><b>3. What is the first string index?</b><label><input type="radio" name="q3" value="a"> 0</label><label><input type="radio" name="q3" value="b"> 1</label><label><input type="radio" name="q3" value="c"> -1</label></div>
+<div class="question" data-answer="a"><b>4. Which method converts text to uppercase?</b><label><input type="radio" name="q4" value="a"> toUpperCase()</label><label><input type="radio" name="q4" value="b"> upper()</label><label><input type="radio" name="q4" value="c"> capitalize()</label></div>
+<div class="question" data-answer="b"><b>5. What does trim() remove?</b><label><input type="radio" name="q5" value="a"> Every space</label><label><input type="radio" name="q5" value="b"> Whitespace at both ends</label><label><input type="radio" name="q5" value="c"> All letters</label></div>
+<div class="question" data-answer="b"><b>6. What does "POTATO".slice(0, 3) return?</b><label><input type="radio" name="q6" value="a"> POTA</label><label><input type="radio" name="q6" value="b"> POT</label><label><input type="radio" name="q6" value="c"> OTA</label></div>
+<div class="question" data-answer="c"><b>7. Which method checks whether text contains another string?</b><label><input type="radio" name="q7" value="a"> has()</label><label><input type="radio" name="q7" value="b"> contains()</label><label><input type="radio" name="q7" value="c"> includes()</label></div>
+<div class="question" data-answer="b"><b>8. What does split(" ") produce?</b><label><input type="radio" name="q8" value="a"> A number</label><label><input type="radio" name="q8" value="b"> An array</label><label><input type="radio" name="q8" value="c"> A Boolean</label></div>
+<div class="question" data-answer="b"><b>9. Which symbol surrounds template literals?</b><label><input type="radio" name="q9" value="a"> Single quote</label><label><input type="radio" name="q9" value="b"> Backtick</label><label><input type="radio" name="q9" value="c"> Square bracket</label></div>
+<div class="question" data-answer="a"><b>10. What does replaceAll() do?</b><label><input type="radio" name="q10" value="a"> Replaces every matching occurrence</label><label><input type="radio" name="q10" value="b"> Deletes the string</label><label><input type="radio" name="q10" value="c"> Counts words</label></div>
+<div class="question" data-answer="b"><b>11. What does /^[0-9]+$/ check?</b><label><input type="radio" name="q11" value="a"> Only letters</label><label><input type="radio" name="q11" value="b"> A string made entirely of one or more digits</label><label><input type="radio" name="q11" value="c"> Exactly 10 digits</label></div>
+<div class="question" data-answer="b"><b>12. Are JavaScript strings mutable?</b><label><input type="radio" name="q12" value="a"> Yes</label><label><input type="radio" name="q12" value="b"> No</label><label><input type="radio" name="q12" value="c"> Only with let</label></div>
+<button class="primary" type="submit">Submit exam</button><button class="secondary" id="retryExam" type="button">Try again</button><p id="examResult" class="exam-result" aria-live="polite">0/12 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">YOUR MISSIONS</p><h2>Homework — string training</h2><ol><li>Create a variable with your full name and print its length.</li><li>Convert <code>"javascript is fun"</code> into uppercase.</li><li>Trim outside spaces from <code>"     Shree Balaji Hospital     "</code>.</li><li>Extract <code>"SCRIPT"</code> from <code>"JAVASCRIPT"</code> using <code>slice()</code>.</li><li>Check whether <code>"Patient ID: 1024"</code> contains <code>"1024"</code>.</li><li>Replace every <code>"cat"</code> with <code>"potato"</code> in <code>"cat cat cat"</code>.</li><li>Split <code>"Apple,Banana,Mango"</code> into an array.</li><li>Join <code>["I", "love", "JavaScript"]</code> into one sentence.</li><li>Write a word-count function that handles an empty string.</li><li>Write a function that trims a name and converts it to lowercase.</li></ol><h3>Bonus — live character counter</h3><p>Build a textarea with a 100-character limit. Display used and remaining characters using the <code>input</code> event and <code>.length</code>.</p></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 013</span><h2>NUMBERS & THE MATH OBJECT — MAKE JAVASCRIPT CALCULATE 🧮</h2><p>Integers, decimals, floating-point precision, rounding, random numbers, parsing, NaN, Infinity and a proper billing calculator.</p><a class="primary" href="lesson-013.html">Start Lesson 013 ↗</a></section></main><footer class="lesson-footer"><a href="lesson-011.html">← Previous: Lesson 011</a><a href="../index.html">JavaScript University home</a><span>LESSON 012 · STRINGS</span></footer><script src="../lesson-campus-nav.js" defer></script></body></html>

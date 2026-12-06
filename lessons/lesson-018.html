@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 018: JavaScript scope, var, let, const, lexical environments, hoisting and the Temporal Dead Zone.">
+<title>Lesson 018 — Scope, Hoisting & the Temporal Dead Zone | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-018.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css">
+<link rel="icon" type="image/png" href="../javascript-logo.png?v=20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-018.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+<link rel="stylesheet" href="../glass-system.css?v=1"></head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-019.html">Lesson 019</a><a href="../practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 018</p><h1>SCOPE, HOISTING & THE TEMPORAL DEAD ZONE: <em>WHY JAVASCRIPT SOMETIMES SAYS YOUR VARIABLE DOESN'T EXIST 👻</em></h1><p class="subtitle">JavaScript + Programming Logic + Memory Concepts + Debugging</p><div class="meta"><span>VARIABLE SCOPE</span><span>HOISTING</span><span>DEBUGGING</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 018 OF 023</b><a href="lesson-017.html">← Previous lesson</a><a href="../index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#scope">What is scope?</a><a href="#types">Three scope types</a><a href="#declarations">var, let & const</a><a href="#shadowing">Shadowing</a><a href="#lexical">Lexical scope</a><a href="#chain">Scope chain</a><a href="#hoisting">Hoisting</a><a href="#tdz">Temporal Dead Zone</a><a href="#functions">Function hoisting</a><a href="#billing">Billing project</a><a href="#lab">Debugging lab</a><a href="#math">Mathematics</a><a href="#homework">Homework</a><a href="#exam">Exam</a></nav>
+<section class="chapter"><p class="label">WELCOME BACK, PROGRAMMER</p><h2>JavaScript has rooms. Your variables need permission to enter them.</h2><p>In Lesson 017, we taught JavaScript to process strings. Today we investigate why a variable can exist in one part of a program and still be invisible somewhere else. Scope is the region where a name can be accessed.</p><pre><code>function hospital() {
+  let patientName = "Mr. Potato";
+}
+hospital();
+console.log(patientName); // ReferenceError</code></pre><p>The variable was created inside the function. Code outside that function cannot access it directly. JavaScript is enforcing boundaries, not being personally rude to Mr. Potato.</p></section>
+<section class="chapter" id="scope"><p class="label">PART 01</p><h2>What the hell is scope?</h2><p>Scope determines where variables and functions are visible. An inner scope can generally read bindings from its outer scopes; an outer scope cannot reach into a private inner scope.</p><pre><code>const hospitalName = "Potato General Hospital";
+function showHospital() {
+  console.log(hospitalName);
+}
+showHospital(); // Potato General Hospital</code></pre><p>The function can read the outer variable. Reverse the arrangement and it fails:</p><pre><code>function showHospital() {
+  const name = "Potato General Hospital";
+}
+showHospital();
+console.log(name); // ReferenceError</code></pre><div class="note"><b>Rule:</b> Inner code can look outward. Outer code cannot look inward.</div></section>
+<section class="chapter" id="types"><p class="label">PART 02</p><h2>The three important scope types</h2><h3>2.1 Global scope — the hospital director</h3><p>A top-level declaration in a classic script is available throughout that script. Modules have their own module scope, so top-level declarations in a module are not automatically global properties.</p><pre><code>const hospital = "Potato Hospital";
+function reception() { console.log(hospital); }
+function pharmacy() { console.log(hospital); }
+reception();
+pharmacy();</code></pre><p>Both functions can read the hospital name. But too many shared global variables are risky: any part of the program might change them. Keep data local whenever possible.</p><h3>2.2 Function scope — the private office</h3><p>Variables declared with <code>let</code> and <code>const</code> inside a function belong to that function's scope.</p><pre><code>function calculateBill() {
+  const medicine = 500;
+  const consultation = 300;
+  const total = medicine + consultation;
+  return total;
+}
+console.log(calculateBill()); // 800</code></pre><p>Each function call gets its own local execution environment. Separate functions can use a local variable named <code>bill</code> without interfering with one another.</p><h3>2.3 Block scope — a room inside the office</h3><p>A block is code inside curly braces. <code>let</code> and <code>const</code> are block-scoped.</p><pre><code>if (true) {
+  let patientAge = 45;
+  const patientName = "Mr. Potato";
+  console.log(patientAge, patientName);
+}
+console.log(patientAge); // ReferenceError</code></pre><p>Loops also create block scopes for <code>let</code> loop variables:</p><pre><code>for (let i = 1; i &lt;= 3; i++) {
+  console.log(i);
+}
+console.log(i); // ReferenceError</code></pre></section>
+<section class="chapter" id="declarations"><p class="label">PART 03</p><h2>var vs let vs const: three different troublemakers</h2><div class="table-wrap"><table><thead><tr><th>Feature</th><th>var</th><th>let</th><th>const</th></tr></thead><tbody><tr><td>Scope</td><td>Function (or script global)</td><td>Block</td><td>Block</td></tr><tr><td>Reassignment</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><td>Redeclare same scope</td><td>Yes</td><td>No</td><td>No</td></tr><tr><td>Hoisted</td><td>Yes; initialized as undefined</td><td>Yes; uninitialized until declaration</td><td>Yes; uninitialized until declaration</td></tr><tr><td>Access before declaration</td><td>undefined (if binding exists)</td><td>ReferenceError (TDZ)</td><td>ReferenceError (TDZ)</td></tr></tbody></table></div><h3>var ignores ordinary block boundaries</h3><pre><code>if (true) {
+  var age = 45;
+}
+console.log(age); // 45</code></pre><p><code>var</code> is not block-scoped. It is function-scoped, or script-global when declared at the top level of a classic script.</p><h3>const does not freeze an object</h3><pre><code>const patient = { name: "Mr. Potato", age: 45 };
+patient.age = 46; // Allowed: mutate the object
+// patient = {}; // TypeError: cannot reassign the binding</code></pre><p><code>const</code> prevents reassignment of the binding. It does not make the referenced object immutable.</p><div class="note"><b>Modern default:</b> Use <code>const</code> when you will not reassign a binding; use <code>let</code> when reassignment is needed. Avoid <code>var</code> in most modern code.</div></section>
+<section class="chapter" id="shadowing"><p class="label">PART 04</p><h2>Variable shadowing: two variables, one name</h2><p>An inner declaration can shadow an outer binding with the same name.</p><pre><code>const patientName = "Mr. Potato";
+function reception() {
+  const patientName = "Mrs. Potato";
+  console.log(patientName); // Mrs. Potato
+}
+reception();
+console.log(patientName); // Mr. Potato</code></pre><p>The inner binding wins while code is inside that scope. The outer binding remains unchanged. Shadowing is legal, but excessive use makes code harder to follow.</p></section>
+<section class="chapter" id="lexical"><p class="label">PART 05</p><h2>Lexical scope: functions use where they were written</h2><p>Lexical scope means variable access is determined by the source-code nesting where a function is defined, not the place from which it happens to be called.</p><pre><code>const hospital = "Potato Hospital";
+function reception() {
+  function greetPatient() {
+    console.log(hospital);
+  }
+  greetPatient();
+}
+reception(); // Potato Hospital</code></pre><p>A nested function can access bindings from its surrounding scopes. Nesting can continue several levels deep: country, state, district, hospital. The innermost office can read outward; the country office cannot reach into a hospital function's private local variables.</p></section>
+<section class="chapter" id="chain"><p class="label">PART 06</p><h2>The scope chain: JavaScript's variable detective</h2><p>When JavaScript evaluates a name, it checks the current lexical environment first, then its outer environment, continuing outward until it finds a binding or reaches the end of the chain.</p><pre><code>const a = 10;
+function first() {
+  const b = 20;
+  function second() {
+    const c = 30;
+    console.log(a, b, c);
+  }
+  second();
+}
+first(); // 10 20 30</code></pre><ol><li>Check the current scope for <code>c</code>.</li><li>Look in the outer function scope for <code>b</code>.</li><li>Look in the outermost scope for <code>a</code>.</li><li>If no binding exists anywhere, a <code>ReferenceError</code> occurs.</li></ol></section>
+<section class="chapter" id="hoisting"><p class="label">PART 07</p><h2>Hoisting: declarations are processed before execution</h2><p>Hoisting is a useful description of how JavaScript creates bindings before executing statements. It does not literally pick up your source code and move lines around.</p><h3>var</h3><pre><code>console.log(patientName); // undefined
+var patientName = "Mr. Potato";</code></pre><p>A helpful mental model is that the <code>var</code> binding is created and initialized to <code>undefined</code> before the code runs; the assignment happens when execution reaches it.</p><pre><code>var patientName;
+console.log(patientName);
+patientName = "Mr. Potato";</code></pre><h3>let and const</h3><pre><code>console.log(patientAge); // ReferenceError
+let patientAge = 45;</code></pre><p><code>let</code> and <code>const</code> bindings are also established when the scope is created, but they remain uninitialized until execution reaches their declaration. Accessing them earlier throws a <code>ReferenceError</code>.</p></section>
+<section class="chapter" id="tdz"><p class="label">PART 08</p><h2>The Temporal Dead Zone: the forbidden time window</h2><p>The Temporal Dead Zone (TDZ) is the period from entering a scope until a <code>let</code> or <code>const</code> binding is initialized. The binding exists, but reading it during this period throws a <code>ReferenceError</code>.</p><pre><code>{
+  // TDZ begins for patientAge
+  // console.log(patientAge); // ReferenceError
+  let patientAge = 45; // initialized here
+  console.log(patientAge); // 45
+}</code></pre><div class="formula">Scope entry → TDZ → declaration initializes binding → safe access</div><p>The TDZ helps catch accidental use before initialization instead of silently supplying a misleading value. A hospital bill should not magically become zero because the calculation ran too early.</p><p>The TDZ applies from the beginning of the lexical scope, not merely from the line immediately before the declaration.</p></section>
+<section class="chapter" id="functions"><p class="label">PART 09</p><h2>Function hoisting: declarations get special treatment</h2><p>A function declaration can be called before its textual position because its binding is initialized with the function during scope setup.</p><pre><code>greetPatient();
+function greetPatient() {
+  console.log("Welcome to Potato Hospital!");
+}</code></pre><p>But a function expression stored in a <code>const</code> is not ready before initialization:</p><pre><code>greetPatient(); // ReferenceError (TDZ)
+const greetPatient = function () {
+  console.log("Welcome!");
+};</code></pre><p>An arrow function assigned to <code>const</code> behaves the same way. The function value is not initialized until the assignment statement runs.</p><div class="table-wrap"><table><thead><tr><th>Declaration style</th><th>Callable before its line?</th></tr></thead><tbody><tr><td>Function declaration</td><td>Yes</td></tr><tr><td>Function expression in let</td><td>No</td></tr><tr><td>Function expression in const</td><td>No</td></tr><tr><td>Arrow function in const</td><td>No</td></tr></tbody></table></div></section>
+<section class="chapter" id="billing"><p class="label">PART 10</p><h2>Practical project: hospital patient bill calculator</h2><p>We will keep only the DOM elements at the top level. Patient data and calculation details stay local to the function.</p><h3>HTML</h3><pre><code>&lt;h1&gt;Potato Hospital&lt;/h1&gt;
+&lt;button id="calculateButton"&gt;Calculate patient bill&lt;/button&gt;
+&lt;p id="result"&gt;&lt;/p&gt;
+&lt;script src="script.js"&gt;&lt;/script&gt;</code></pre><h3>JavaScript</h3><pre><code>const calculateButton = document.querySelector("#calculateButton");
+const result = document.querySelector("#result");
+
+function calculatePatientBill() {
+  const patient = {
+    name: "Mr. Potato",
+    consultationFee: 500,
+    medicineCost: 350,
+    laboratoryCost: 250
+  };
+
+  const total =
+    patient.consultationFee +
+    patient.medicineCost +
+    patient.laboratoryCost;
+
+  result.textContent = `${patient.name}'s total bill is ₹${total}`;
+}
+
+calculateButton.addEventListener("click", calculatePatientBill);</code></pre><p>Mathematics: ₹500 + ₹350 + ₹250 = <strong>₹1,100</strong>. The function can read <code>calculateButton</code> and <code>result</code> from the outer scope. The <code>patient</code> object and <code>total</code> stay local to the function.</p><div class="note"><b>Real-world note:</b> Production hospital software also needs validated inputs, secure storage, authentication, audit logs and correct financial rules. This is a learning project, not production billing software.</div></section>
+<section class="chapter" id="lab"><p class="label">PART 11 · INTERACTIVE DEBUGGING LAB</p><h2>Predict the result before JavaScript reveals it.</h2><div class="lab-card"><h3>Scope detective</h3><p>Choose a snippet to inspect its expected behaviour.</p><label for="scopeScenario">Scenario</label><select id="scopeScenario"><option value="global">Outer variable read inside a function</option><option value="local">Function variable read outside</option><option value="block">let inside an if block</option><option value="var">var inside an if block</option><option value="shadow">Inner variable shadows outer</option><option value="hoist">var read before assignment</option><option value="tdz">let read before initialization</option><option value="function">Function declaration called early</option></select><button class="primary" type="button" id="runScopeLab">Run scenario</button><pre class="output" id="scopeOutput" aria-live="polite">Choose a scenario and run it.</pre></div></section>
+<section class="chapter" id="math"><p class="label">PART 12 · MATHEMATICS CONNECTION</p><h2>Local variables make calculations reusable</h2><pre><code>function calculateAverage(a, b, c) {
+  const total = a + b + c;
+  const average = total / 3;
+  return average;
+}
+console.log(calculateAverage(80, 90, 70)); // 80</code></pre><p>Average = sum of values ÷ number of values = (80 + 90 + 70) ÷ 3 = 240 ÷ 3 = <strong>80</strong>. The temporary variables <code>total</code> and <code>average</code> do not need to pollute the outer scope.</p><div class="lab-card"><h3>Discount calculator</h3><div class="form-grid"><label>Price (₹)<input id="discountPrice" type="number" min="0" step="0.01" value="2000"></label><label>Discount (%)<input id="discountRate" type="number" min="0" max="100" step="0.01" value="15"></label></div><button class="primary" type="button" id="calculateDiscount">Calculate final price</button><pre class="output" id="discountOutput" aria-live="polite">Expected final price: ₹1,700.00</pre></div></section>
+<section class="chapter" id="homework"><p class="label">PART 13 · HOMEWORK</p><h2>Don't just read the answers. Write the code.</h2><ol><li><b>Predict the output:</b> <code>let hospital = "Potato Hospital"; function test(){ let hospital = "Tomato Hospital"; console.log(hospital); } test(); console.log(hospital);</code></li><li><b>Find the error:</b> declare <code>total</code> inside a function, then try to log it outside. Explain why it fails and fix it with <code>return</code>.</li><li><b>Predict the output:</b> <code>console.log(x); var x = 100;</code></li><li><b>Explain the TDZ:</b> why does <code>console.log(age); let age = 25;</code> throw a <code>ReferenceError</code>?</li><li><b>Build a discount function:</b> accept price and percentage, calculate discount = price × percentage ÷ 100, and return price − discount. Test ₹2,000 at 15%; expected result ₹1,700.</li></ol></section>
+<section class="chapter" id="exam"><p class="label">PART 14 · FINAL EXAM</p><h2>The scope examination</h2><p>The examiner is a potato wearing spectacles. Five questions. One correct answer each.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><b>1. What happens when you access a let variable before initialization?</b><label><input type="radio" name="q1" value="a"> It returns undefined</label><label><input type="radio" name="q1" value="b"> It throws a ReferenceError</label><label><input type="radio" name="q1" value="c"> It returns null</label><label><input type="radio" name="q1" value="d"> It becomes zero</label></div>
+<div class="question" data-answer="b"><b>2. Which declarations are block-scoped?</b><label><input type="radio" name="q2" value="a"> var only</label><label><input type="radio" name="q2" value="b"> let and const</label><label><input type="radio" name="q2" value="c"> All three</label><label><input type="radio" name="q2" value="d"> None</label></div>
+<div class="question" data-answer="b"><b>3. What does this print? const x=10; function test(){ const x=20; console.log(x); } test();</b><label><input type="radio" name="q3" value="a"> 10</label><label><input type="radio" name="q3" value="b"> 20</label><label><input type="radio" name="q3" value="c"> undefined</label><label><input type="radio" name="q3" value="d"> ReferenceError</label></div>
+<div class="question" data-answer="b"><b>4. Which can be called before its declaration appears in the code?</b><label><input type="radio" name="q4" value="a"> Arrow function assigned to const</label><label><input type="radio" name="q4" value="b"> Function declaration</label><label><input type="radio" name="q4" value="c"> Function expression assigned to let</label><label><input type="radio" name="q4" value="d"> None</label></div>
+<div class="question" data-answer="c"><b>5. What happens when a function-local let variable is logged outside the function?</b><label><input type="radio" name="q5" value="a"> It prints its value</label><label><input type="radio" name="q5" value="b"> It prints undefined</label><label><input type="radio" name="q5" value="c"> ReferenceError</label><label><input type="radio" name="q5" value="d"> null</label></div>
+<div class="exam-actions"><button class="primary" type="submit">Submit answers</button><button class="secondary" type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/5 answered</p></form></section>
+<section class="chapter"><p class="label">LESSON 018 · SUMMARY</p><h2>What you have learned</h2><ul><li>Global, function and block scope</li><li>How var, let and const differ</li><li>Variable shadowing and lexical scope</li><li>The scope chain and lexical environments</li><li>Hoisting and the Temporal Dead Zone</li><li>Function declaration hoisting</li><li>Practical billing logic and debugging</li></ul></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 019</span><h2>CLOSURES: HOW JAVASCRIPT FUNCTIONS REMEMBER THINGS AFTER THEIR PARENT FUNCTION HAS FINISHED</h2><p>Functions as values · callbacks · synchronous and asynchronous execution · higher-order functions · array methods · patient search and filtering.</p><a class="primary" href="lesson-019.html">Continue to Lesson 019 ↗</a></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-017.html">← Previous: Lesson 017</a><a href="../index.html">JavaScript University home</a><span>LESSON 018 · SCOPE & HOISTING</span></footer><script src="../lesson-campus-nav.js" defer></script></body></html>

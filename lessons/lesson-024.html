@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 024: Learn JavaScript modules, named and default exports, imports, module scope, strict mode and build a multi-file hospital billing application.">
+<title>Lesson 024 — JavaScript Modules | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-024.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1">
+<link rel="icon" type="image/png" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-024.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-023.html">Lesson 023</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 024</p><h1>JAVASCRIPT MODULES: <em>IMPORT, EXPORT & ORGANIZE LARGE APPLICATIONS 🚀</em></h1><p class="subtitle">Stop putting your entire application inside one giant JavaScript file · JavaScript + application architecture</p><div class="meta"><span>IMPORT</span><span>EXPORT</span><span>MODULE SCOPE</span><span>APPLICATION ARCHITECTURE</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 024 OF 025</b><a href="lesson-023.html">← Previous lesson</a><a href="../index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#why">Why modules?</a><a href="#module">What is a module?</a><a href="#named">Named exports</a><a href="#paths">Import paths</a><a href="#rename">Renaming with as</a><a href="#default">Default exports</a><a href="#namespace">Namespace imports</a><a href="#scripts">Scripts vs modules</a><a href="#html">Connect modules to HTML</a><a href="#project">Multi-file hospital app</a><a href="#advanced">Advanced modules</a><a href="#math">Mathematics lab</a><a href="#mistakes">Common mistakes</a><a href="#exam">Exam</a><a href="#homework">Homework</a></nav>
+
+<section class="chapter" id="why"><p class="label">WELCOME BACK, PROGRAMMER · PART 01</p><h2>Why do we need modules?</h2><p>Imagine building hospital software that registers patients, calculates bills, books appointments, fetches records, manages doctors and generates reports. You start with one file called <code>script.js</code>. It grows from 500 lines to 15,000 lines. Finding one billing function becomes an archaeological expedition.</p><pre><code>// script.js — everything is in one enormous file
+const hospitalName = "Shree Balaji Hospital";
+
+function registerPatient() {
+  console.log("Patient registered");
+}
+
+function calculateBill() {
+  console.log("Calculating bill");
+}
+
+function bookAppointment() {
+  console.log("Appointment booked");
+}
+
+function displayPatients() {
+  console.log("Displaying patients");
+}
+
+function fetchDoctors() {
+  console.log("Fetching doctors");
+}</code></pre><p>This works. JavaScript does not forbid large files. But large files become harder for humans to navigate, test, maintain and change safely. A change to one feature can accidentally affect another.</p><h3>Split the application by responsibility</h3><div class="file-tree"><pre><code>hospital-app/
+├── index.html
+├── style.css
+└── src/
+    ├── main.js
+    ├── data.js
+    ├── billing.js
+    ├── patients.js
+    ├── appointments.js
+    ├── ui.js
+    └── api.js</code></pre></div><table class="lesson-table"><thead><tr><th>File</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>main.js</code></td><td>Starts and coordinates the application</td></tr><tr><td><code>data.js</code></td><td>Sample data and data lookup</td></tr><tr><td><code>billing.js</code></td><td>Reusable billing calculations</td></tr><tr><td><code>patients.js</code></td><td>Patient operations</td></tr><tr><td><code>appointments.js</code></td><td>Appointment operations</td></tr><tr><td><code>ui.js</code></td><td>Updates the webpage</td></tr><tr><td><code>api.js</code></td><td>Communicates with APIs</td></tr></tbody></table><p>This is modular architecture: smaller pieces with clear responsibilities that cooperate to form one application. Think of hospital departments. Billing should not need to know how the appointment calendar draws its buttons.</p></section>
+
+<section class="chapter" id="module"><p class="label">PART 02</p><h2>What the hell is a JavaScript module?</h2><p>A JavaScript module is a file whose declarations are scoped to that module. It can explicitly share selected values with other modules and receive values from them.</p><div class="concept-grid"><div><b>EXPORT</b><p>Make a value available to other modules.</p></div><div><b>IMPORT</b><p>Receive a value exported by another module.</p></div></div><p>Imagine the kitchen prepares food and the waiter requests it. The kitchen does not teleport every object in the building onto every table. It makes selected things available.</p><h3>Two files do not automatically share variables</h3><pre><code>// billing.js
+function calculateBill(amount) {
+  return amount + 100;
+}
+
+// main.js
+console.log(calculateBill(500)); // ReferenceError</code></pre><p>Simply placing two files in the same folder does not make their declarations visible to each other. We need an export and a matching import.</p></section>
+
+<section class="chapter" id="named"><p class="label">PART 03</p><h2>Named exports: share exactly what you choose.</h2><pre><code>// billing.js
+export function calculateBill(amount) {
+  return amount + 100;
+}</code></pre><p>Now another module can import that named export:</p><pre><code>// main.js
+import { calculateBill } from "./billing.js";
+
+const total = calculateBill(500);
+console.log(total); // 600</code></pre><p>The curly braces identify a named export. The imported name must match the exported name unless you rename it with <code>as</code>.</p><h3>Export several values</h3><pre><code>// billing.js
+export const taxRate = 0.05;
+
+export function calculateTax(amount) {
+  return amount * taxRate;
+}
+
+export function calculateDiscount(amount, percent) {
+  return amount * (percent / 100);
+}
+
+export function calculateFinalBill(amount) {
+  return amount + calculateTax(amount);
+}</code></pre><pre><code>// main.js
+import {
+  taxRate,
+  calculateTax,
+  calculateDiscount,
+  calculateFinalBill
+} from "./billing.js";
+
+console.log(taxRate);                 // 0.05
+console.log(calculateTax(1000));      // 50
+console.log(calculateDiscount(1000, 10)); // 100
+console.log(calculateFinalBill(1000)); // 1050</code></pre><p>You can import only the exports you need. You do not have to import everything from a module.</p></section>
+
+<section class="chapter" id="paths"><p class="label">PART 04 · FILE PATHS</p><h2>Understand <code>./</code> and <code>../</code> before they destroy your afternoon.</h2><p><code>./</code> means start from the current file's folder. <code>../</code> means move up one folder.</p><pre><code>hospital-app/
+├── shared/
+│   └── helpers.js
+└── src/
+    └── main.js</code></pre><p>From <code>src/main.js</code>, import the helper like this:</p><pre><code>import { something } from "../shared/helpers.js";</code></pre><ul><li><code>..</code> leaves the <code>src</code> folder.</li><li><code>shared</code> enters the shared folder.</li><li><code>helpers.js</code> identifies the file.</li></ul><div class="note"><b>Browser tip:</b> use explicit relative paths and include the <code>.js</code> extension. File names are case-sensitive on many web servers: <code>Billing.js</code> and <code>billing.js</code> may be different files.</div></section>
+
+<section class="chapter" id="rename"><p class="label">PART 05</p><h2>Rename imports and exports with <code>as</code>.</h2><pre><code>// billing.js
+export function calculateBill(amount) {
+  return amount + 100;
+}
+
+// main.js
+import {
+  calculateBill as makePatientBill
+} from "./billing.js";
+
+console.log(makePatientBill(500)); // 600</code></pre><p>The exported name remains <code>calculateBill</code>. In this file, we refer to it as <code>makePatientBill</code>.</p><p>You can also rename while exporting:</p><pre><code>function calculateBill(amount) {
+  return amount + 100;
+}
+
+export { calculateBill as createBill };</code></pre><pre><code>import { createBill } from "./billing.js";</code></pre></section>
+
+<section class="chapter" id="default"><p class="label">PART 06</p><h2>Default exports: the module's main offering.</h2><p>Sometimes a file has one primary thing it provides. A currency formatter, for example, might be the main purpose of <code>formatCurrency.js</code>.</p><pre><code>// formatCurrency.js
+export default function formatCurrency(amount) {
+  return "₹" + amount.toFixed(2);
+}</code></pre><pre><code>// main.js
+import formatCurrency from "./formatCurrency.js";
+
+console.log(formatCurrency(1500)); // ₹1500.00</code></pre><p>Notice there are no curly braces. A default export is imported without named-import braces. The local import name can be chosen by the importing file:</p><pre><code>import moneyFormatter from "./formatCurrency.js";
+import potato from "./formatCurrency.js"; // Legal, but confusing naming!</code></pre><p>A module can have only one default export, but it can also have many named exports:</p><pre><code>export default function calculateBill() {}
+
+export function calculateTax() {}
+export function calculateDiscount() {}</code></pre><p>Two <code>export default</code> declarations in the same module are a syntax error.</p></section>
+
+<section class="chapter" id="export-list"><p class="label">PART 07</p><h2>Export declarations together at the bottom.</h2><p>You do not have to put <code>export</code> before each declaration. You can declare things normally and export them together:</p><pre><code>// billing.js
+const taxRate = 0.05;
+
+function calculateTax(amount) {
+  return amount * taxRate;
+}
+
+function calculateBill(amount) {
+  return amount + calculateTax(amount);
+}
+
+export {
+  taxRate,
+  calculateTax,
+  calculateBill
+};</code></pre><p>Both inline exports and export lists are valid. Choose the style that makes the file easiest to scan.</p></section>
+
+<section class="chapter" id="namespace"><p class="label">PART 08</p><h2>Namespace imports: put the toolbox under one name.</h2><pre><code>// billing.js
+export function calculateBill(amount) {
+  return amount + 100;
+}
+
+export function calculateTax(amount) {
+  return amount * 0.05;
+}
+
+export function calculateDiscount(amount, percent) {
+  return amount * percent / 100;
+}</code></pre><pre><code>// main.js
+import * as billing from "./billing.js";
+
+console.log(billing.calculateBill(500));       // 600
+console.log(billing.calculateTax(1000));       // 50
+console.log(billing.calculateDiscount(1000, 10)); // 100</code></pre><p><code>billing</code> is a module namespace object that provides access to the module's named exports. Think of it as a toolbox: <code>billing.calculateTax()</code>, <code>billing.calculateBill()</code>, and so on.</p></section>
+
+<section class="chapter" id="scripts"><p class="label">PART 09 · BROWSER BEHAVIOUR</p><h2>Classic scripts versus modules.</h2><pre><code>&lt;!-- Classic script --&gt;
+&lt;script src="./script.js"&gt;&lt;/script&gt;
+
+&lt;!-- ECMAScript module --&gt;
+&lt;script type="module" src="./src/main.js"&gt;&lt;/script&gt;</code></pre><table class="lesson-table"><thead><tr><th>Feature</th><th>Classic script</th><th>Module script</th></tr></thead><tbody><tr><td>Import/export syntax</td><td>Not as module declarations</td><td>Supported</td></tr><tr><td>Top-level declarations</td><td>May share global-script scope</td><td>Module-scoped</td></tr><tr><td>Strict mode</td><td>Not automatic</td><td>Always enabled</td></tr><tr><td>Loading</td><td>Depends on script attributes</td><td>Deferred by default</td></tr><tr><td>Dependencies</td><td>Manually coordinated</td><td>Loaded as a module graph</td></tr><tr><td>CORS</td><td>Depends on resource type</td><td>Module fetching uses CORS</td></tr></tbody></table><h3>Modules automatically use strict mode</h3><pre><code>// In a module:
+hospitalName = "Shree Balaji Hospital"; // ReferenceError</code></pre><p>Because <code>hospitalName</code> was never declared, strict mode prevents this accidental global assignment. You do not need to add <code>"use strict"</code> to every module.</p><h3>Module scope is not security</h3><p>Another module cannot directly read a module's unexported top-level declarations. This prevents accidental name collisions. But browser JavaScript is still visible to users. Never place passwords, private API keys or secret credentials in client-side modules.</p><h3>Deferred by default</h3><p>Module scripts are deferred by default: the browser parses the HTML before executing the module graph, while respecting dependency order. You normally do not need to add the <code>defer</code> attribute.</p></section>
+
+<section class="chapter" id="html"><p class="label">PART 10</p><h2>Connect modules to HTML.</h2><p>The most common beginner mistake is loading a file containing imports as a classic script. Use <code>type="module"</code>:</p><pre><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Hospital Management&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Hospital Management System&lt;/h1&gt;
+  &lt;button id="calculateButton"&gt;Calculate bill&lt;/button&gt;
+  &lt;p id="result"&gt;Your bill appears here.&lt;/p&gt;
+  &lt;script type="module" src="./src/main.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><div class="note"><b>Do not double-click index.html for module projects.</b> Browsers restrict module loading from <code>file://</code> URLs. Run a local development server (for example, a VS Code server extension or Vite). When deployed to GitHub Pages, the site is served over HTTP(S), so modules work when paths and server responses are correct.</div><h3>Path sanity check</h3><pre><code>hospital-app/
+├── index.html
+└── src/
+    ├── main.js
+    └── billing.js</code></pre><p>Inside <code>src/main.js</code>, this is correct:</p><pre><code>import { calculateBill } from "./billing.js";</code></pre><p>This is wrong for that folder structure:</p><pre><code>import { calculateBill } from "./src/billing.js";
+// The browser looks for src/src/billing.js</code></pre></section>
+
+<section class="chapter" id="project"><p class="label">PART 11 · BUILD A REAL PROJECT</p><h2>🏥 Project 024 — Multi-file hospital billing application.</h2><p>We will make a small learning application that lists fictional sample patients, lets us select one, accepts charges, calculates a discount and tax, and displays a bill. These are fictional demonstration records, not real patient data.</p><div class="file-tree"><pre><code>hospital-app/
+├── index.html
+├── style.css
+└── src/
+    ├── main.js
+    ├── data.js
+    ├── billing.js
+    └── ui.js</code></pre></div>
+<h3>File 1 — <code>src/data.js</code></h3><pre><code>export const hospitalName = "Shree Balaji Hospital";
+
+export const patients = [
+  { id: 1, name: "Rahul Sharma", age: 32, department: "General Medicine" },
+  { id: 2, name: "Priya Verma", age: 27, department: "Dermatology" },
+  { id: 3, name: "Amit Kumar", age: 45, department: "Orthopaedics" }
+];
+
+export function findPatientById(id) {
+  return patients.find(patient => patient.id === Number(id));
+}</code></pre><p>The lookup function converts the incoming ID to a number, searches the array and returns the matching object (or <code>undefined</code> when no match exists).</p>
+<h3>File 2 — <code>src/billing.js</code></h3><pre><code>export function calculateSubtotal(consultation, medicines) {
+  return consultation + medicines;
+}
+
+export function calculateDiscount(amount, percent) {
+  return amount * (percent / 100);
+}
+
+export function calculateTax(amount, percent) {
+  return amount * (percent / 100);
+}
+
+export function calculateFinalBill({
+  consultation,
+  medicines,
+  discountPercent,
+  taxPercent
+}) {
+  const subtotal = calculateSubtotal(consultation, medicines);
+  const discount = calculateDiscount(subtotal, discountPercent);
+  const taxableAmount = subtotal - discount;
+  const tax = calculateTax(taxableAmount, taxPercent);
+  const total = taxableAmount + tax;
+
+  return { subtotal, discount, taxableAmount, tax, total };
+}
+
+export function formatCurrency(amount) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR"
+  }).format(amount);
+}</code></pre><h3>Billing mathematics</h3><p>Consultation ₹500 + medicines ₹1,000 = subtotal ₹1,500. A 10% discount is ₹150. Taxable amount is ₹1,350. At an illustrative 5% tax rate, tax is ₹67.50. Final total: ₹1,417.50.</p><div class="formula">₹1,500 − ₹150 = ₹1,350<br>₹1,350 × 5% = ₹67.50<br>₹1,350 + ₹67.50 = ₹1,417.50</div><p><code>Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })</code> formats numbers as Indian rupee currency. Actual hospital billing and tax rules must follow applicable regulations; these percentages are only a coding example.</p>
+<h3>File 3 — <code>src/ui.js</code></h3><pre><code>import { formatCurrency } from "./billing.js";
+
+export function renderPatients(patients, selectElement) {
+  selectElement.replaceChildren();
+
+  const defaultOption = document.createElement("option");
+  defaultOption.value = "";
+  defaultOption.textContent = "Choose a patient";
+  selectElement.append(defaultOption);
+
+  for (const patient of patients) {
+    const option = document.createElement("option");
+    option.value = patient.id;
+    option.textContent = patient.name;
+    selectElement.append(option);
+  }
+}
+
+export function showPatient(patient, element) {
+  if (!patient) {
+    element.textContent = "No patient selected.";
+    return;
+  }
+
+  element.textContent =
+    patient.name + " | Age: " + patient.age +
+    " | Department: " + patient.department;
+}
+
+export function renderBill(bill, element) {
+  element.textContent =
+    "Subtotal: " + formatCurrency(bill.subtotal) + "\n" +
+    "Discount: " + formatCurrency(bill.discount) + "\n" +
+    "Taxable amount: " + formatCurrency(bill.taxableAmount) + "\n" +
+    "Tax: " + formatCurrency(bill.tax) + "\n" +
+    "Final total: " + formatCurrency(bill.total);
+}
+
+export function showMessage(message, element) {
+  element.textContent = message;
+}</code></pre><p>The UI module imports the currency formatter from the billing module. It uses <code>textContent</code> for displayed text rather than injecting data with <code>innerHTML</code>.</p>
+<h3>File 4 — <code>src/main.js</code></h3><pre><code>import {
+  hospitalName,
+  patients,
+  findPatientById
+} from "./data.js";
+
+import { calculateFinalBill } from "./billing.js";
+
+import {
+  renderPatients,
+  showPatient,
+  renderBill,
+  showMessage
+} from "./ui.js";
+
+const hospitalTitle = document.querySelector("#hospitalTitle");
+const patientSelect = document.querySelector("#patientSelect");
+const patientDetails = document.querySelector("#patientDetails");
+const consultationInput = document.querySelector("#consultation");
+const medicineInput = document.querySelector("#medicines");
+const calculateButton = document.querySelector("#calculateButton");
+const billOutput = document.querySelector("#billOutput");
+const message = document.querySelector("#message");
+
+hospitalTitle.textContent = hospitalName;
+renderPatients(patients, patientSelect);
+
+patientSelect.addEventListener("change", () => {
+  const patient = findPatientById(patientSelect.value);
+  showPatient(patient, patientDetails);
+});
+
+calculateButton.addEventListener("click", () => {
+  const consultation = Number(consultationInput.value);
+  const medicines = Number(medicineInput.value);
+
+  if (
+    consultationInput.value.trim() === "" ||
+    medicineInput.value.trim() === "" ||
+    !Number.isFinite(consultation) ||
+    !Number.isFinite(medicines) ||
+    consultation < 0 ||
+    medicines < 0
+  ) {
+    showMessage("Enter valid, non-negative charges.", message);
+    return;
+  }
+
+  const bill = calculateFinalBill({
+    consultation,
+    medicines,
+    discountPercent: 10,
+    taxPercent: 5
+  });
+
+  renderBill(bill, billOutput);
+  showMessage("Bill calculated successfully.", message);
+});</code></pre><p>The empty-string checks matter: <code>Number("")</code> becomes <code>0</code>. Without checking the original input, a blank charge field could be mistaken for a deliberate zero.</p>
+<h3>File 5 — <code>index.html</code></h3><pre><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Hospital Billing Application&lt;/title&gt;
+  &lt;link rel="stylesheet" href="./style.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main class="container"&gt;
+    &lt;h1 id="hospitalTitle"&gt;Hospital&lt;/h1&gt;
+    &lt;section class="card"&gt;
+      &lt;h2&gt;Patient selection&lt;/h2&gt;
+      &lt;select id="patientSelect"&gt;&lt;option value=""&gt;Choose a patient&lt;/option&gt;&lt;/select&gt;
+      &lt;p id="patientDetails"&gt;No patient selected.&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="card"&gt;
+      &lt;h2&gt;Billing&lt;/h2&gt;
+      &lt;label for="consultation"&gt;Consultation charges&lt;/label&gt;
+      &lt;input type="number" id="consultation" min="0" step="0.01" value="500"&gt;
+      &lt;label for="medicines"&gt;Medicine charges&lt;/label&gt;
+      &lt;input type="number" id="medicines" min="0" step="0.01" value="1000"&gt;
+      &lt;button id="calculateButton" type="button"&gt;Calculate bill&lt;/button&gt;
+      &lt;p id="message" aria-live="polite"&gt;&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="card"&gt;
+      &lt;h2&gt;Bill summary&lt;/h2&gt;
+      &lt;pre id="billOutput"&gt;Your bill will appear here.&lt;/pre&gt;
+    &lt;/section&gt;
+  &lt;/main&gt;
+  &lt;script type="module" src="./src/main.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><h3>File 6 — <code>style.css</code></h3><pre><code>* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 30px 16px;
+  font-family: Arial, sans-serif;
+  background: #f3f4f6;
+  color: #172033;
+}
+.container { width: min(700px, 100%); margin: auto; }
+.card {
+  background: white;
+  padding: 22px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+}
+h1 { text-align: center; }
+label { display: block; margin: 14px 0 6px; }
+input, select {
+  width: 100%; padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px; font-size: 16px;
+}
+button {
+  margin-top: 18px; padding: 12px 18px;
+  border: 0; border-radius: 8px;
+  background: #2563eb; color: white; cursor: pointer;
+}
+pre { white-space: pre-wrap; line-height: 1.8; }</code></pre>
+<h3>How the files communicate</h3><div class="module-flow"><div><b>index.html</b><span>loads</span></div><div><b>main.js</b><span>coordinates</span></div><div class="module-branches"><b>data.js</b><b>billing.js</b><b>ui.js</b></div></div><p><code>main.js</code> coordinates the application. It imports data, calculation functions and UI helpers. The UI module also imports the formatter from billing. Each module has a job instead of one file doing everything.</p></section>
+
+<section class="chapter" id="advanced"><p class="label">PART 12 · ADVANCED MODULE CONCEPTS</p><h2>Re-exporting and barrel files.</h2><p>If an application has many utility modules, you can create a central export file:</p><pre><code>// utils/index.js
+export { calculateBill } from "./billing.js";
+export { formatCurrency } from "./currency.js";
+export { validatePatient } from "./validation.js";</code></pre><pre><code>import {
+  calculateBill,
+  formatCurrency,
+  validatePatient
+} from "./utils/index.js";</code></pre><p>This pattern is often called a barrel file. It offers one convenient import location. But excessive barrel files can make dependencies harder to trace.</p><h3>Circular dependencies: the application eats its own tail</h3><pre><code>// a.js
+import { b } from "./b.js";
+export const a = "A";
+console.log(b);
+
+// b.js
+import { a } from "./a.js";
+export const b = "B";
+console.log(a);</code></pre><p>Here, A depends on B and B depends on A. Circular dependencies can work in some cases, but accessing imported bindings before initialization can cause confusing errors. A common fix is to move shared logic into a third module that both files import.</p><pre><code>app/
+├── a.js
+├── b.js
+└── shared.js</code></pre><p>Prefer a clear dependency direction. If two modules constantly need each other, their responsibilities may need to be redesigned.</p></section>
+
+<section class="chapter" id="math"><p class="label">PART 13 · MATHEMATICS LAB</p><h2>One shared calculation beats five slightly different disasters.</h2><p>If five parts of an application calculate discounts independently, one might accidentally multiply by 10 instead of 10%. Put the rule in one reusable function:</p><pre><code>// billing.js
+export function calculateDiscount(amount, percent) {
+  return amount * (percent / 100);
+}</code></pre><h3>Challenge calculation: ₹2,400 with 15% discount and 18% tax</h3><ol><li>Discount: ₹2,400 × 15/100 = ₹360.</li><li>Taxable amount: ₹2,400 − ₹360 = ₹2,040.</li><li>Tax: ₹2,040 × 18/100 = ₹367.20.</li><li>Final amount: ₹2,040 + ₹367.20 = ₹2,407.20.</li></ol><div class="formula">₹2,407.20 final amount</div><h3>Money precision warning</h3><pre><code>console.log(0.1 + 0.2);
+// 0.30000000000000004</code></pre><p>JavaScript's ordinary <code>Number</code> uses binary floating-point. For many simple currency workflows, integer paise avoids common fractional representation surprises:</p><pre><code>const amountInPaise = 240000; // ₹2,400.00</code></pre><p>For complex financial calculations, use a decimal arithmetic library and explicit rounding rules. Formatting with <code>toFixed()</code> does not repair the underlying calculation.</p></section>
+
+<section class="chapter" id="mistakes"><p class="label">PART 14 · COMMON MISTAKES</p><h2>Six ways to make the browser shout at you.</h2><ol><li><b>Forgetting <code>type="module"</code>.</b> Use <code>&lt;script type="module" src="./src/main.js"&gt;</code>.</li><li><b>Named import without braces.</b> <code>export function calculateBill(){}</code> pairs with <code>import { calculateBill } from "./billing.js"</code>.</li><li><b>Braces around a default import.</b> <code>export default function calculateBill(){}</code> pairs with <code>import calculateBill from "./billing.js"</code>.</li><li><b>Wrong relative path.</b> Resolve the path from the importing file, not from your imagination.</li><li><b>Missing extension.</b> Browser-native imports should include the <code>.js</code> extension.</li><li><b>Importing something never exported.</b> A function existing in another file does not automatically make it importable.</li></ol><div class="note"><b>Debugging checklist:</b> inspect the first console error, verify the importing file's path, check spelling and capitalization, confirm the export name, and ensure the entry script is loaded as a module.</div></section>
+
+<section class="chapter" id="exam"><p class="label">PART 15 · KNOWLEDGE TEST</p><h2>Modules examination.</h2><p>Eight questions. Select one answer per question. Pass mark: 6/8.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><b>1. Which keyword makes a declaration available to other modules?</b><label><input type="radio" name="q1" value="a"> receive</label><label><input type="radio" name="q1" value="b"> export</label><label><input type="radio" name="q1" value="c"> return</label><label><input type="radio" name="q1" value="d"> console</label></div>
+<div class="question" data-answer="b"><b>2. Which syntax imports a named export?</b><label><input type="radio" name="q2" value="a"> import calculateBill from "./billing.js"</label><label><input type="radio" name="q2" value="b"> import { calculateBill } from "./billing.js"</label><label><input type="radio" name="q2" value="c"> receive calculateBill</label></div>
+<div class="question" data-answer="b"><b>3. How do you load a browser module from HTML?</b><label><input type="radio" name="q3" value="a"> &lt;script module&gt;</label><label><input type="radio" name="q3" value="b"> &lt;script type="module"&gt;</label><label><input type="radio" name="q3" value="c"> &lt;module src="main.js"&gt;</label></div>
+<div class="question" data-answer="c"><b>4. How many default exports can a module have?</b><label><input type="radio" name="q4" value="a"> Unlimited</label><label><input type="radio" name="q4" value="b"> Two</label><label><input type="radio" name="q4" value="c"> One</label></div>
+<div class="question" data-answer="b"><b>5. What does "./billing.js" mean?</b><label><input type="radio" name="q5" value="a"> Go up two folders</label><label><input type="radio" name="q5" value="b"> Look in the current file's folder</label><label><input type="radio" name="q5" value="c"> Load from the internet</label></div>
+<div class="question" data-answer="b"><b>6. What happens to top-level declarations in a module?</b><label><input type="radio" name="q6" value="a"> They automatically become global</label><label><input type="radio" name="q6" value="b"> They are module-scoped</label><label><input type="radio" name="q6" value="c"> They become HTML elements</label></div>
+<div class="question" data-answer="b"><b>7. What does import * as billing do?</b><label><input type="radio" name="q7" value="a"> Deletes billing.js</label><label><input type="radio" name="q7" value="b"> Imports named exports into a namespace object</label><label><input type="radio" name="q7" value="c"> Imports only the default export</label></div>
+<div class="question" data-answer="a"><b>8. Are module-scoped values automatically secure secrets?</b><label><input type="radio" name="q8" value="a"> No. Browser code is visible and module scope is not security.</label><label><input type="radio" name="q8" value="b"> Yes, modules encrypt them.</label><label><input type="radio" name="q8" value="c"> Yes, only the browser can read them.</label></div>
+<div class="exam-actions"><button class="primary" type="submit">Check my answers</button><button class="secondary" type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/8 answered</p></form></section>
+
+<section class="chapter" id="homework"><p class="label">PART 16 · HOMEWORK</p><h2>Build your own potato hospital module system.</h2><p>Create this project:</p><pre><code>potato-hospital/
+├── index.html
+└── src/
+    ├── main.js
+    ├── patients.js
+    ├── appointments.js
+    ├── billing.js
+    └── formatPatient.js</code></pre><ol><li><b>patients.js:</b> export <code>registerPatient(name, age)</code>. Return an object containing the patient's name and age.</li><li><b>appointments.js:</b> export <code>bookAppointment(patientName, doctorName)</code>. Return an appointment object.</li><li><b>billing.js:</b> export <code>calculateBill(consultation, medicine)</code>. Return the total.</li><li><b>main.js:</b> import all three functions, register a patient, book an appointment, calculate a bill and print the results.</li><li><b>Advanced:</b> create a default export in <code>formatPatient.js</code> that accepts a patient object and returns a formatted string. Import it into <code>main.js</code>.</li></ol><h3>Extra challenge</h3><p>Move the currency formatter into its own module. Import it into the billing UI. Then deliberately break one import path and use the browser console to diagnose the error.</p></section>
+
+<section class="chapter"><p class="label">LESSON 024 · SUMMARY</p><h2>What you can now do.</h2><ul><li>Explain why enormous JavaScript files become difficult to maintain</li><li>Organize code into modules with clear responsibilities</li><li>Use named exports, imports, default exports and aliases</li><li>Use namespace imports and re-export modules</li><li>Explain module scope, strict mode and deferred loading</li><li>Load modules from HTML and resolve relative paths</li><li>Recognize circular dependencies and common import errors</li><li>Build a multi-file hospital billing application</li><li>Keep reusable calculations in one source of truth</li></ul></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 025</span><h2>ERROR HANDLING & DEBUGGING: FIND AND FIX BUGS WITHOUT SACRIFICING A POTATO</h2><p>Syntax errors · runtime errors · logical errors · Error objects · custom errors · DevTools · breakpoints · watch expressions · debugging a hospital application.</p><a class="primary" href="lesson-025.html">Start Lesson 025 ↗</a></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-023.html">← Previous: Lesson 023</a><a href="../index.html">JavaScript University home</a><a href="lesson-025.html">Next: Lesson 025 →</a><span>LESSON 024 · MODULES</span></footer>
+<script src="../lesson-campus-nav.js" defer></script>
+</body></html>

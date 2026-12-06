@@ -31,7 +31,7 @@ The current published sequence is:
 | 032–038 | Node.js, Express, databases, SQL, PostgreSQL, database design, transactions, authentication, and authorization |
 | 039–041 | Frontend development, React fundamentals, and React Router with a multi-page hospital application |
 
-Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
+Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
 
 ## Run locally
 
@@ -68,9 +68,10 @@ Brightside/
 ├── lesson.css              # Shared lesson styles
 ├── lesson-platform.css     # Shared lesson navigation/layout
 ├── lesson.js               # Shared lesson behavior
-├── lesson-NNN.html         # Individual lesson content
-├── lesson-NNN.css          # Lesson-specific styling
-├── lesson-NNN.js           # Lesson-specific interactions
+├── lessons/                # All numbered lesson pages and their assets
+│   ├── lesson-NNN.html     # Individual lesson content
+│   ├── lesson-NNN.css      # Lesson-specific styling
+│   └── lesson-NNN.js       # Lesson-specific interactions
 ├── javascript-logo.png     # Site logo and app icon
 ├── manifest.webmanifest    # PWA manifest
 ├── pwa.js                  # Install prompt and service-worker registration
@@ -94,7 +95,7 @@ The Practice Lab runs submitted code in a restricted iframe. It is intended for 
 
 The live site is published with **GitHub Pages** from the repository's `main` branch. Changes pushed to the publishing source are deployed by GitHub Pages.
 
-When adding a lesson, keep the lesson catalogue, progress tracking, navigation, and service-worker asset list in sync. Follow the existing numbered lesson template and shared styles so new lessons retain the same compact-card and glass UI.
+All numbered lesson pages and their lesson-specific CSS/JavaScript files live in `lessons/`. Keep the lesson catalogue, progress tracking, navigation, and service-worker asset list in sync. Follow the existing numbered lesson template and shared styles so new lessons retain the same compact-card and glass UI.
 
 ## Contributing
 

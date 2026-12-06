@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 029: learn JavaScript error handling, try/catch/finally, throw, custom errors, Promise failures, async debugging and robust validation.">
+<title>Lesson 029 — Error Handling & Debugging | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-029.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1">
+<link rel="icon" type="image/png" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-029.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-028.html">Lesson 028</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap">
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE → ADVANCED · LESSON 029</p><h1>ERROR HANDLING <em>& DEBUGGING 💥</em></h1><p class="subtitle">Try · Catch · Throw · Finally · Custom errors · Validation · Promises · Async/Await · DevTools</p><div class="meta"><span>ERROR HANDLING</span><span>DEBUGGING</span><span>INPUT VALIDATION</span><span>HOSPITAL APPLICATION</span></div></section>
+<div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 029 OF 030</b><a href="lesson-028.html">← Previous lesson</a><a href="lesson-030.html">Next lesson →</a><a href="../index.html#curriculum">Course map →</a></div>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#idea">What is an error?</a><a href="#trycatch">try / catch</a><a href="#finally">finally</a><a href="#throw">throw</a><a href="#types">Built-in errors</a><a href="#custom">Custom errors</a><a href="#functions">Functions</a><a href="#async">Async errors</a><a href="#debug">Debugging</a><a href="#validation">Validation</a><a href="#project">Hospital project</a><a href="#events">Event callbacks</a><a href="#mistakes">Mistakes</a><a href="#math">Billing maths</a><a href="#exam">Exam</a><a href="#homework">Homework</a></nav>
+<section class="chapter" id="idea"><p class="label">PART 01 · WHAT IS AN ERROR?</p><h2>Stop the application from collapsing because someone entered a potato.</h2><p>An error is a problem that prevents code from behaving as intended. Imagine a registration form: name is “Potato Kumar”, age is “Banana”, and phone is a random collection of digits. Your program must reject invalid data gracefully instead of pretending everything is fine.</p><h3>Three major categories</h3><div class="concept-grid"><div><b>SYNTAX ERROR</b><p>JavaScript cannot parse the code. Example: <code>if (age &gt;= 18 {</code> has a missing parenthesis.</p></div><div><b>RUNTIME ERROR</b><p>A problem occurs while code runs. Example: reading <code>patient.name</code> when <code>patient</code> is <code>null</code>.</p></div><div><b>LOGICAL ERROR</b><p>The code runs but the answer is wrong. Subtracting a test fee instead of adding it is a classic example.</p></div><div><b>DEBUGGING</b><p>The process of finding the cause, understanding it and correcting the faulty behaviour.</p></div></div><pre><code>console.log("Hospital starting...");
+console.log(patientName); // ReferenceError if not declared
+console.log("Hospital ready."); // Not reached in normal flow</code></pre><p>A syntax error can prevent a script or module from running at all. Runtime errors interrupt the current execution path unless handled. Logical errors often produce no automatic warning, which makes testing and debugging essential.</p></section>
+<section class="chapter" id="trycatch"><p class="label">PART 02 · TRY / CATCH</p><h2>Give risky code a safety net.</h2><pre><code>try {
+  console.log("Registering patient...");
+  console.log(patientName);
+  console.log("This line is skipped if the error above occurs.");
+} catch (error) {
+  console.log("Something went wrong:", error.message);
+}
+console.log("The program continues here.");</code></pre><p>JavaScript executes the <code>try</code> block. If a catchable exception is thrown, it skips the remaining statements in that block and transfers control to <code>catch</code>. After the handler finishes, execution continues after the whole statement.</p><h3>Inspect the error object</h3><pre><code>try {
+  throw new Error("Patient registration failed.");
+} catch (error) {
+  console.log(error.name);    // Error
+  console.log(error.message); // Patient registration failed.
+  console.log(error.stack);   // Diagnostic stack trace (environment-dependent)
+}</code></pre><p><code>name</code> describes the error type, <code>message</code> explains the problem, and <code>stack</code> usually shows where it originated and the call path.</p></section>
+<section class="chapter" id="finally"><p class="label">PART 03 · FINALLY</p><h2>Cleanup happens whether the operation succeeds or fails.</h2><pre><code>try {
+  console.log("Connecting to the database...");
+  throw new Error("Database unavailable.");
+} catch (error) {
+  console.log(error.message);
+} finally {
+  console.log("Hide spinner and restore the button.");
+}</code></pre><p><code>finally</code> normally runs after <code>try</code>/<code>catch</code>, whether an exception occurred or not. Use it for cleanup: hide loading indicators, restore disabled buttons and release resources. Abrupt process termination can prevent it from running. A <code>return</code> or <code>throw</code> inside <code>finally</code> can override an earlier completion, so avoid that pattern unless intentional.</p></section>
+<section class="chapter" id="throw"><p class="label">PART 04 · THROW</p><h2>Define what counts as invalid in your application.</h2><pre><code>function registerPatient(name, age) {
+  if (typeof name !== "string" || !name.trim()) {
+    throw new Error("Patient name is required.");
+  }
+  if (!Number.isInteger(age) || age &lt; 0 || age &gt; 130) {
+    throw new Error("Age must be a whole number from 0 to 130.");
+  }
+  return { name: name.trim(), age };
+}
+
+try {
+  console.log(registerPatient("Potato Kumar", -5));
+} catch (error) {
+  console.log("Registration failed:", error.message);
+}</code></pre><p>The function validates and throws. The caller catches and decides how to present the failure. This separation keeps business rules out of the user-interface code.</p><p>Not every invalid form field needs an exception. For ordinary expected form feedback, returning a list of validation messages can be clearer. Use exceptions for failed operations or exceptional conditions.</p></section>
+<section class="chapter" id="types"><p class="label">PART 05 · BUILT-IN ERROR TYPES</p><h2>Choose the error that describes the failure.</h2><table class="lesson-table"><thead><tr><th>Error</th><th>Typical cause</th><th>Example</th></tr></thead><tbody><tr><td><code>Error</code></td><td>General application failure</td><td><code>throw new Error("Failed")</code></td></tr><tr><td><code>TypeError</code></td><td>Incompatible operation on a value</td><td>Calling a number as a function</td></tr><tr><td><code>ReferenceError</code></td><td>Identifier cannot be resolved</td><td>Reading an undeclared variable</td></tr><tr><td><code>RangeError</code></td><td>Value outside an allowed range</td><td><code>new Array(-5)</code></td></tr><tr><td><code>SyntaxError</code></td><td>Invalid syntax or parsed text</td><td>Malformed JSON passed to <code>JSON.parse()</code></td></tr><tr><td><code>URIError</code></td><td>Malformed URI encoding</td><td><code>decodeURIComponent("%")</code></td></tr></tbody></table><pre><code>try {
+  JSON.parse('{name: "Potato"}');
+} catch (error) {
+  console.log(error.name); // SyntaxError
+}
+
+try {
+  decodeURIComponent("%");
+} catch (error) {
+  console.log(error.name); // URIError
+}</code></pre><p>JavaScript does not throw for ordinary division by zero: <code>10 / 0</code> evaluates to <code>Infinity</code>, while <code>0 / 0</code> evaluates to <code>NaN</code>. If your application requires a finite result, enforce that rule yourself.</p></section>
+<section class="chapter" id="custom"><p class="label">PART 06 · CUSTOM ERROR CLASSES</p><h2>Give application failures meaningful identities.</h2><pre><code>class ValidationError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ValidationError";
+  }
+}
+
+class PatientNotFoundError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "PatientNotFoundError";
+  }
+}
+
+function findPatient(id) {
+  if (!Number.isInteger(id) || id &lt;= 0) {
+    throw new ValidationError("A positive patient ID is required.");
+  }
+  if (id !== 101) {
+    throw new PatientNotFoundError("Patient record was not found.");
+  }
+  return { id: 101, name: "Potato Kumar" };
+}
+
+try {
+  console.log(findPatient(999));
+} catch (error) {
+  if (error instanceof ValidationError) {
+    console.log("Correct the input:", error.message);
+  } else if (error instanceof PatientNotFoundError) {
+    console.log("Search issue:", error.message);
+  } else {
+    console.error("Unexpected failure:", error);
+  }
+}</code></pre><p><code>extends Error</code> inherits the built-in error behaviour. <code>super(message)</code> initializes the parent error. <code>instanceof</code> lets the caller distinguish known error classes. Custom errors are especially useful when different failures need different recovery or user messages.</p></section>
+<section class="chapter" id="functions"><p class="label">PART 07 · ERRORS IN FUNCTIONS</p><h2>Validate inputs before calculating.</h2><pre><code>function divide(a, b) {
+  if (typeof a !== "number" || typeof b !== "number") {
+    throw new TypeError("Both values must be numbers.");
+  }
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    throw new TypeError("Both values must be finite.");
+  }
+  if (b === 0) {
+    throw new RangeError("Divisor cannot be zero.");
+  }
+  return a / b;
+}
+
+try {
+  console.log(divide(100, 5)); // 20
+  console.log(divide(10, 0));
+} catch (error) {
+  console.error(error.name, error.message);
+}</code></pre><p>Keep the contract clear: this function accepts finite numbers and refuses a zero divisor. The caller owns the user-facing response.</p></section>
+<section class="chapter" id="async"><p class="label">PART 08 · PROMISES & ASYNC/AWAIT</p><h2>Asynchronous failures need asynchronous handling.</h2><h3>Promise rejection</h3><pre><code>const registration = Promise.reject(
+  new Error("Database unavailable.")
+);
+
+registration
+  .then(result =&gt; console.log(result))
+  .catch(error =&gt; console.log(error.message));</code></pre><h3>Throwing in a Promise chain</h3><pre><code>Promise.resolve("Patient found")
+  .then(result =&gt; {
+    console.log(result);
+    throw new Error("Billing failed.");
+  })
+  .catch(error =&gt; console.log(error.message));</code></pre><p>A thrown error inside a <code>.then()</code> callback rejects the Promise returned by that <code>.then()</code>. A later <code>.catch()</code> can handle it.</p><h3>Async functions return Promises</h3><pre><code>async function registerPatient() {
+  throw new Error("Registration failed.");
+}
+
+registerPatient().catch(error =&gt; {
+  console.log(error.message);
+});</code></pre><p>An error thrown inside an <code>async</code> function becomes a rejected Promise. It does not synchronously throw out of the call site like an ordinary function.</p><h3>Await inside try/catch</h3><pre><code>async function loadPatient() {
+  try {
+    const response = await fetch(
+      "https://jsonplaceholder.typicode.com/users/1"
+    );
+
+    if (!response.ok) {
+      throw new Error("Server returned HTTP " + response.status);
+    }
+
+    const patient = await response.json();
+    console.log(patient);
+  } catch (error) {
+    console.error("Request failed:", error.message);
+  }
+}
+
+loadPatient();</code></pre><p><code>fetch()</code> usually rejects for network-level failures, not simply because the server returned HTTP 404 or 500. Check <code>response.ok</code>. Parsing JSON can also fail, so it belongs inside the same <code>try</code> when you want that failure handled there.</p><h3>The missing-await trap</h3><pre><code>async function broken() {
+  try {
+    const response = fetch("/api/patient");
+    console.log(response); // Promise, not Response
+  } catch (error) {
+    console.log("This does not catch a later rejection.");
+  }
+}</code></pre><p>Without <code>await</code>, the <code>try</code> block only sees the Promise being created. A later rejection is not caught by that synchronous <code>try</code>/<code>catch</code>. Await it or attach <code>.catch()</code>.</p></section>
+<section class="chapter" id="debug"><p class="label">PART 09 · DEBUGGING</p><h2>Investigate instead of guessing.</h2><pre><code>const price = 500;
+const quantity = 3;
+console.log("Price:", price);
+console.warn("Check whether the quantity is correct.");
+console.error("Example error message");
+console.table([
+  { name: "Potato", age: 45 },
+  { name: "Tomato", age: 30 }
+]);
+
+function register() { calculateBill(); }
+function calculateBill() { console.trace("Billing call path"); }
+register();</code></pre><table class="lesson-table"><thead><tr><th>Tool</th><th>Purpose</th></tr></thead><tbody><tr><td><code>console.log()</code></td><td>Inspect values and execution flow</td></tr><tr><td><code>console.warn()</code></td><td>Highlight a warning</td></tr><tr><td><code>console.error()</code></td><td>Report an error in the console</td></tr><tr><td><code>console.table()</code></td><td>Display arrays or objects as a table</td></tr><tr><td><code>console.trace()</code></td><td>Show the current call stack</td></tr></tbody></table><p>Open browser DevTools with <code>F12</code> or <code>Ctrl + Shift + I</code>. Console shows messages, Sources lets you set breakpoints and step through code, Network shows requests and responses, Elements inspects HTML/CSS, and Application shows browser storage and service workers.</p><p>A breakpoint pauses execution on a chosen line. Inspect local variables, scope and the call stack, then step over or into the next operation. This is more useful than scattering dozens of random log statements.</p></section>
+<section class="chapter" id="validation"><p class="label">PART 10 · VALIDATION VS ERROR HANDLING</p><h2>Related ideas, different jobs.</h2><p>Validation checks whether input meets the application's rules. Error handling manages failures during execution. For normal form feedback, a validation function can return a list of problems:</p><pre><code>function validateAge(age) {
+  const problems = [];
+  if (!Number.isInteger(age)) problems.push("Age must be a whole number.");
+  if (age &lt; 0 || age &gt; 130) problems.push("Age must be from 0 to 130.");
+  return problems;
+}
+
+const problems = validateAge(45);
+if (problems.length === 0) {
+  console.log("Age accepted.");
+} else {
+  console.log(problems);
+}</code></pre><p>Browser attributes such as <code>required</code>, <code>min</code> and <code>max</code> improve usability, but they are not a security boundary. A user can bypass client-side checks. A real server must independently validate every submitted value.</p></section>
+<section class="chapter" id="project"><p class="label">PART 11 · BUILD A HOSPITAL REGISTRATION APPLICATION</p><h2>Patient registration with custom errors and cleanup.</h2><p>Create a folder and add these two files. This is a learning demo; do not use it to store real patient data.</p><h3>index.html</h3><pre><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+  &lt;title&gt;Hospital Registration&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Patient Registration&lt;/h1&gt;
+  &lt;form id="patientForm"&gt;
+    &lt;label&gt;Name &lt;input id="name" required&gt;&lt;/label&gt;
+    &lt;label&gt;Age &lt;input id="age" type="number" min="0" max="130" step="1" required&gt;&lt;/label&gt;
+    &lt;label&gt;Phone &lt;input id="phone" type="tel" required&gt;&lt;/label&gt;
+    &lt;label&gt;Consultation fee &lt;input id="fee" type="number" min="0" step="0.01" required&gt;&lt;/label&gt;
+    &lt;button id="submitButton" type="submit"&gt;Register&lt;/button&gt;
+  &lt;/form&gt;
+  &lt;p id="message" aria-live="polite"&gt;Waiting for registration...&lt;/p&gt;
+  &lt;script src="app.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><h3>app.js</h3><pre><code>class ValidationError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ValidationError";
+  }
+}
+
+class Patient {
+  constructor(name, age, phone) {
+    this.name = name;
+    this.age = age;
+    this.phone = phone;
+  }
+}
+
+function validatePatient(name, age, phone) {
+  if (typeof name !== "string" || !name.trim()) {
+    throw new ValidationError("Patient name is required.");
+  }
+  if (!Number.isInteger(age) || age &lt; 0 || age &gt; 130) {
+    throw new ValidationError("Age must be a whole number from 0 to 130.");
+  }
+  if (!/^\d{10}$/.test(phone)) {
+    throw new ValidationError("Enter a valid 10-digit phone number.");
+  }
+}
+
+function calculateBill(fee) {
+  if (!Number.isFinite(fee) || fee &lt; 0) {
+    throw new ValidationError("Fee must be a non-negative number.");
+  }
+  return fee;
+}
+
+const form = document.getElementById("patientForm");
+const message = document.getElementById("message");
+const button = document.getElementById("submitButton");
+
+form.addEventListener("submit", event =&gt; {
+  event.preventDefault();
+  button.disabled = true;
+  message.textContent = "Registering patient...";
+
+  try {
+    const name = document.getElementById("name").value;
+    const ageInput = document.getElementById("age");
+    const feeInput = document.getElementById("fee");
+    const age = ageInput.value === "" ? NaN : ageInput.valueAsNumber;
+    const fee = feeInput.value === "" ? NaN : feeInput.valueAsNumber;
+    const phone = document.getElementById("phone").value.trim();
+
+    validatePatient(name, age, phone);
+    const patient = new Patient(name.trim(), age, phone);
+    const bill = calculateBill(fee);
+
+    message.textContent =
+      "Patient registered!\nName: " + patient.name +
+      "\nAge: " + patient.age + "\nPhone: " + patient.phone +
+      "\nConsultation fee: ₹" + bill.toFixed(2);
+    console.log("Registered patient:", patient);
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      message.textContent = "Please correct the form: " + error.message;
+    } else {
+      console.error(error);
+      message.textContent = "Unexpected error. Please try again.";
+    }
+  } finally {
+    button.disabled = false;
+  }
+});</code></pre><p>Using <code>valueAsNumber</code> and explicitly treating an empty field as invalid avoids accidentally converting an empty string into zero. The browser's required/min/max constraints help the user, while JavaScript enforces the application's rules. Production systems must validate again on the server.</p><h3>Test cases</h3><table class="lesson-table"><thead><tr><th>Name</th><th>Age</th><th>Phone</th><th>Fee</th><th>Expected</th></tr></thead><tbody><tr><td>Potato Kumar</td><td>45</td><td>9876543210</td><td>500</td><td>Accepted</td></tr><tr><td>Blank</td><td>45</td><td>9876543210</td><td>500</td><td>Name error</td></tr><tr><td>Potato</td><td>-5</td><td>9876543210</td><td>500</td><td>Age error</td></tr><tr><td>Potato</td><td>45</td><td>12345</td><td>500</td><td>Phone error</td></tr><tr><td>Potato</td><td>45</td><td>9876543210</td><td>-500</td><td>Fee error</td></tr><tr><td>Potato</td><td>45</td><td>9876543210</td><td>0</td><td>Accepted</td></tr></tbody></table></section>
+<section class="chapter" id="events"><p class="label">PART 12 · ERRORS IN EVENT HANDLERS</p><h2>The callback runs later. Your outer try has already left the building.</h2><pre><code>try {
+  button.addEventListener("click", () =&gt; {
+    throw new Error("Button failed.");
+  });
+} catch (error) {
+  console.log(error.message); // Does not catch a later click error.
+}</code></pre><p>The listener is registered now, but its callback runs later when the user clicks. The surrounding <code>try</code>/<code>catch</code> has already finished by then. Put the handler inside the callback:</p><pre><code>button.addEventListener("click", () =&gt; {
+  try {
+    performAction();
+  } catch (error) {
+    console.error("Button action failed:", error);
+  }
+});</code></pre><p>For asynchronous work inside the event callback, make it async and await the operation inside the same <code>try</code>:</p><pre><code>button.addEventListener("click", async () =&gt; {
+  try {
+    const result = await savePatient();
+    console.log(result);
+  } catch (error) {
+    console.error(error);
+  }
+});</code></pre></section>
+<section class="chapter" id="mistakes"><p class="label">PART 13 · COMMON MISTAKES</p><h2>Don't hide the evidence.</h2><table class="lesson-table"><thead><tr><th>Mistake</th><th>Why it is a problem</th><th>Better approach</th></tr></thead><tbody><tr><td>Empty <code>catch</code></td><td>Silently hides failure</td><td>Handle it or log useful diagnostics</td></tr><tr><td>One huge <code>try</code></td><td>Makes the failing operation unclear</td><td>Keep the block focused</td></tr><tr><td>Throwing for ordinary branches</td><td>Exceptions become normal control flow</td><td>Use conditionals or validation results</td></tr><tr><td>Discarding the original error</td><td>Loses the root cause</td><td>Preserve it with <code>cause</code></td></tr><tr><td>Forgetting <code>await</code></td><td>Async rejection escapes the local catch</td><td>Await or attach <code>.catch()</code></td></tr></tbody></table><h3>Error chaining</h3><pre><code>try {
+  loadPatient();
+} catch (error) {
+  throw new Error("Unable to load patient.", { cause: error });
+}</code></pre><p>The original failure remains available as <code>newError.cause</code>. This preserves context when translating a low-level error into a higher-level application message.</p></section>
+<section class="chapter" id="math"><p class="label">PART 14 · MATHEMATICS LAB 🧮</p><h2>Validate the hospital bill.</h2><p>Consultation ₹500 + test ₹800 + medicine ₹700 = ₹2,000 subtotal. A 10% discount is ₹200, so the final amount is ₹1,800.</p><div class="formula">Subtotal = 500 + 800 + 700 = ₹2,000<br>Discount = 2,000 × 10 ÷ 100 = ₹200<br>Final = 2,000 − 200 = ₹1,800</div><pre><code>function calculateFinalBill(charges, discountPercent) {
+  if (!Array.isArray(charges)) {
+    throw new TypeError("Charges must be an array.");
+  }
+  if (!charges.every(value =&gt; Number.isFinite(value) &amp;&amp; value &gt;= 0)) {
+    throw new RangeError("Each charge must be finite and non-negative.");
+  }
+  if (!Number.isFinite(discountPercent) ||
+      discountPercent &lt; 0 || discountPercent &gt; 100) {
+    throw new RangeError("Discount must be from 0 to 100.");
+  }
+
+  const subtotal = charges.reduce((sum, value) =&gt; sum + value, 0);
+  const discount = subtotal * discountPercent / 100;
+  return { subtotal, discount, finalAmount: subtotal - discount };
+}
+
+try {
+  console.table(calculateFinalBill([500, 800, 700], 10));
+} catch (error) {
+  console.error(error.name, error.message);
+}</code></pre><p>For actual money, consider storing integer paise or using a decimal-money library. Binary floating-point numbers can produce rounding surprises. This example teaches validation and calculation, not a production accounting system.</p></section>
+<section class="chapter" id="exam"><p class="label">PART 15 · KNOWLEDGE TEST</p><h2>The error-handling examination.</h2><p>Six questions. Pass mark: 5/6.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><b>1. Which error commonly occurs when accessing a property of <code>null</code>?</b><label><input type="radio" name="q1" value="a"> ReferenceError</label><label><input type="radio" name="q1" value="b"> TypeError</label><label><input type="radio" name="q1" value="c"> RangeError</label><label><input type="radio" name="q1" value="d"> URIError</label></div>
+<div class="question" data-answer="c"><b>2. What does <code>finally</code> normally do?</b><label><input type="radio" name="q2" value="a"> Runs only after an error</label><label><input type="radio" name="q2" value="b"> Creates a custom error</label><label><input type="radio" name="q2" value="c"> Runs after try/catch completes</label><label><input type="radio" name="q2" value="d"> Runs only when there is no error</label></div>
+<div class="question" data-answer="c"><b>3. Which keyword deliberately throws an exception?</b><label><input type="radio" name="q3" value="a"> catch</label><label><input type="radio" name="q3" value="b"> finally</label><label><input type="radio" name="q3" value="c"> throw</label><label><input type="radio" name="q3" value="d"> debug</label></div>
+<div class="question" data-answer="b"><b>4. How do you catch a rejected Promise in an async function?</b><label><input type="radio" name="q4" value="a"> Only with console.log</label><label><input type="radio" name="q4" value="b"> Await it inside try/catch</label><label><input type="radio" name="q4" value="c"> With Object.create()</label><label><input type="radio" name="q4" value="d"> With bind()</label></div>
+<div class="question" data-answer="c"><b>5. What is a logical error?</b><label><input type="radio" name="q5" value="a"> Invalid JavaScript grammar</label><label><input type="radio" name="q5" value="b"> A browser engine crash</label><label><input type="radio" name="q5" value="c"> Code runs but produces the wrong result</label><label><input type="radio" name="q5" value="d"> A missing HTML file</label></div>
+<div class="question" data-answer="b"><b>6. Why doesn't an outer try/catch catch an error from a later click callback?</b><label><input type="radio" name="q6" value="a"> Callbacks cannot throw</label><label><input type="radio" name="q6" value="b"> The callback runs after the outer try/catch has finished</label><label><input type="radio" name="q6" value="c"> Browsers ignore event errors</label><label><input type="radio" name="q6" value="d"> Events are always Promises</label></div>
+<div class="exam-actions"><button class="primary" type="submit">Check my answers</button><button class="secondary" type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/6 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">PART 16 · HOMEWORK 🥔</p><h2>Debug the Potato Hospital.</h2><ol><li><b>Missing variable:</b> catch a <code>ReferenceError</code> from reading an undeclared identifier. Explain why it occurs and fix it.</li><li><b>Incorrect calculation:</b> fix a function that subtracts 800 from 500 when the expected total is ₹1,300.</li><li><b>Age validation:</b> reject negative, decimal, above-130 and non-numeric ages with suitable error types.</li><li><b>Custom error:</b> create <code>InsufficientBalanceError</code>, start with ₹1,000, attempt to withdraw ₹1,500, and catch the custom error.</li><li><b>Async error handling:</b> fetch API data, check <code>response.ok</code>, parse JSON, show a loading indicator and hide it in <code>finally</code>.</li><li><b>Hospital billing:</b> validate an array of charges and a discount, calculate the total and throw suitable errors for invalid values.</li></ol><h3>Quick reference</h3><table class="lesson-table"><thead><tr><th>Concept</th><th>Remember</th></tr></thead><tbody><tr><td>Syntax error</td><td>Parser cannot understand the code</td></tr><tr><td>Runtime error</td><td>Operation fails while code executes</td></tr><tr><td>Logical error</td><td>Program runs but result is wrong</td></tr><tr><td><code>try</code></td><td>Contains code that may throw</td></tr><tr><td><code>catch</code></td><td>Handles a thrown exception</td></tr><tr><td><code>finally</code></td><td>Cleanup after try/catch</td></tr><tr><td><code>throw</code></td><td>Throws an exception</td></tr><tr><td><code>instanceof</code></td><td>Checks prototype-based type relationship</td></tr><tr><td><code>cause</code></td><td>Preserves the underlying error</td></tr></tbody></table></section>
+<section class="chapter completion"><p class="label">LESSON 029 · COMPLETED</p><h2>You can now handle failure deliberately.</h2><div class="concept-grid"><div><b>ANTICIPATE</b><p>Identify where operations can fail and validate their inputs.</p></div><div><b>HANDLE</b><p>Use try/catch and Promise rejection handlers appropriately.</p></div><div><b>DIAGNOSE</b><p>Inspect error details, stack traces and breakpoints.</p></div><div><b>RECOVER</b><p>Use finally for cleanup and meaningful custom errors.</p></div></div><h3>Next lesson · 030</h3><p><b>JSON, Local Storage, Session Storage & Browser Data Persistence:</b> teach JavaScript to remember data across page reloads, and understand why browser storage is not a secure database for real patient records.</p><a class="primary" href="../index.html#curriculum">Continue to the learning path ↗</a></section>
+<section class="next-lesson"><span class="kicker">NEXT UP · LESSON 030</span><h2>JSON & BROWSER STORAGE</h2><p>JSON.stringify · JSON.parse · Local Storage · Session Storage · persistence · safe storage practices · patient-record learning project.</p><a class="primary" href="../index.html#curriculum">Continue the learning path ↗</a></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-028.html">← Previous: Lesson 028</a><a href="../index.html">JavaScript University home</a><span>LESSON 029 · ERROR HANDLING & DEBUGGING</span></footer>
+<script src="../lesson-campus-nav.js" defer></script>
+</body></html>

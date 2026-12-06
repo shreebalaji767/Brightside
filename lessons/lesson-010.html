@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 010: Learn the JavaScript DOM, select elements, change text and styles, handle events, validate forms and build an interactive patient registration app."><title>Lesson 010 — DOM | JavaScript University</title><link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-010.css"><link rel="icon" type="image/png" href="../javascript-logo.png?v=20261204"><link rel="apple-touch-icon" href="../javascript-logo.png?v=20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329"><link rel="stylesheet" href="../design-system.css"><script src="lesson-010.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1"></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-009.html">Lesson 009</a><a href="../practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap"><section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 010</p><h1>DOM: HOW TO MAKE JAVASCRIPT <em>CONTROL A WEB PAGE 🖥️</em></h1><p class="subtitle">JavaScript + HTML + CSS + Mathematics · Interactive browser development</p><div class="meta"><span>🥔 ZERO TO INTERMEDIATE</span><span>REAL WEBPAGE INTERACTIONS</span><span>INTERACTIVE DOM LAB</span></div></section><div class="lesson-campus-bar"><div class="campus-left"><b>JAVASCRIPT UNIVERSITY · COURSE 01</b><small>LESSON 010 OF 023 · LEARN AT YOUR OWN PACE</small></div><div class="campus-links"><a href="lesson-009.html">← LESSON 009</a><a href="lesson-011.html">LESSON 011 →</a></div></div>
+<aside class="teaching-note"><b>Welcome back, programmer.</b><p>So far, JavaScript has mostly talked to us through <code>console.log()</code>. That's like hiring a brilliant receptionist and locking them inside a cupboard. Today, JavaScript gets access to the actual webpage: headings, forms, buttons, lists and all the things humans can click without opening Developer Tools.</p></aside>
+<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#ch1">01 · The three web languages</a><a href="#ch2">02 · What is the DOM?</a><a href="#ch3">03 · Your first webpage</a><a href="#ch4">04 · Selecting elements</a><a href="#ch5">05 · Changing text</a><a href="#ch6">06 · Changing styles</a><a href="#ch7">07 · Buttons & events</a><a href="#ch8">08 · Calculator & maths</a><a href="#ch9">09 · The event object</a><a href="#ch10">10 · Forms & validation</a><a href="#ch11">11 · Create & remove elements</a><a href="#ch12">12 · Patient registration app</a><a href="#domLab">DOM playground</a><a href="#ch14">14 · Counter mathematics</a><a href="#ch15">15 · Common mistakes</a><a href="#exam">Final exam</a><a href="#homework">Homework</a></aside><article id="chapters">
+<section class="chapter" id="ch1"><p class="label">PART 01</p><h2>The three languages of the web</h2><p>A typical webpage uses three technologies. They have different jobs, like three departments in a hospital that somehow share one building.</p><div class="tech-grid"><div><b class="tech-letter">H</b><h3>HTML · Structure</h3><p>Creates headings, paragraphs, buttons, forms, images and page sections.</p></div><div><b class="tech-letter">C</b><h3>CSS · Appearance</h3><p>Controls colours, spacing, sizes, layouts, borders and visual design.</p></div><div><b class="tech-letter">JS</b><h3>JavaScript · Behaviour</h3><p>Makes buttons respond, calculates values, validates forms and updates the page.</p></div></div><pre><code>&lt;h1&gt;Welcome to Potato Hospital&lt;/h1&gt;
+&lt;p&gt;We treat patients and potatoes.&lt;/p&gt;
+&lt;button&gt;Register Patient&lt;/button&gt;</code></pre><p>HTML creates the elements. CSS can make the heading blue and the button green. JavaScript can make the button register a patient. A pretty button that does nothing is just a rectangle with confidence.</p></section>
+<section class="chapter" id="ch2"><p class="label">PART 02</p><h2>What the hell is the DOM?</h2><p>DOM stands for <b>Document Object Model</b>. When a browser reads HTML, it builds a tree-like representation of the document. JavaScript can use that representation to find, read and change elements.</p><pre><code>&lt;html&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Potato Hospital&lt;/h1&gt;
+    &lt;p&gt;Welcome, doctor!&lt;/p&gt;
+    &lt;button&gt;Register Patient&lt;/button&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre><div class="dom-tree"><div class="tree-node root">document</div><div class="tree-branch"><div class="tree-node">html</div><div class="tree-branch"><div class="tree-node">body</div><div class="tree-children"><div class="tree-node"><b>h1</b><small>Potato Hospital</small></div><div class="tree-node"><b>p</b><small>Welcome, doctor!</small></div><div class="tree-node"><b>button</b><small>Register Patient</small></div></div></div></div></div><p>This is a simplified DOM tree: the body contains three child elements. The browser represents them with objects. For example:</p><pre><code>document.querySelector("h1").textContent = "Welcome!";</code></pre><p>The heading changes without reloading the page. That's the DOM's superpower.</p></section>
+<section class="chapter" id="ch3"><p class="label">PART 03</p><h2>Your first DOM experiment</h2><p>Create a file named <code>index.html</code> and put this code inside it:</p><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;title&gt;My First JavaScript Website&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1 id="heading"&gt;Hello, Potato World!&lt;/h1&gt;
+  &lt;p&gt;This is my first webpage.&lt;/p&gt;
+  &lt;script&gt;
+    console.log("JavaScript is working!");
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><p>Save the file and open it in a browser. You'll see the heading and paragraph. The JavaScript message appears in the browser's developer console.</p><h3>Use a separate JavaScript file</h3><p>For larger projects, keep JavaScript in <code>script.js</code>:</p><pre><code>&lt;!-- index.html --&gt;
+&lt;h1&gt;Hello!&lt;/h1&gt;
+&lt;script src="script.js" defer&gt;&lt;/script&gt;
+
+// script.js
+console.log("External JavaScript is running!");</code></pre><p>The <code>defer</code> attribute lets the browser parse the HTML first, then execute the external classic script. That means the elements are available when the script runs.</p></section>
+<section class="chapter" id="ch4"><p class="label">PART 04</p><h2>Selecting HTML elements</h2><p>Before JavaScript can change an element, it needs to find it. Think of this as searching for a patient record before editing it.</p><h3>A. getElementById()</h3><pre><code>&lt;h1 id="mainHeading"&gt;Hello!&lt;/h1&gt;
+
+const heading = document.getElementById("mainHeading");
+console.log(heading);</code></pre><p>It searches for the element with that ID. IDs should be unique in a document.</p><h3>B. querySelector()</h3><pre><code>&lt;h1 id="mainHeading"&gt;Hello!&lt;/h1&gt;
+&lt;p class="message"&gt;Welcome!&lt;/p&gt;
+
+const heading = document.querySelector("#mainHeading");
+const paragraph = document.querySelector(".message");</code></pre><div class="table-wrap"><table><tr><th>Selector</th><th>Meaning</th></tr><tr><td><code>#mainHeading</code></td><td>Element with this ID</td></tr><tr><td><code>.message</code></td><td>Elements with this class</td></tr><tr><td><code>p</code></td><td>First paragraph</td></tr><tr><td><code>button</code></td><td>First button</td></tr></table></div><p><code>querySelector()</code> uses CSS selector syntax. It returns the first matching element, or <code>null</code> if nothing matches.</p><h3>C. querySelectorAll()</h3><pre><code>&lt;p class="message"&gt;Message 1&lt;/p&gt;
+&lt;p class="message"&gt;Message 2&lt;/p&gt;
+&lt;p class="message"&gt;Message 3&lt;/p&gt;
+
+const messages = document.querySelectorAll(".message");
+messages.forEach(function(message) {
+  console.log(message.textContent);
+});</code></pre><p>This returns a NodeList containing all matching elements. A NodeList supports <code>forEach()</code>. It is not exactly the same thing as an Array.</p></section>
+<section class="chapter" id="ch5"><p class="label">PART 05</p><h2>Changing text: JavaScript gets a microphone</h2><pre><code>&lt;h1 id="heading"&gt;Old Heading&lt;/h1&gt;
+
+const heading = document.getElementById("heading");
+heading.textContent = "New Heading!";</code></pre><p>The webpage now displays the new heading. <code>textContent</code> reads or replaces the text inside an element.</p><h3>textContent versus innerHTML</h3><pre><code>element.textContent = "&lt;b&gt;Hello&lt;/b&gt;";
+// Shows the literal characters &lt;b&gt;Hello&lt;/b&gt;
+
+element.innerHTML = "&lt;b&gt;Hello&lt;/b&gt;";
+// Parses HTML and creates bold text</code></pre><div class="callout warning"><b>Security warning · don't feed the XSS potato</b><p>Never insert untrusted user input directly through <code>innerHTML</code>. It can create cross-site scripting (XSS) vulnerabilities. For ordinary user-provided text, prefer <code>textContent</code> or create elements and set their text.</p></div></section>
+<section class="chapter" id="ch6"><p class="label">PART 06</p><h2>Changing CSS using JavaScript</h2><pre><code>const heading = document.querySelector("#heading");
+heading.style.color = "red";
+heading.style.fontSize = "40px";
+heading.style.backgroundColor = "yellow";</code></pre><p>CSS property names with hyphens are generally written in camelCase through the JavaScript <code>style</code> property.</p><div class="table-wrap"><table><tr><th>CSS</th><th>JavaScript</th></tr><tr><td><code>background-color</code></td><td><code>backgroundColor</code></td></tr><tr><td><code>font-size</code></td><td><code>fontSize</code></td></tr><tr><td><code>border-radius</code></td><td><code>borderRadius</code></td></tr><tr><td><code>margin-top</code></td><td><code>marginTop</code></td></tr></table></div><h3>Better approach: CSS classes</h3><pre><code>/* CSS */
+.highlight {
+  color: white;
+  background: green;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+/* JavaScript */
+heading.classList.add("highlight");
+heading.classList.remove("highlight");
+heading.classList.toggle("highlight");
+heading.classList.contains("highlight");</code></pre><p><code>add()</code> adds a class, <code>remove()</code> removes it, <code>toggle()</code> switches it on or off, and <code>contains()</code> checks whether it exists. Usually, put visual design in CSS and let JavaScript switch classes.</p></section>
+<section class="chapter" id="ch7"><p class="label">PART 07</p><h2>Buttons and events: make something happen</h2><pre><code>&lt;h1 id="heading"&gt;Hello!&lt;/h1&gt;
+&lt;button id="changeButton"&gt;Change Heading&lt;/button&gt;
+
+const heading = document.querySelector("#heading");
+const button = document.querySelector("#changeButton");
+
+button.addEventListener("click", function() {
+  heading.textContent = "You clicked the button!";
+});</code></pre><p><code>addEventListener()</code> registers a function that runs when an event occurs. Here, the event type is <code>click</code>. This is called <b>event-driven programming</b>: the application waits, then responds.</p><div class="table-wrap"><table><tr><th>Event</th><th>When it happens</th></tr><tr><td><code>click</code></td><td>User clicks an element</td></tr><tr><td><code>input</code></td><td>Input value changes as user edits</td></tr><tr><td><code>change</code></td><td>A form control's value is committed/changed</td></tr><tr><td><code>submit</code></td><td>A form is submitted</td></tr><tr><td><code>keydown</code> / <code>keyup</code></td><td>Keyboard key is pressed / released</td></tr><tr><td><code>mouseover</code></td><td>Pointer moves over an element</td></tr><tr><td><code>focus</code> / <code>blur</code></td><td>Element receives / loses focus</td></tr></table></div></section>
+<section class="chapter" id="ch8"><p class="label">PART 08</p><h2>Mathematics + DOM: a live calculator</h2><p>Two inputs, one button, and arithmetic that happens in the browser.</p><pre><code>&lt;input id="number1" type="number" placeholder="First number"&gt;
+&lt;input id="number2" type="number" placeholder="Second number"&gt;
+&lt;button id="addButton"&gt;ADD&lt;/button&gt;
+&lt;h2 id="result"&gt;Result: 0&lt;/h2&gt;
+
+const number1 = document.querySelector("#number1");
+const number2 = document.querySelector("#number2");
+const result = document.querySelector("#result");
+
+document.querySelector("#addButton").addEventListener("click", function() {
+  const a = Number(number1.value);
+  const b = Number(number2.value);
+  result.textContent = "Result: " + (a + b);
+});</code></pre><p><code>input.value</code> is generally a string. If the user enters 10, JavaScript reads <code>"10"</code>. Convert it with <code>Number()</code> before arithmetic, or the plus operator may join strings: <code>"10" + "20"</code> becomes <code>"1020"</code>.</p><div class="equation">a = 10, b = 20 → a + b = 10 + 20 = 30</div><p>For a real calculator, also validate empty and invalid inputs, and handle division by zero.</p></section>
+<section class="chapter" id="ch9"><p class="label">PART 09</p><h2>The event object: what happened?</h2><p>When an event occurs, the browser passes information about it to the listener. That information is the event object.</p><pre><code>const button = document.querySelector("#myButton");
+
+button.addEventListener("click", function(event) {
+  console.log(event.type);          // "click"
+  console.log(event.target);        // Element that triggered the event
+  console.log(event.currentTarget); // Element with this listener
+});</code></pre><p><code>target</code> is the element that originated the event. <code>currentTarget</code> is the element whose listener is currently running. They can differ when events bubble through parent elements. We'll investigate that in the next lesson.</p></section>
+<section class="chapter" id="ch10"><p class="label">PART 10</p><h2>Forms: collect information from users</h2><pre><code>&lt;form id="patientForm"&gt;
+  &lt;input id="patientName" type="text" placeholder="Patient name" required&gt;
+  &lt;input id="patientAge" type="number" min="0" placeholder="Age" required&gt;
+  &lt;select id="department"&gt;
+    &lt;option value="Medicine"&gt;Medicine&lt;/option&gt;
+    &lt;option value="Paediatrics"&gt;Paediatrics&lt;/option&gt;
+    &lt;option value="Gynaecology"&gt;Gynaecology&lt;/option&gt;
+  &lt;/select&gt;
+  &lt;button type="submit"&gt;Register Patient&lt;/button&gt;
+&lt;/form&gt;
+&lt;p id="result"&gt;&lt;/p&gt;</code></pre><pre><code>const form = document.querySelector("#patientForm");
+form.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const name = document.querySelector("#patientName").value.trim();
+  const age = Number(document.querySelector("#patientAge").value);
+  const department = document.querySelector("#department").value;
+
+  if (name === "") {
+    result.textContent = "Please enter a name.";
+    return;
+  }
+  if (!Number.isFinite(age) || age < 0) {
+    result.textContent = "Please enter a valid age.";
+    return;
+  }
+  result.textContent = name + " · " + age + " · " + department;
+});</code></pre><p><code>preventDefault()</code> stops the browser's default form submission action so JavaScript can handle it. HTML attributes such as <code>required</code> and <code>min</code> provide built-in validation. Browser validation improves usability, but real systems must validate again on the server. Client-side checks are not security.</p></section>
+<section class="chapter" id="ch11"><p class="label">PART 11</p><h2>Create and remove HTML elements</h2><pre><code>const patientList = document.querySelector("#patientList");
+const newPatient = document.createElement("p");
+newPatient.textContent = "Rahul - Age 35";
+patientList.appendChild(newPatient);
+
+// Later, remove it:
+newPatient.remove();</code></pre><p><code>createElement()</code> creates an element, <code>appendChild()</code> inserts it into the document, and <code>remove()</code> removes it.</p><h3>Create several elements with a loop</h3><pre><code>const names = ["Rahul", "Priya", "Amit"];
+const list = document.querySelector("#patientList");
+
+for (const name of names) {
+  const item = document.createElement("p");
+  item.textContent = name;
+  list.appendChild(item);
+}</code></pre><p>This is the foundation of rendering lists, tables and dashboards. For multiple children, modern code can also use <code>append()</code>.</p></section>
+<section class="chapter" id="ch12"><p class="label">PART 12 · MINI PROJECT</p><h2>Build a mini patient registration app 🏥</h2><p>Combine variables, conditions, loops, functions, arrays, objects and DOM methods. This is a learning demo with temporary in-memory data. Refreshing the page clears the records. Never enter real patient information into an unsecured demo.</p><h3>Project structure</h3><pre><code>potato-hospital/
+├── index.html
+├── style.css
+└── script.js</code></pre><h3>File 1 · index.html</h3><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;Potato Hospital&lt;/title&gt;
+  &lt;link rel="stylesheet" href="style.css"&gt;
+  &lt;script src="script.js" defer&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header&gt;&lt;h1&gt;Potato Hospital 🥔&lt;/h1&gt;&lt;p&gt;Patient Registration System&lt;/p&gt;&lt;/header&gt;
+  &lt;main&gt;
+    &lt;section class="card"&gt;
+      &lt;h2&gt;Register Patient&lt;/h2&gt;
+      &lt;form id="patientForm"&gt;
+        &lt;label for="name"&gt;Patient Name&lt;/label&gt;
+        &lt;input id="name" type="text" required maxlength="60"&gt;
+        &lt;label for="age"&gt;Age&lt;/label&gt;
+        &lt;input id="age" type="number" min="0" max="130" step="1" required&gt;
+        &lt;label for="bill"&gt;Bill Amount (₹)&lt;/label&gt;
+        &lt;input id="bill" type="number" min="0" step="0.01" required&gt;
+        &lt;button type="submit"&gt;Register Patient&lt;/button&gt;
+      &lt;/form&gt;
+      &lt;p id="message" aria-live="polite"&gt;&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="card"&gt;
+      &lt;h2&gt;Hospital Statistics&lt;/h2&gt;
+      &lt;p&gt;Total Patients: &lt;span id="totalPatients"&gt;0&lt;/span&gt;&lt;/p&gt;
+      &lt;p&gt;Total Billing: ₹&lt;span id="totalBilling"&gt;0.00&lt;/span&gt;&lt;/p&gt;
+    &lt;/section&gt;
+    &lt;section class="card"&gt;&lt;h2&gt;Patient Records&lt;/h2&gt;&lt;div id="patientList"&gt;&lt;/div&gt;&lt;/section&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><h3>File 2 · style.css</h3><pre><code>* { box-sizing: border-box; }
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f5f8;
+  margin: 0;
+  padding: 20px;
+}
+header { text-align: center; margin-bottom: 30px; }
+.card {
+  background: white;
+  padding: 20px;
+  margin: 20px auto;
+  max-width: 600px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.08);
+}
+form { display: flex; flex-direction: column; gap: 10px; }
+input { padding: 12px; border: 1px solid #ccc; border-radius: 6px; }
+button {
+  padding: 12px; background: #176b45; color: white;
+  border: 0; border-radius: 6px; cursor: pointer;
+}
+.patient { padding: 12px; border-bottom: 1px solid #ddd; }</code></pre><h3>File 3 · script.js</h3><pre><code>const patients = [];
+const form = document.querySelector("#patientForm");
+const nameInput = document.querySelector("#name");
+const ageInput = document.querySelector("#age");
+const billInput = document.querySelector("#bill");
+const message = document.querySelector("#message");
+const patientList = document.querySelector("#patientList");
+const totalPatients = document.querySelector("#totalPatients");
+const totalBilling = document.querySelector("#totalBilling");
+
+function updateDashboard() {
+  totalPatients.textContent = patients.length;
+  const totalPaise = patients.reduce((sum, patient) => sum + patient.billPaise, 0);
+  totalBilling.textContent = (totalPaise / 100).toFixed(2);
+}
+
+function displayPatients() {
+  patientList.replaceChildren();
+  for (const patient of patients) {
+    const card = document.createElement("div");
+    card.classList.add("patient");
+    const heading = document.createElement("h3");
+    heading.textContent = patient.name;
+    const details = document.createElement("p");
+    details.textContent = "Age: " + patient.age +
+      " | Bill: ₹" + (patient.billPaise / 100).toFixed(2);
+    card.append(heading, details);
+    patientList.appendChild(card);
+  }
+}
+
+form.addEventListener("submit", function(event) {
+  event.preventDefault();
+  const name = nameInput.value.trim();
+  const age = Number(ageInput.value);
+  const bill = Number(billInput.value);
+
+  if (!name) {
+    message.textContent = "Please enter a patient name.";
+    return;
+  }
+  if (!ageInput.value || !Number.isInteger(age) || age < 0 || age > 130) {
+    message.textContent = "Enter a valid whole-number age.";
+    return;
+  }
+  if (billInput.value === "" || !Number.isFinite(bill) || bill < 0) {
+    message.textContent = "Enter a valid non-negative bill.";
+    return;
+  }
+
+  const billPaise = Math.round(bill * 100);
+  patients.push({
+    id: patients.length + 1,
+    name: name,
+    age: age,
+    billPaise: billPaise
+  });
+
+  message.textContent = "Patient registered successfully!";
+  form.reset();
+  displayPatients();
+  updateDashboard();
+});</code></pre><div class="callout"><b>What did we build?</b><p>Form input → event listener → validation → object creation → array storage → DOM rendering → dashboard update. Real hospital software needs authentication, access controls, secure storage, audit logs, backups and appropriate privacy protections. This tiny browser demo is not a patient-record system.</p></div></section>
+<section class="chapter dom-lab" id="domLab"><p class="label">PART 13 · INTERACTIVE LAB</p><h2>DOM playground</h2><p>Try changing the heading, colour and counter. These controls update a live preview using DOM-style interactions.</p><div class="dom-playground"><div class="preview-label"><span class="pulse"></span> LIVE PAGE PREVIEW</div><div class="preview-screen"><h2 id="playHeading">Hello, programmer!</h2><div class="counter-display" id="playCount" aria-live="polite">0</div><p>Button clicks</p><div class="preview-buttons"><button type="button" id="playCountUp">Click me!</button><button type="button" id="playCountReset" class="secondary">Reset counter</button></div></div><div class="lab-controls"><label for="headingText">Change heading text</label><input id="headingText" type="text" maxlength="70" value="Hello, programmer!"><label for="headingColour">Change heading colour</label><select id="headingColour"><option value="#176b45">Green</option><option value="#2563eb">Blue</option><option value="#dc2626">Red</option><option value="#9333ea">Purple</option><option value="#d97706">Orange</option></select><div class="lab-actions"><button type="button" id="applyHeading">Update heading</button><button type="button" id="toggleHeading" class="secondary">Hide heading</button></div><p id="playFeedback" class="lab-feedback" role="status" aria-live="polite">The preview is ready. Press a button and watch it change.</p></div></div></section>
+<section class="chapter" id="ch14"><p class="label">PART 14</p><h2>Mathematics: the counter problem</h2><p>Start with a count of zero. Each click adds one. This is a simple recurrence relation:</p><div class="equation">x₀ = 0 &nbsp; and &nbsp; xₙ₊₁ = xₙ + 1</div><pre><code>let count = 0;
+
+button.addEventListener("click", function() {
+  count = count + 1;
+  output.textContent = count;
+});</code></pre><p>After three clicks: 0 → 1 → 2 → 3. The variable stores the state, the event changes it, and the DOM displays it. The same pattern powers shopping-cart quantities, quiz scores, patient counts and dashboard totals.</p></section>
+<section class="chapter" id="ch15"><p class="label">PART 15</p><h2>Common DOM mistakes</h2><div class="table-wrap"><table><tr><th>Mistake</th><th>Why it fails</th><th>Fix</th></tr><tr><td>Wrong ID or selector</td><td>Selection returns <code>null</code></td><td>Check spelling and the HTML</td></tr><tr><td>Script runs too early</td><td>Element has not been parsed</td><td>Use <code>defer</code> or wait for DOMContentLoaded</td></tr><tr><td>Using the input element itself</td><td>You wanted the user's text</td><td>Read <code>input.value</code></td></tr><tr><td>Forgetting number conversion</td><td><code>"10" + "20"</code> becomes <code>"1020"</code></td><td>Use <code>Number()</code></td></tr><tr><td>Forgetting preventDefault</td><td>Browser performs normal form submission</td><td>Call it when handling submission in JS</td></tr><tr><td>Untrusted input in innerHTML</td><td>Can introduce XSS</td><td>Use <code>textContent</code></td></tr></table></div><h3>The script timing trap</h3><pre><code>&lt;!-- Risky: runs before the heading exists --&gt;
+&lt;script&gt;
+  const heading = document.querySelector("#heading");
+&lt;/script&gt;
+&lt;h1 id="heading"&gt;Hello&lt;/h1&gt;
+
+&lt;!-- Better: external script with defer in the head --&gt;
+&lt;script src="script.js" defer&gt;&lt;/script&gt;</code></pre><p>If the script runs before the heading is parsed, the selector returns <code>null</code>. The <code>defer</code> attribute on an external classic script avoids this common timing problem.</p></section>
+<section class="chapter exam" id="exam"><p class="label">PART 16 · KNOWLEDGE CHECK</p><h2>DOM survival examination</h2><p>Choose one answer for each question, then submit to see your score and explanations. Aim for at least 7/10.</p><form id="examForm">
+<div class="question" data-answer="b"><b>1. What does DOM stand for?</b><label><input type="radio" name="q1" value="a"> Data Object Machine</label><label><input type="radio" name="q1" value="b"> Document Object Model</label><label><input type="radio" name="q1" value="c"> Digital Output Method</label><label><input type="radio" name="q1" value="d"> Document Operating Memory</label><p class="explanation">DOM means Document Object Model: the browser's structured representation of the document.</p></div>
+<div class="question" data-answer="c"><b>2. Which language provides webpage structure?</b><label><input type="radio" name="q2" value="a"> CSS</label><label><input type="radio" name="q2" value="b"> JavaScript</label><label><input type="radio" name="q2" value="c"> HTML</label><label><input type="radio" name="q2" value="d"> SQL</label><p class="explanation">HTML defines the document's structure and content.</p></div>
+<div class="question" data-answer="a"><b>3. Which method selects an element by its ID?</b><label><input type="radio" name="q3" value="a"> getElementById()</label><label><input type="radio" name="q3" value="b"> getByClass()</label><label><input type="radio" name="q3" value="c"> selectID()</label><label><input type="radio" name="q3" value="d"> findElement()</label><p class="explanation">document.getElementById("someId") returns the element with that ID.</p></div>
+<div class="question" data-answer="b"><b>4. What does querySelector() return?</b><label><input type="radio" name="q4" value="a"> Every matching element</label><label><input type="radio" name="q4" value="b"> The first matching element</label><label><input type="radio" name="q4" value="c"> Always an array</label><label><input type="radio" name="q4" value="d"> Always a string</label><p class="explanation">It returns the first match or null when there is no match.</p></div>
+<div class="question" data-answer="b"><b>5. Which property changes an element's text as plain text?</b><label><input type="radio" name="q5" value="a"> innerHTML</label><label><input type="radio" name="q5" value="b"> textContent</label><label><input type="radio" name="q5" value="c"> outerHTML</label><label><input type="radio" name="q5" value="d"> style</label><p class="explanation">textContent sets text without parsing it as HTML.</p></div>
+<div class="question" data-answer="a"><b>6. Which method registers a click listener?</b><label><input type="radio" name="q6" value="a"> addEventListener()</label><label><input type="radio" name="q6" value="b"> addClick()</label><label><input type="radio" name="q6" value="c"> onEvent()</label><label><input type="radio" name="q6" value="d"> clickListener()</label><p class="explanation">addEventListener("click", callback) registers a click handler.</p></div>
+<div class="question" data-answer="b"><b>7. What does input.value usually return?</b><label><input type="radio" name="q7" value="a"> A number automatically</label><label><input type="radio" name="q7" value="b"> A string</label><label><input type="radio" name="q7" value="c"> A Boolean</label><label><input type="radio" name="q7" value="d"> An HTML document</label><p class="explanation">Input values are strings; convert numeric text with Number() when needed.</p></div>
+<div class="question" data-answer="b"><b>8. What does event.preventDefault() do?</b><label><input type="radio" name="q8" value="a"> Deletes the event</label><label><input type="radio" name="q8" value="b"> Stops the browser's default action</label><label><input type="radio" name="q8" value="c"> Removes the button</label><label><input type="radio" name="q8" value="d"> Reloads the page</label><p class="explanation">It prevents the default browser action associated with that event.</p></div>
+<div class="question" data-answer="a"><b>9. What does document.createElement("p") do?</b><label><input type="radio" name="q9" value="a"> Creates a paragraph element</label><label><input type="radio" name="q9" value="b"> Deletes a paragraph</label><label><input type="radio" name="q9" value="c"> Changes CSS</label><label><input type="radio" name="q9" value="d"> Submits a form</label><p class="explanation">It creates a new, detached paragraph element. Append it to insert it into the document.</p></div>
+<div class="question" data-answer="b"><b>10. What does defer do on a classic external script?</b><label><input type="radio" name="q10" value="a"> Stops JavaScript permanently</label><label><input type="radio" name="q10" value="b"> Defers execution until HTML parsing is complete</label><label><input type="radio" name="q10" value="c"> Deletes HTML</label><label><input type="radio" name="q10" value="d"> Runs the script before parsing</label><p class="explanation">The browser downloads the script while parsing, then executes it after parsing completes.</p></div>
+<button class="primary" type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Try again</button><div class="exam-result" id="examResult" role="status" aria-live="polite">0/10 answered</div></form></section>
+<section class="chapter" id="homework"><p class="label">PART 17 · HOMEWORK</p><h2>Build your own webpage</h2><ol><li><b>Heading changer:</b> create a heading and button. Clicking changes the heading text.</li><li><b>Background changer:</b> create Red, Blue and Green buttons that change the page background.</li><li><b>Counter:</b> create increase, decrease and reset buttons. Never allow the count below zero.</li><li><b>Calculator:</b> create two number inputs and buttons for addition, subtraction, multiplication and division. Handle division by zero.</li><li><b>Patient registration:</b> collect patient name, age and department; display the details after submission.</li><li><b>Patient list:</b> store patient objects in an array and render them using a loop.</li><li><b>Bill calculator:</b> collect consultation and medicine charges and calculate total = consultation + medicine.</li></ol><h3>Lesson 010 completion checklist</h3><p>HTML/CSS/JavaScript roles · DOM tree · selecting elements · querySelector and querySelectorAll · textContent and innerHTML · styles and classList · events and event objects · forms and validation · preventDefault · creating/removing elements · interactive calculator · patient registration app.</p><div class="next-lesson"><span>NEXT LESSON · 011</span><h2>Events: make your webpage respond to everything 🖱️</h2><p>Explore mouse and keyboard events, input and change, form events, bubbling, capturing, delegation, stopPropagation and an interactive task manager.</p><a href="lesson-011.html">Continue to Lesson 011 · Events ↗</a></div></section>
+</article></div></main><footer><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><p>Learn · Practise · Build · Repeat.</p><a href="#top">Back to top ↑</a></footer><script src="../lesson-campus-nav.js" defer></script></body></html>

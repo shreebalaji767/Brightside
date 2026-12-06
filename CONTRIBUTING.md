@@ -13,10 +13,10 @@ Thank you for helping improve JavaScript University.
 ## Adding a lesson
 
 1. Check the latest published lesson number and use the next number.
-2. Create the lesson page using the existing lesson template and shared styles.
-3. Add a compact curriculum card to `index.html`.
-4. Add the lesson title and file to the arrays in `academy.js`.
-5. Add the lesson assets to `service-worker.js` and increment its cache version.
+2. Create the lesson page and any lesson-specific CSS/JavaScript inside `lessons/`. Reference shared root assets with `../` paths.
+3. Add a compact curriculum card to `index.html` using the `lessons/lesson-NNN.html` URL.
+4. Add the lesson title and `lessons/lesson-NNN.html` path to the arrays in `academy.js`.
+5. Add `./lessons/lesson-NNN.*` assets to `service-worker.js` and increment its cache version.
 6. Update previous/next lesson navigation.
 7. Verify that the curriculum count, progress count, links, and lesson numbering agree.
 
