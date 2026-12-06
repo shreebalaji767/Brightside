@@ -1877,3 +1877,69 @@ html body [role="button"][aria-disabled="true"] {
   -webkit-text-fill-color:rgba(17,17,17,.62)!important;
   opacity:.72!important;
 }
+
+
+/* FINAL LIGHT-CHAMPAGNE GLASS OVERRIDE — pale golden, never dark/muddy gold. */
+/* Cards: a soft, airy golden tint with plenty of transparency. */
+html body :is(
+  [class*="card"],[class*="panel"],[class*="widget"],[class*="tile"],
+  .lesson-card,.chapter,.toc,.teaching-note,.note,.lab-card,.interactive,
+  .project-preview,.billing-card,.variable-lab,.story,.equation,.definition,
+  .flow,.output,.next,.next-lesson,.next-preview,.lesson-campus-bar,
+  .course-strip,.challenge-panel,.output-card,.saved-exercises,.free-play,
+  .task-heading,.bottom-note,.challenge-tip,.hint-box,.challenge-result,
+  .comparison-grid article,.module-grid article,.homework-item,
+  .academy-progress-head,.academy-progress-card,.academy-lesson-status,
+  .lesson-progress-widget,.practice-section,.curriculum-bar,.lesson-tools,
+  .hero,.hero-panel,.roadmap,.stats,.final-cta,.coming-soon
+):not(.editor-card):not(.editor-shell):not([data-code-editor]){
+  background:rgba(255,244,190,.14)!important;
+  border:1px solid rgba(222,197,111,.20)!important;
+  box-shadow:0 10px 30px rgba(115,99,35,.045),inset 0 1px rgba(255,255,255,.82)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
+  backdrop-filter:blur(24px) saturate(145%)!important;
+}
+/* Buttons: genuinely transparent glass — no opaque or dark-gold fill. */
+html body button,
+html body button.btn,
+html body a.btn,
+html body input[type="button"],
+html body input[type="submit"],
+html body input[type="reset"],
+html body [role="button"],
+html body .btn,
+html body .lesson-link,
+html body .action-button,
+html body .top-cta,
+html body .run-button,
+html body .save-button,
+html body .hint-button,
+html body .pwa-install-button,
+html body .free-link,
+html body .primary,
+html body .secondary{
+  color:#111!important;
+  -webkit-text-fill-color:#111!important;
+  background:rgba(255,248,215,.055)!important;
+  border:1px solid rgba(218,190,91,.24)!important;
+  border-radius:999px!important;
+  box-shadow:0 5px 16px rgba(105,91,38,.035),inset 0 1px rgba(255,255,255,.68)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(135%)!important;
+  backdrop-filter:blur(16px) saturate(135%)!important;
+}
+html body button:hover:not(:disabled),
+html body button.btn:hover:not(:disabled),
+html body a.btn:hover,
+html body input[type="button"]:hover,
+html body input[type="submit"]:hover,
+html body input[type="reset"]:hover,
+html body [role="button"]:hover,
+html body .btn:hover{
+  background:rgba(255,239,164,.13)!important;
+  border-color:rgba(211,184,83,.34)!important;
+  box-shadow:0 7px 18px rgba(105,91,38,.055),inset 0 1px rgba(255,255,255,.82)!important;
+}
+html body :is(input:not([type=radio]):not([type=checkbox]),textarea,select){
+  background:rgba(255,250,226,.24)!important;
+  border-color:rgba(218,190,91,.22)!important;
+}
