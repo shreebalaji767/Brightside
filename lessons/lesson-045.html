@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 045: TypeScript from zero, primitive types, arrays, objects, interfaces, unions, narrowing, generics and React with runtime validation.">
+<title>Lesson 045 — TypeScript From Zero | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-045.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-045.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-044.html">Lesson 044</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 045 · BEGINNER → ADVANCED</p><h1>TypeScript from zero: <em>teach JavaScript to stop accepting potatoes as patient records</em></h1><p class="subtitle">Learn types, interfaces, unions, narrowing, generics and runtime validation, then build a type-safe React hospital module.</p><div class="meta"><span>JAVASCRIPT</span><span>TYPESCRIPT</span><span>REACT</span><span>TYPE SAFETY</span><span>18 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 044, we optimized React so it would not attempt to render 100,000 patient rows at once. Now management has a new idea: somebody entered an age as “FORTY-SEVEN POTATOES”. JavaScript accepted it and went for lunch.</p><p>TypeScript adds a static type system to JavaScript. It helps the editor and compiler catch many mistakes before runtime. It does not replace JavaScript, and its types do not validate untrusted data arriving from an API. We'll learn both sides.</p></section>
+<nav class="toc"><b>IN THIS LESSON</b>
+<a href="#part-01">PART 01 · WHAT IS TYPESCRIPT?</a><a href="#part-02">PART 02 · SETUP & FILES</a><a href="#part-03">PART 03 · PRIMITIVE TYPES</a><a href="#part-04">PART 04 · TYPE INFERENCE</a><a href="#part-05">PART 05 · ARRAYS & TUPLES</a><a href="#part-06">PART 06 · OBJECTS</a><a href="#part-07">PART 07 · TYPES & INTERFACES</a><a href="#part-08">PART 08 · UNIONS & INTERSECTIONS</a><a href="#part-09">PART 09 · TYPE NARROWING</a><a href="#part-10">PART 10 · FUNCTIONS</a><a href="#part-11">PART 11 · GENERICS</a><a href="#part-12">PART 12 · REACT COMPONENTS</a><a href="#part-13">PART 13 · STATE & EVENTS</a><a href="#part-14">PART 14 · HOSPITAL MODULE</a><a href="#part-15">PART 15 · API VALIDATION</a><a href="#part-16">PART 16 · MATHEMATICS OF TYPES</a><a href="#exam">PART 17 · QUIZ</a><a href="#homework">HOMEWORK</a><a href="#learned">RECAP</a><a href="#next-046">NEXT · LESSON 046</a></nav>
+
+<section class="chapter" id="part-01"><p class="label">PART 01</p><h2>WHAT THE HELL IS TYPESCRIPT?</h2><p>JavaScript is a programming language used in browsers, servers, mobile apps and many other environments. TypeScript is a superset of JavaScript that adds static type checking and related language features.</p><pre><code>let patientAge = 25;
+patientAge = "twenty-five"; // JavaScript allows this</code></pre><p>In TypeScript:</p><pre><code>let patientAge: number = 25;
+patientAge = "twenty-five"; // Type error</code></pre><p>The annotation <code>: number</code> says that this variable is intended to hold a number. The compiler reports that a string cannot be assigned to it.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Syntax</th><th>Meaning</th></tr></thead><tbody><tr><td><code>let</code></td><td>Declare a variable</td></tr><tr><td><code>patientAge</code></td><td>Variable name</td></tr><tr><td><code>:</code></td><td>Introduces a type annotation</td></tr><tr><td><code>number</code></td><td>Expected type</td></tr><tr><td><code>25</code></td><td>Initial value</td></tr></tbody></table></div><h3>Does the browser execute TypeScript?</h3><p>Normally, the TypeScript toolchain checks and transforms TypeScript into JavaScript. The browser or Node.js runtime executes the resulting JavaScript. Most type annotations are erased during compilation.</p><div class="callout"><strong>Critical distinction:</strong> TypeScript checks code statically. It does not inspect every API response at runtime. A value from a server, local storage or user input still needs runtime validation.</div></section>
+
+<section class="chapter" id="part-02"><p class="label">PART 02</p><h2>SET UP A REACT + TYPESCRIPT PROJECT</h2><p>Vite can create a React project with TypeScript already configured.</p><pre><code>npm create vite@latest hospital-typescript -- --template react-ts
+cd hospital-typescript
+npm install
+npm run dev</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>File extension</th><th>Use</th><th>Example</th></tr></thead><tbody><tr><td><code>.ts</code></td><td>TypeScript without JSX</td><td><code>patient.ts</code></td></tr><tr><td><code>.tsx</code></td><td>TypeScript with JSX</td><td><code>PatientCard.tsx</code></td></tr></tbody></table></div><p>Typical files include <code>src/App.tsx</code>, <code>src/main.tsx</code>, <code>tsconfig.json</code> and <code>vite.config.ts</code>. The TypeScript configuration controls compiler behavior. For application code, a strict configuration is a strong starting point.</p><pre><code>{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "jsx": "react-jsx"
+  }
+}</code></pre><p>Vite handles the development/build pipeline; run a separate type-check command in your scripts or CI (commonly <code>tsc --noEmit</code>) so type errors are not overlooked by a transpile-only build.</p></section>
+
+<section class="chapter" id="part-03"><p class="label">PART 03</p><h2>PRIMITIVE TYPES: THE BASIC CREW</h2><pre><code>let patientName: string = "Rahul";
+let patientAge: number = 25;
+let isAdmitted: boolean = true;
+
+let dischargeDate: string | null = null;
+let appointmentDate: string | undefined = undefined;</code></pre><p>TypeScript's <code>number</code> covers integers and floating-point values. A boolean is exactly <code>true</code> or <code>false</code>. The union <code>string | null</code> means a string or null.</p><h3>Any vs unknown</h3><pre><code>let unsafeData: any = "Rahul";
+unsafeData.toUpperCase(); // allowed, even if it may be wrong
+
+let incomingData: unknown = "Rahul";
+// incomingData.toUpperCase(); // Error: check first
+
+if (typeof incomingData === "string") {
+  console.log(incomingData.toUpperCase());
+}</code></pre><p><code>any</code> opts out of useful checking. <code>unknown</code> accepts an unknown value but requires you to narrow it before using it as a specific type. Prefer <code>unknown</code> at uncertain boundaries.</p><h3>void and never</h3><pre><code>function admitPatient(name: string): void {
+  console.log(name + " admitted");
+}
+
+function fail(message: string): never {
+  throw new Error(message);
+}</code></pre><p><code>void</code> commonly describes a function that returns no useful value. <code>never</code> describes a value that cannot occur, such as the return type of a function that always throws or never finishes.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>string</code></td><td>Text</td></tr><tr><td><code>number</code></td><td>Numeric values</td></tr><tr><td><code>boolean</code></td><td>True or false</td></tr><tr><td><code>null</code> / <code>undefined</code></td><td>Empty or absent values</td></tr><tr><td><code>any</code></td><td>Disables most checking</td></tr><tr><td><code>unknown</code></td><td>Must be checked before use</td></tr><tr><td><code>void</code></td><td>No meaningful return value</td></tr><tr><td><code>never</code></td><td>No possible value</td></tr></tbody></table></div></section>
+
+<section class="chapter" id="part-04"><p class="label">PART 04</p><h2>TYPE INFERENCE: LET TYPESCRIPT GUESS</h2><pre><code>let hospitalName = "Shree Balaji Hospital";
+let bedCount = 120;
+let isOpen = true;</code></pre><p>TypeScript infers string, number and boolean from those initial values. You do not need to annotate every obvious variable.</p><pre><code>let dischargeDate: string | null = null;
+dischargeDate = "2026-12-07";
+dischargeDate = null;</code></pre><p>Here an explicit annotation is useful because the variable starts as null but will later hold a string. In general, use inference for obvious local values and explicit types where they clarify a contract or a wider boundary.</p></section>
+
+<section class="chapter" id="part-05"><p class="label">PART 05</p><h2>ARRAYS & TUPLES</h2><pre><code>const patientNames: string[] = ["Rahul", "Priya", "Amit"];
+const ages: number[] = [25, 30, 45];
+const moreAges: Array&lt;number&gt; = [22, 37, 61];</code></pre><p>The forms <code>number[]</code> and <code>Array&lt;number&gt;</code> both describe arrays of numbers.</p><pre><code>const mixedValues: (string | number)[] = [
+  "Rahul", 25, "Delhi", 4500
+];
+
+const patientSummary: [string, number, boolean] = [
+  "Rahul", 25, true
+];</code></pre><p>A union array allows any listed member type at each position. A tuple describes a fixed positional structure: here string, then number, then boolean. For rich records, named object properties are usually clearer than tuple positions.</p></section>
+
+<section class="chapter" id="part-06"><p class="label">PART 06</p><h2>OBJECTS: GIVE DATA A SHAPE</h2><pre><code>const patient: {
+  name: string;
+  age: number;
+  admitted: boolean;
+} = {
+  name: "Rahul",
+  age: 25,
+  admitted: true
+};</code></pre><p>Object types describe the properties an object is expected to have. Repeating that shape everywhere gets tedious, so we give it a reusable name in the next part.</p></section>
+
+<section class="chapter" id="part-07"><p class="label">PART 07</p><h2>TYPE ALIASES & INTERFACES</h2><h3>Type aliases</h3><pre><code>type Patient = {
+  id: number;
+  name: string;
+  age: number;
+  roomNumber?: number;
+  readonly hospitalCode: string;
+};
+
+const patient: Patient = {
+  id: 1,
+  name: "Rahul",
+  age: 25,
+  hospitalCode: "SBH-001"
+};</code></pre><p><code>roomNumber?</code> is optional. <code>readonly</code> prevents reassignment through this typed reference; it does not freeze the object at runtime.</p><h3>Interfaces</h3><pre><code>interface Person {
+  name: string;
+  age: number;
+}
+
+interface HospitalEmployee extends Person {
+  employeeId: number;
+  department: string;
+}
+
+const doctor: HospitalEmployee = {
+  name: "Dr Sharma",
+  age: 42,
+  employeeId: 501,
+  department: "Medicine"
+};</code></pre><p>Both <code>type</code> and <code>interface</code> can describe object shapes. Interfaces can extend other interfaces and support declaration merging. Type aliases can express unions, intersections, primitives and many other combinations.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Capability</th><th><code>type</code></th><th><code>interface</code></th></tr></thead><tbody><tr><td>Object shape</td><td>Yes</td><td>Yes</td></tr><tr><td>Union / intersection</td><td>Yes</td><td>Use extension/composition; no direct union declaration</td></tr><tr><td>Extending</td><td>Intersection with <code>&amp;</code></td><td><code>extends</code></td></tr><tr><td>Declaration merging</td><td>No</td><td>Yes</td></tr></tbody></table></div><p>A practical convention: interfaces for many object contracts and component props; type aliases for unions and more complex type expressions. Consistency matters more than dogma.</p></section>
+
+<section class="chapter" id="part-08"><p class="label">PART 08</p><h2>UNIONS, LITERAL TYPES & INTERSECTIONS</h2><pre><code>type AppointmentStatus =
+  | "pending"
+  | "confirmed"
+  | "cancelled";
+
+let status: AppointmentStatus = "pending";
+status = "confirmed";
+// status = "potato"; // Error
+
+type PatientIdentifier = number | string;</code></pre><p>A union (<code>|</code>) means a value may be one of the listed alternatives. Literal unions are excellent for roles and finite states because arbitrary strings are rejected.</p><pre><code>type Person = { name: string };
+type Employee = { employeeId: number };
+
+type HospitalEmployee = Person & Employee;
+
+const staff: HospitalEmployee = {
+  name: "Dr Sharma",
+  employeeId: 501
+};</code></pre><p>An intersection (<code>&amp;</code>) combines requirements: the value must satisfy both structures. Union is OR; intersection is AND.</p></section>
+
+<section class="chapter" id="part-09"><p class="label">PART 09</p><h2>TYPE NARROWING & DISCRIMINATED UNIONS</h2><pre><code>function formatPatientId(id: string | number): string {
+  if (typeof id === "string") {
+    return id.toUpperCase();
+  }
+  return id.toFixed(0);
+}</code></pre><p>The <code>typeof</code> check narrows the union. Other common checks include <code>value !== null</code>, the <code>in</code> operator and <code>instanceof</code>.</p><h3>Discriminated unions</h3><pre><code>type Notice =
+  | { type: "success"; message: string }
+  | { type: "error"; message: string; errorCode: number }
+  | { type: "loading"; message: string };
+
+function showNotice(notice: Notice) {
+  switch (notice.type) {
+    case "success":
+      console.log("SUCCESS", notice.message);
+      break;
+    case "error":
+      console.log("ERROR", notice.errorCode, notice.message);
+      break;
+    case "loading":
+      console.log("LOADING", notice.message);
+      break;
+  }
+}</code></pre><p>The shared <code>type</code> property tells TypeScript which variant is active. In the error branch, <code>errorCode</code> is known to exist. This pattern makes UI states explicit and predictable.</p></section>
+
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>FUNCTIONS: TYPE INPUTS & OUTPUTS</h2><pre><code>function calculateBill(
+  price: number,
+  quantity: number
+): number {
+  return price * quantity;
+}
+
+function registerPatient(
+  name: string,
+  roomNumber?: number
+): void {
+  console.log(name, roomNumber);
+}
+
+function totalBills(...bills: number[]): number {
+  return bills.reduce((sum, bill) => sum + bill, 0);
+}</code></pre><p>Parameters can be typed, return types can be declared, a <code>?</code> marks an optional parameter, and rest parameters collect arguments into a typed array. TypeScript can often infer a return type, but explicit annotations can document important public contracts.</p><pre><code>function consultationFee(fee: number = 500): number {
+  return fee;
+}
+
+console.log(consultationFee());    // 500
+console.log(consultationFee(800)); // 800</code></pre><p>Default parameters provide a value when the caller omits the argument or passes undefined.</p></section>
+
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>GENERICS: REUSABLE CODE THAT REMEMBERS TYPES</h2><p>A generic is a type parameter. It lets a function or data structure work with different types without throwing away the relationship between input and output.</p><pre><code>function identity&lt;T&gt;(value: T): T {
+  return value;
+}
+
+const patientName = identity("Rahul"); // string
+const patientAge = identity(25);      // number</code></pre><p><code>T</code> is a placeholder for a type inferred from the argument. You can explicitly supply it, but inference often does the job.</p><pre><code>function firstItem&lt;T&gt;(items: T[]): T | undefined {
+  return items[0];
+}
+
+const firstName = firstItem(["Rahul", "Priya"]);
+const firstAge = firstItem([25, 30, 40]);</code></pre><p>The return type includes undefined because an empty array has no first item.</p><h3>Generic API response</h3><pre><code>type ApiResponse&lt;T&gt; = {
+  success: boolean;
+  data: T;
+  message: string;
+};
+
+type Patient = {
+  id: number;
+  name: string;
+  age: number;
+};
+
+const response: ApiResponse&lt;Patient&gt; = {
+  success: true,
+  data: { id: 1, name: "Rahul", age: 25 },
+  message: "Patient loaded"
+};
+
+const count: ApiResponse&lt;number&gt; = {
+  success: true,
+  data: 150,
+  message: "Patient count loaded"
+};</code></pre><p>One reusable response structure can carry different data types while preserving their details.</p></section>
+
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>REACT + TYPESCRIPT: TYPE COMPONENT PROPS</h2><p>Create <code>src/types/patient.ts</code>:</p><pre><code>export type PatientStatus =
+  | "waiting"
+  | "admitted"
+  | "discharged";
+
+export interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  diagnosis: string;
+  status: PatientStatus;
+}</code></pre><p>Create <code>src/components/PatientCard.tsx</code>:</p><pre><code>import type { ReactNode } from "react";
+import type { Patient } from "../types/patient";
+
+interface PatientCardProps {
+  patient: Patient;
+  children?: ReactNode;
+}
+
+function PatientCard({ patient, children }: PatientCardProps) {
+  return (
+    &lt;article className="patient-card"&gt;
+      &lt;h2&gt;{patient.name}&lt;/h2&gt;
+      &lt;p&gt;Age: {patient.age}&lt;/p&gt;
+      &lt;p&gt;Diagnosis: {patient.diagnosis}&lt;/p&gt;
+      &lt;p&gt;Status: {patient.status}&lt;/p&gt;
+      {children}
+    &lt;/article&gt;
+  );
+}
+
+export default PatientCard;</code></pre><p><code>import type</code> makes it clear that <code>Patient</code> is used only as a type. <code>ReactNode</code> describes values React can render as children.</p></section>
+
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>TYPE REACT STATE & EVENTS</h2><pre><code>import { useState } from "react";
+import type { Patient } from "./types/patient";
+
+function PatientPicker() {
+  const [count, setCount] = useState&lt;number&gt;(0);
+  const [selected, setSelected] = useState&lt;Patient | null&gt;(null);
+
+  return (
+    &lt;button onClick={() =&gt; setCount(current =&gt; current + 1)}&gt;
+      Patients: {count}
+    &lt;/button&gt;
+  );
+}</code></pre><p><code>Patient | null</code> means no selection yet or a selected Patient. Check for null before accessing patient properties.</p><h3>Common React event types</h3><pre><code>function handleChange(event: React.ChangeEvent&lt;HTMLInputElement&gt;) {
+  console.log(event.target.value);
+}
+
+function handleSubmit(event: React.FormEvent&lt;HTMLFormElement&gt;) {
+  event.preventDefault();
+}
+
+function handleClick(event: React.MouseEvent&lt;HTMLButtonElement&gt;) {
+  console.log("Clicked");
+}</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Event</th><th>Type</th></tr></thead><tbody><tr><td>Input change</td><td><code>React.ChangeEvent&lt;HTMLInputElement&gt;</code></td></tr><tr><td>Form submit</td><td><code>React.FormEvent&lt;HTMLFormElement&gt;</code></td></tr><tr><td>Button click</td><td><code>React.MouseEvent&lt;HTMLButtonElement&gt;</code></td></tr><tr><td>Select change</td><td><code>React.ChangeEvent&lt;HTMLSelectElement&gt;</code></td></tr><tr><td>Textarea change</td><td><code>React.ChangeEvent&lt;HTMLTextAreaElement&gt;</code></td></tr></tbody></table></div><p>JSX event handlers often receive inferred event types, so annotate explicitly when it improves readability or when a handler is defined separately.</p></section>
+
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>BUILD A MINI TYPE-SAFE PATIENT MODULE</h2><p>Here is a compact React example. It stores typed patient records, validates basic form input and derives the admitted count directly from state.</p><pre><code>import { useState } from "react";
+
+type Status = "waiting" | "admitted" | "discharged";
+interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  diagnosis: string;
+  status: Status;
+}
+
+function App() {
+  const [patients, setPatients] = useState&lt;Patient[]&gt;([
+    { id: 1, name: "Rahul Sharma", age: 25,
+      diagnosis: "Fever", status: "admitted" }
+  ]);
+  const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+  const [diagnosis, setDiagnosis] = useState("");
+  const [status, setStatus] = useState&lt;Status&gt;("waiting");
+
+  const admittedCount = patients.filter(
+    patient =&gt; patient.status === "admitted"
+  ).length;
+
+  function addPatient(event: React.FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault();
+    const numericAge = Number(age);
+
+    if (!name.trim() || !diagnosis.trim()) return;
+    if (!Number.isInteger(numericAge) || numericAge &lt;= 0) return;
+
+    const newPatient: Patient = {
+      id: Date.now(),
+      name: name.trim(),
+      age: numericAge,
+      diagnosis: diagnosis.trim(),
+      status
+    };
+
+    setPatients(current =&gt; [...current, newPatient]);
+    setName("");
+    setAge("");
+    setDiagnosis("");
+    setStatus("waiting");
+  }
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Hospital Dashboard&lt;/h1&gt;
+      &lt;p&gt;Total: {patients.length} · Admitted: {admittedCount}&lt;/p&gt;
+      &lt;form onSubmit={addPatient}&gt;
+        &lt;input value={name} onChange={e =&gt; setName(e.target.value)}
+          placeholder="Patient name" required /&gt;
+        &lt;input value={age} onChange={e =&gt; setAge(e.target.value)}
+          inputMode="numeric" placeholder="Age" required /&gt;
+        &lt;input value={diagnosis} onChange={e =&gt; setDiagnosis(e.target.value)}
+          placeholder="Diagnosis" required /&gt;
+        &lt;select value={status}
+          onChange={e =&gt; setStatus(e.target.value as Status)}&gt;
+          &lt;option value="waiting"&gt;Waiting&lt;/option&gt;
+          &lt;option value="admitted"&gt;Admitted&lt;/option&gt;
+          &lt;option value="discharged"&gt;Discharged&lt;/option&gt;
+        &lt;/select&gt;
+        &lt;button type="submit"&gt;Add patient&lt;/button&gt;
+      &lt;/form&gt;
+      {patients.map(patient =&gt; (
+        &lt;article key={patient.id}&gt;
+          &lt;h2&gt;{patient.name}&lt;/h2&gt;
+          &lt;p&gt;{patient.age} · {patient.diagnosis} · {patient.status}&lt;/p&gt;
+        &lt;/article&gt;
+      ))}
+    &lt;/main&gt;
+  );
+}</code></pre><div class="callout"><strong>Teaching example, not production patient software.</strong> The type assertion for the select value does not validate runtime data. Production systems need server-side validation, authentication, authorization, audit trails, privacy controls, persistence and reliable database-generated identifiers. <code>Date.now()</code> is only a demo ID.</div></section>
+
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>API DATA: TYPES DO NOT VALIDATE JSON</h2><p>This is a common beginner trap:</p><pre><code>interface Patient {
+  id: number;
+  name: string;
+  age: number;
+}
+
+const response = await fetch("/api/patients");
+const patients: Patient[] = await response.json();</code></pre><p>The annotation does not inspect the server's response. The backend might send an invalid shape. Treat external data as <code>unknown</code> until you validate it.</p><pre><code>const response = await fetch("/api/patients");
+if (!response.ok) throw new Error("Unable to load patients");
+
+const data: unknown = await response.json();</code></pre><h3>Runtime validation with Zod</h3><pre><code>npm install zod</code></pre><p>Create <code>src/schemas/patientSchema.ts</code>:</p><pre><code>import { z } from "zod";
+
+export const patientSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  age: z.number().int().positive(),
+  diagnosis: z.string(),
+  status: z.enum(["waiting", "admitted", "discharged"])
+});
+
+export type Patient = z.infer&lt;typeof patientSchema&gt;;
+export const patientsSchema = z.array(patientSchema);</code></pre><p>Validate the response:</p><pre><code>const data: unknown = await response.json();
+const patients = patientsSchema.parse(data);</code></pre><p>Zod checks the actual value at runtime and throws a validation error when the shape is wrong. <code>z.infer</code> derives a static TypeScript type from the schema, so the runtime rules and compile-time type can share one source of truth.</p></section>
+
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>THE MATHEMATICS BEHIND TYPES</h2><p>Think of a type as a set of permitted values. A boolean has two values:</p><div class="formula">B = { true, false }</div><p>A patient status literal union has three permitted values:</p><div class="formula">S = { "waiting", "admitted", "discharged" }</div><p>A union combines alternatives:</p><div class="formula">string | number = Strings ∪ Numbers</div><p>An intersection combines requirements:</p><div class="formula">Person &amp; Employee = Person ∩ Employee</div><p>This mental model explains why a literal union rejects an unlisted status. It restricts the set of values the program is allowed to treat as valid. TypeScript makes many rules visible, but business rules and external input still need runtime checks.</p></section>
+
+<section class="chapter" id="exam"><p class="label">PART 17 · KNOWLEDGE CHECK</p><h2>TYPE SCRIPT KNOWLEDGE TEST</h2><p class="exam-intro">0/6 answered · Pass mark: 5/6</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. Which type should represent a patient's age?</strong><label><input type="radio" name="q1" value="a"> string</label><label><input type="radio" name="q1" value="b"> number</label><label><input type="radio" name="q1" value="c"> boolean</label><label><input type="radio" name="q1" value="d"> never</label></div>
+<div class="question" data-answer="b"><strong>2. What does the ? mean in roomNumber?: number?</strong><label><input type="radio" name="q2" value="a"> Required property</label><label><input type="radio" name="q2" value="b"> Optional property</label><label><input type="radio" name="q2" value="c"> Private property</label><label><input type="radio" name="q2" value="d"> Readonly property</label></div>
+<div class="question" data-answer="c"><strong>3. Which is safer than any for unknown external data?</strong><label><input type="radio" name="q3" value="a"> void</label><label><input type="radio" name="q3" value="b"> never</label><label><input type="radio" name="q3" value="c"> unknown</label><label><input type="radio" name="q3" value="d"> boolean</label></div>
+<div class="question" data-answer="b"><strong>4. What does string | number mean?</strong><label><input type="radio" name="q4" value="a"> String AND number simultaneously</label><label><input type="radio" name="q4" value="b"> String OR number</label><label><input type="radio" name="q4" value="c"> Only string</label><label><input type="radio" name="q4" value="d"> Only number</label></div>
+<div class="question" data-answer="b"><strong>5. What does a generic T help us do?</strong><label><input type="radio" name="q5" value="a"> Delete types</label><label><input type="radio" name="q5" value="b"> Reuse code while preserving type information</label><label><input type="radio" name="q5" value="c"> Make JavaScript run faster automatically</label><label><input type="radio" name="q5" value="d"> Disable validation</label></div>
+<div class="question" data-answer="b"><strong>6. Do TypeScript interfaces validate incoming JSON at runtime?</strong><label><input type="radio" name="q6" value="a"> Yes, automatically</label><label><input type="radio" name="q6" value="b"> No</label><label><input type="radio" name="q6" value="c"> Only in React</label><label><input type="radio" name="q6" value="d"> Only in Node.js</label></div>
+<div class="exam-actions"><button type="submit">Check my answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/6 answered</p></form></section>
+
+<section class="chapter" id="homework"><p class="label">HOMEWORK · MISSION 045</p><h2>MAKE THE HOSPITAL APP TYPE-SAFE</h2><p>Complete all nine tasks. Progress is saved in this browser.</p><div class="homework-progress"><span id="homeworkCount">0 / 9 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-homework="0"><span>Create a Patient interface with id, name, age and diagnosis</span></label><label class="homework-item"><input type="checkbox" data-homework="1"><span>Add an optional roomNumber property</span></label><label class="homework-item"><input type="checkbox" data-homework="2"><span>Create a PatientStatus literal union</span></label><label class="homework-item"><input type="checkbox" data-homework="3"><span>Write a typed bill-calculation function</span></label><label class="homework-item"><input type="checkbox" data-homework="4"><span>Write a generic function that returns the first array item</span></label><label class="homework-item"><input type="checkbox" data-homework="5"><span>Create a React component with Patient props</span></label><label class="homework-item"><input type="checkbox" data-homework="6"><span>Use useState to store Patient[] data</span></label><label class="homework-item"><input type="checkbox" data-homework="7"><span>Create a Zod schema and validate a patient object</span></label><label class="homework-item"><input type="checkbox" data-homework="8"><span>Trigger and inspect a deliberate string-to-number type error</span></label></div></section>
+
+<section class="chapter" id="learned"><p class="label">LESSON 045 · FINAL RECAP</p><h2>WHAT YOU CAN NOW EXPLAIN</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody><tr><td>TypeScript</td><td>Static type checking on top of JavaScript</td></tr><tr><td>Primitive types</td><td>Describe basic values</td></tr><tr><td>Inference</td><td>Let TypeScript determine obvious types</td></tr><tr><td>Arrays & tuples</td><td>Describe collections and positional structures</td></tr><tr><td>Interfaces & aliases</td><td>Define reusable contracts</td></tr><tr><td>Unions & intersections</td><td>Represent alternatives and combined requirements</td></tr><tr><td>Narrowing</td><td>Reduce possible types using checks</td></tr><tr><td>Generics</td><td>Reuse code while preserving type information</td></tr><tr><td>React + TypeScript</td><td>Type props, state and events</td></tr><tr><td>Zod</td><td>Validate real data at runtime</td></tr></tbody></table></div><p><strong>Central lesson:</strong> JavaScript lets you build almost anything. TypeScript helps catch many mistakes before they become runtime problems. Combine static types with runtime validation at system boundaries.</p></section>
+
+<section class="chapter" id="next-046"><p class="label">NEXT · LESSON 046</p><h2>ADVANCED TYPESCRIPT — UTILITY TYPES, KEYOF, TYPEOF, MAPPED & CONDITIONAL TYPES</h2><p>Next, explore indexed access types, template literal types, infer, satisfies, as const, type guards, declaration files and a reusable type-safe hospital application architecture.</p><p><a class="btn btn-quiet" href="lesson-046.html">Lesson 046 · Coming next</a></p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-044.html">← Previous: Lesson 044</a><a href="../index.html#curriculum">Course map</a><a href="#top">Back to top ↑</a><span>LESSON 045 · TYPESCRIPT FROM ZERO</span><small>© <span id="year"></span> JavaScript University</small></footer>
+</body></html>
