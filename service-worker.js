@@ -1,4 +1,4 @@
-const CACHE = "js-university-v113";
+const CACHE = "js-university-v114";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./homepage.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./campus-quest.js","./campus-quest.html","./campus-quest-page.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
@@ -88,9 +88,22 @@ self.addEventListener("fetch", event => {
     const cached = await caches.match(request, { ignoreSearch: true });
     // Always refresh the shared theme stylesheet so stale query-string URLs
     // from older lesson pages cannot keep serving the previous palette.
+    // Game assets are network-first so old cached game markup cannot reappear.
+    if (/\/(campus-quest\.js|campus-quest-page\.css)$/.test(url.pathname)) {
+      try {
+        const response = await fetch(new Request(request, { cache: "reload" }));
+        if (response.ok) {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
+          return response;
+        }
+      } catch {}
+      if (cached) return cached;
+      return Response.error();
+    }
     if (url.pathname.endsWith("/glass-system.css") || url.pathname.endsWith("glass-system.css")) {
       try {
-        const freshUrl = new URL("./glass-system.css?v=campus-quest-v113", self.location.href);
+        const freshUrl = new URL("./glass-system.css?v=campus-quest-v114", self.location.href);
         const response = await fetch(new Request(freshUrl.href, { cache: "reload" }));
         if (response.ok) {
           const cache = await caches.open(CACHE);
