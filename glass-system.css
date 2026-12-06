@@ -767,3 +767,63 @@ main :is(.callout,.definition,.hint-box,.challenge-tip,.bottom-note)
   .hero-panel .roadmap-step{transition:none}
   .hero-panel .roadmap-step:hover{transform:none}
 }
+
+
+/* SITE-WIDE TRANSPARENT GLASS CARD SYSTEM */
+:root{
+  --site-glass-card:rgba(255,255,255,.43);
+  --site-glass-card-hover:rgba(255,255,255,.57);
+  --site-glass-border:rgba(255,255,255,.72);
+  --site-glass-shadow:0 12px 32px rgba(25,68,55,.075),inset 0 1px 0 rgba(255,255,255,.58);
+}
+main :is(
+  .lesson-card,.chapter,.academy-progress-card,.saved-exercises,.lesson-progress-widget,
+  .challenge-panel,.output-card,.homework-item,.question,.exam-form .question,
+  .cards>div,.language-grid>div,.project-preview,.billing-card,.variable-lab,
+  .lab-card,.interactive,.story,.formula,.equation,.teaching-note,.note,.callout,.definition,
+  .toc,.lesson-tools,.lesson-empty,.coming-soon,.stats>div,.progress-stat,.stat-card,
+  .dashboard-card,.record-card,.feature-card,.info-card,.content-card,.result-card,
+  .challenge,.challenge-tip,.hint-box,.bottom-note,.free-play
+){
+  background:var(--site-glass-card)!important;
+  border:1px solid var(--site-glass-border)!important;
+  box-shadow:var(--site-glass-shadow)!important;
+  backdrop-filter:blur(18px) saturate(135%)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+}
+main :is(.lesson-card,.chapter,.academy-progress-card,.saved-exercises,.lesson-progress-widget,
+.challenge-panel,.output-card,.homework-item,.question,.cards>div,.language-grid>div,
+.project-preview,.billing-card,.variable-lab,.lab-card,.interactive,.story,.formula,
+.equation,.toc,.feature-card,.info-card,.content-card,.result-card,.dashboard-card,.record-card){
+  border-radius:17px!important;
+}
+main :is(.lesson-card,.chapter,.academy-progress-card,.saved-exercises,.lesson-progress-widget,
+.challenge-panel,.output-card,.homework-item,.question,.cards>div,.language-grid>div,
+.project-preview,.billing-card,.variable-lab,.lab-card,.interactive,.story,.formula,
+.equation,.feature-card,.info-card,.content-card,.result-card,.dashboard-card,.record-card){
+  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+main :is(.lesson-card,.chapter,.academy-progress-card,.saved-exercises,.lesson-progress-widget,
+.challenge-panel,.output-card,.homework-item,.question,.cards>div,.language-grid>div,
+.project-preview,.billing-card,.variable-lab,.lab-card,.interactive,.story,.formula,
+.equation,.feature-card,.info-card,.content-card,.result-card,.dashboard-card,.record-card):hover{
+  background:var(--site-glass-card-hover)!important;
+  border-color:rgba(255,255,255,.92)!important;
+  box-shadow:0 16px 38px rgba(25,68,55,.11),inset 0 1px 0 rgba(255,255,255,.72)!important;
+}
+/* Preserve intentional dark hero panels and readable code editors. */
+main :is(.hero-panel,.roadmap,.path-panel,.flow,.engine,.final-cta,.dark-panel,.is-dark){
+  background:linear-gradient(145deg,rgba(21,63,57,.94),rgba(29,81,72,.90))!important;
+  border-color:rgba(255,255,255,.28)!important;
+}
+main :is(pre,.code-block,.editor-card,.editor-shell,[data-code-editor]){
+  background:#142d2b!important;
+}
+@media(prefers-reduced-motion:reduce){
+  main :is(.lesson-card,.chapter,.academy-progress-card,.saved-exercises,.lesson-progress-widget,
+  .challenge-panel,.output-card,.homework-item,.question,.cards>div,.language-grid>div,
+  .project-preview,.billing-card,.variable-lab,.lab-card,.interactive,.story,.formula,
+  .equation,.feature-card,.info-card,.content-card,.result-card,.dashboard-card,.record-card){
+    transition:none!important;
+  }
+}
