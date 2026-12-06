@@ -53,6 +53,7 @@
   const lessonCategory = document.getElementById("lessonCategory");
   const lessonResultCount = document.getElementById("lessonResultCount");
   const lessonEmpty = document.getElementById("lessonEmpty");
+  const lessonFilterReset = document.getElementById("lessonFilterReset");
   const lessonGrid = document.querySelector(".curriculum .lesson-grid");
   if (lessonSearch && lessonCategory && lessonGrid) {
     const lessonCards = [...lessonGrid.querySelectorAll(".lesson-card")];
@@ -74,11 +75,18 @@
         card.hidden = !show;
         if (show) visible++;
       });
-      if (lessonResultCount) lessonResultCount.textContent = visible + (visible === 1 ? " lesson" : " lessons");
+      if (lessonResultCount) lessonResultCount.textContent = "Showing " + visible + " of " + lessonCards.length + (lessonCards.length === 1 ? " lesson" : " lessons");
       if (lessonEmpty) lessonEmpty.hidden = visible !== 0;
+      if (lessonFilterReset) lessonFilterReset.disabled = !query && category === "all";
     };
     lessonSearch.addEventListener("input", filterLessons);
     lessonCategory.addEventListener("change", filterLessons);
+    lessonFilterReset?.addEventListener("click", () => {
+      lessonSearch.value = "";
+      lessonCategory.value = "all";
+      filterLessons();
+      lessonSearch.focus();
+    });
     document.addEventListener("keydown", event => {
       if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
           !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
