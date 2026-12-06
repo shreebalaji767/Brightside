@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 048: advanced Express.js and TypeScript backend development, middleware, Zod validation, API security, logging, uploads, pagination and testing.">
+<title>Lesson 048 — Advanced Express.js + TypeScript Backend | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-048.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-048.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-047.html">Lesson 047</a><a href="lesson-049.html">Lesson 049</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 048 · INTERMEDIATE → ADVANCED</p><h1>Advanced Backend Development with Express.js + TypeScript: <em>build a production-minded hospital REST API</em></h1><p class="subtitle">Build a professional backend with middleware, validation, error handling, logging, rate limiting, API security, file-upload safeguards, pagination, environment configuration and automated testing.</p><div class="meta"><span>NODE.JS</span><span>EXPRESS</span><span>TYPESCRIPT</span><span>ZOD</span><span>API SECURITY</span><span>19 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>Imagine the hospital API is a reception desk. A request arrives, security checks it, a validation clerk checks the forms, the correct staff member processes the request, a repository talks to storage and the API sends a predictable response. We are going to build that pipeline without turning <code>server.ts</code> into a 9,000-line digital dustbin.</p><div class="callout"><strong>Important scope:</strong> the in-memory repository is for learning only. This lesson is a production-minded architecture exercise, not a production-ready healthcare system. We use synthetic data only.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#part-1">Request pipeline</a><a href="#part-2">Project setup</a><a href="#part-3">Folder structure</a><a href="#part-4">Middleware</a><a href="#part-5">Security + rate limits</a><a href="#part-6">Zod validation</a><a href="#part-7">Validation middleware</a><a href="#part-8">Repository + service + controller</a><a href="#part-9">Routes + status codes</a><a href="#part-10">Error handling</a><a href="#part-11">Request IDs + logs</a><a href="#part-12">Authorization</a><a href="#part-13">File uploads</a><a href="#part-14">Pagination</a><a href="#part-15">Environment + startup</a><a href="#part-16">Automated tests</a><a href="#part-17">Synthetic API request</a><a href="#part-18">Capacity mathematics</a><a href="#part-19">Production readiness</a><a href="#exam">Quiz</a><a href="#homework">Homework</a></nav>
+<section class="chapter" id="part-1"><p class="label">PART 01</p><h2>THE BACKEND REQUEST PIPELINE</h2><p>A backend is the hospital's controlled reception desk. It receives a request, applies shared checks, validates the data, authenticates the caller, runs business rules, talks to storage and returns a response. Each stage has one responsibility.</p><div class="callout"><strong>Request path:</strong> Browser → security and logging middleware → authentication → validation → route → controller → service → repository → database → JSON response. Not every route needs every middleware, but the order must be deliberate.</div><p>Express middleware can end the response or call <code>next()</code>. If it does neither, the request waits forever. Error middleware has four parameters and belongs after routes.</p></section>
+<section class="chapter" id="part-2"><p class="label">PART 02</p><h2>CREATE THE TYPESCRIPT PROJECT</h2><p>Start a new project and install runtime packages:</p><pre><code>mkdir hospital-api
+cd hospital-api
+npm init -y
+npm install express cors helmet dotenv zod express-rate-limit
+npm install -D typescript tsx vitest supertest @types/node @types/express @types/cors @types/supertest
+npx tsc --init</code></pre><p>Use Node's native ESM output with NodeNext resolution. Because the emitted JavaScript uses ESM imports, set <code>"type": "module"</code> in package.json. This is an important pairing—not a decorative setting.</p><pre><code>{
+  "name": "hospital-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "vitest run"
+  }
+}</code></pre><pre><code>{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "src",
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/**/*.ts"]
+}</code></pre><p><code>strict</code> catches many mistakes during development, but it does not validate network JSON at runtime. Also keep the project root files such as <code>package.json</code>, <code>tsconfig.json</code> and <code>.env</code> outside <code>src</code>.</p></section>
+<section class="chapter" id="part-3"><p class="label">PART 03</p><h2>ORGANIZE THE APPLICATION</h2><p>Do not build a 9,000-line <code>server.ts</code> and call it architecture. Split the work by responsibility:</p><pre><code>hospital-api/
+├── src/
+│   ├── config/
+│   │   └── env.ts
+│   ├── middleware/
+│   │   ├── validate.ts
+│   │   ├── request-id.ts
+│   │   ├── auth.ts
+│   │   └── error-handler.ts
+│   ├── modules/
+│   │   └── patients/
+│   │       ├── patient.routes.ts
+│   │       ├── patient.controller.ts
+│   │       ├── patient.service.ts
+│   │       ├── patient.repository.ts
+│   │       └── patient.schema.ts
+│   ├── app.ts
+│   └── server.ts
+├── .env
+├── .gitignore
+├── package.json
+└── tsconfig.json</code></pre><ul><li><strong>Routes:</strong> map HTTP paths to handlers.</li><li><strong>Controllers:</strong> translate HTTP requests into service calls and responses.</li><li><strong>Services:</strong> enforce business rules.</li><li><strong>Repositories:</strong> isolate persistence and queries.</li><li><strong>Schemas:</strong> validate untrusted input.</li><li><strong>Middleware:</strong> shared request processing.</li></ul></section>
+<section class="chapter" id="part-4"><p class="label">PART 04</p><h2>MIDDLEWARE: THE REQUEST CHECKPOINTS</h2><p>Middleware receives <code>req</code>, <code>res</code> and <code>next</code>. Call <code>next()</code> to continue, send a response to finish, or call <code>next(error)</code> to enter error handling.</p><pre><code>import express from "express";
+
+const app = express();
+
+app.use((req, res, next) =&gt; {
+  console.log("Request received");
+  next();
+});
+
+app.get("/", (_req, res) =&gt; {
+  res.json({ message: "Hospital API is alive" });
+});</code></pre><div class="callout"><strong>Remember:</strong> middleware that neither sends a response nor calls <code>next()</code> leaves the request hanging. Middleware order matters: parsers must run before code that reads <code>req.body</code>.</div></section>
+<section class="chapter" id="part-5"><p class="label">PART 05</p><h2>SECURITY HEADERS, CORS, BODY LIMITS & RATE LIMITS</h2><p>Create the shared app configuration. Helmet sets security-related headers. CORS controls which browser origins may read responses; it is <strong>not</strong> authentication and does not stop curl, scripts or other non-browser clients from sending requests.</p><pre><code>import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import patientRoutes from "./modules/patients/patient.routes.js";
+import { requestIdMiddleware } from "./middleware/request-id.js";
+import { errorHandler } from "./middleware/error-handler.js";
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: "http://localhost:5173" }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
+app.use(requestIdMiddleware);
+
+app.use("/api", rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false
+}));
+
+app.get("/health", (_req, res) =&gt; {
+  res.status(200).json({ success: true, message: "API is running" });
+});
+
+app.use("/api/patients", patientRoutes);
+app.use(errorHandler);
+
+export default app;</code></pre><p>The window is 15 × 60 × 1,000 = 900,000 milliseconds. This configuration allows up to 100 counted requests per client IP during the window. For production, configure trusted proxies carefully and use a shared rate-limit store across multiple instances. Never blindly trust forwarded IP headers.</p></section>
+<section class="chapter" id="part-6"><p class="label">PART 06</p><h2>ZOD: TYPESCRIPT DOES NOT VALIDATE HTTP JSON</h2><p>TypeScript types are erased when JavaScript is emitted. A client can send <code>{"name":123,"age":"POTATO"}</code> regardless of your interface. Validate at the system boundary.</p><pre><code>import { z } from "zod";
+
+export const createPatientSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  age: z.number().int().min(0).max(120),
+  gender: z.enum(["male", "female", "other"]),
+  phone: z.string().trim().min(7).max(20),
+  email: z.string().email().optional()
+}).strict();
+
+export type CreatePatientInput =
+  z.infer&lt;typeof createPatientSchema&gt;;</code></pre><p><code>safeParse()</code> returns a success result or structured issues rather than throwing for ordinary validation failures. <code>.strict()</code> rejects unknown object keys instead of silently accepting extra fields. Decide deliberately whether your API should strip, reject or preserve unknown keys.</p></section>
+<section class="chapter" id="part-7"><p class="label">PART 07</p><h2>REUSABLE BODY VALIDATION MIDDLEWARE</h2><p>Validate once in middleware, before controller code runs. This version stores the parsed and normalized data back into the request body.</p><pre><code>import type { Request, Response, NextFunction } from "express";
+import type { ZodType } from "zod";
+
+export function validateBody(schema: ZodType) {
+  return (req: Request, res: Response, next: NextFunction) =&gt; {
+    const result = schema.safeParse(req.body);
+
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: result.error.issues.map(issue =&gt; ({
+          field: issue.path.join("."),
+          message: issue.message
+        }))
+      });
+    }
+
+    req.body = result.data;
+    next();
+  };
+}</code></pre><p>Use it in a route as <code>validateBody(createPatientSchema)</code>. Do not confuse compile-time type annotations with runtime validation.</p></section>
+<section class="chapter" id="part-8"><p class="label">PART 08</p><h2>REPOSITORY, SERVICE & CONTROLLER</h2><p>For this lesson, the repository uses in-memory storage so the request flow is easy to see. It is a teaching adapter only: records disappear when the process restarts, and this is not suitable for real hospital data.</p><pre><code>import { randomUUID } from "node:crypto";
+import type { CreatePatientInput } from "./patient.schema.js";
+
+export interface PatientRecord extends CreatePatientInput {
+  id: string;
+  createdAt: string;
+}
+
+const patients: PatientRecord[] = [];
+
+export const patientRepository = {
+  findAll(): PatientRecord[] {
+    return [...patients];
+  },
+  findById(id: string): PatientRecord | undefined {
+    return patients.find(patient =&gt; patient.id === id);
+  },
+  create(input: CreatePatientInput): PatientRecord {
+    const patient: PatientRecord = {
+      id: randomUUID(),
+      ...input,
+      createdAt: new Date().toISOString()
+    };
+    patients.push(patient);
+    return patient;
+  }
+};</code></pre><p>The service owns business rules and calls the repository:</p><pre><code>import { patientRepository } from "./patient.repository.js";
+import type { CreatePatientInput } from "./patient.schema.js";
+
+export const patientService = {
+  getAllPatients: () =&gt; patientRepository.findAll(),
+  getPatientById: (id: string) =&gt; patientRepository.findById(id),
+  createPatient: (input: CreatePatientInput) =&gt;
+    patientRepository.create(input)
+};</code></pre><p>The controller speaks HTTP and delegates:</p><pre><code>import type { Request, Response } from "express";
+import { patientService } from "./patient.service.js";
+
+export function getPatients(_req: Request, res: Response) {
+  return res.status(200).json({
+    success: true,
+    data: patientService.getAllPatients()
+  });
+}
+
+export function getPatientById(req: Request, res: Response) {
+  const patient = patientService.getPatientById(req.params.id);
+
+  if (!patient) {
+    return res.status(404).json({
+      success: false, message: "Patient not found"
+    });
+  }
+
+  return res.status(200).json({ success: true, data: patient });
+}
+
+export function createPatient(req: Request, res: Response) {
+  const patient = patientService.createPatient(req.body);
+  return res.status(201).json({
+    success: true,
+    message: "Patient registered successfully",
+    data: patient
+  });
+}</code></pre><p>In a larger codebase, type the validated request data explicitly and use async controllers when repositories become asynchronous. Express 5 forwards rejected async route-handler promises to error middleware; with Express 4, use an async wrapper or explicit <code>try/catch</code>.</p></section>
+<section class="chapter" id="part-9"><p class="label">PART 09</p><h2>ROUTES & HTTP STATUS CODES</h2><pre><code>import { Router } from "express";
+import {
+  createPatient, getPatients, getPatientById
+} from "./patient.controller.js";
+import { createPatientSchema } from "./patient.schema.js";
+import { validateBody } from "../../middleware/validate.js";
+
+const router = Router();
+
+router.get("/", getPatients);
+router.get("/:id", getPatientById);
+router.post("/", validateBody(createPatientSchema), createPatient);
+
+export default router;</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td>200</td><td>Successful request</td></tr><tr><td>201</td><td>Resource created</td></tr><tr><td>400</td><td>Invalid request</td></tr><tr><td>401</td><td>Authentication required</td></tr><tr><td>403</td><td>Authenticated but not permitted</td></tr><tr><td>404</td><td>Resource not found</td></tr><tr><td>409</td><td>Conflict</td></tr><tr><td>429</td><td>Too many requests</td></tr><tr><td>500</td><td>Unexpected server error</td></tr></tbody></table></div><p>Routes now expose <code>GET /api/patients</code>, <code>GET /api/patients/:id</code> and <code>POST /api/patients</code>.</p></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>CENTRALIZED ERROR HANDLING</h2><pre><code>import type {
+  Request, Response, NextFunction
+} from "express";
+
+export function errorHandler(
+  error: unknown,
+  _req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  if (res.headersSent) return next(error);
+
+  // Send detailed, redacted diagnostics to a protected logger.
+  console.error("Unhandled API error");
+
+  return res.status(500).json({
+    success: false,
+    message: "Internal server error"
+  });
+}</code></pre><p>The <code>unknown</code> type forces code to narrow before inspecting an error. Never return raw exception messages or stack traces to production clients: they may reveal database details, file paths or secrets. A production logger should capture a safe error code and request ID without recording patient data.</p></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>REQUEST IDS & SAFE LOGGING</h2><pre><code>import { randomUUID } from "node:crypto";
+import type { Request, Response, NextFunction } from "express";
+
+export function requestIdMiddleware(
+  req: Request, res: Response, next: NextFunction
+) {
+  const requestId = randomUUID();
+  res.setHeader("X-Request-ID", requestId);
+
+  console.info({
+    requestId,
+    method: req.method,
+    path: req.path,
+    timestamp: new Date().toISOString()
+  });
+
+  next();
+}</code></pre><p>A request ID links related log events without putting a patient's name, phone number, diagnosis, token or request body into logs. In production use structured logging, severity levels, redaction, access controls, retention limits and centralized collection.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>AUTHENTICATION IS NOT AUTHORIZATION</h2><p>Authentication asks <strong>who are you?</strong> Authorization asks <strong>what may you do?</strong> The following middleware is only the authorization half. It assumes a preceding trusted authentication layer has verified a session or token and attached a server-derived user.</p><pre><code>import type { Request, Response, NextFunction } from "express";
+
+type Role = "admin" | "doctor" | "receptionist";
+interface AuthenticatedRequest extends Request {
+  user?: { id: string; role: Role };
+}
+
+export function requireRole(...allowedRoles: Role[]) {
+  return (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) =&gt; {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false, message: "Authentication required"
+      });
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false, message: "Permission denied"
+      });
+    }
+
+    next();
+  };
+}</code></pre><p>Never trust a role supplied in the request body. For clinical records, role checks alone are not enough: verify resource-level access too—for example, whether this doctor may access this specific patient's record. Deny by default and audit sensitive access.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>FILE UPLOADS: FIRST FILTERS ARE NOT SECURITY</h2><p>Reports and referrals may be PDFs, but a filename and client-supplied MIME type can lie. Multer can enforce an initial size and count limit:</p><pre><code>npm install multer
+npm install -D @types/multer</code></pre><pre><code>import multer from "multer";
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 1
+  },
+  fileFilter: (_req, file, callback) =&gt; {
+    if (file.mimetype !== "application/pdf") {
+      return callback(new Error("Only PDF uploads are accepted"));
+    }
+    callback(null, true);
+  }
+});</code></pre><div class="callout"><strong>Security warning:</strong> MIME type comes from the client and can be spoofed. This is not production-grade file validation. Inspect file signatures/content, scan for malware, generate random storage names, keep files in private non-executable storage, encrypt where appropriate, enforce authorization on downloads and maintain audit/retention controls. Do not keep large uploads in process memory at scale.</div></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>PAGINATION: NEVER DUMP THE ENTIRE DATABASE</h2><p>For page-based pagination, the offset is:</p><div class="formula">offset = (page − 1) × limit</div><p>Page 3 with 10 records per page skips 20 records and returns the next 10. Validate both parameters and cap the limit.</p><pre><code>const page = Math.max(1, Number(req.query.page) || 1);
+const requestedLimit = Number(req.query.limit) || 10;
+const limit = Math.min(100, Math.max(1, requestedLimit));
+const offset = (page - 1) * limit;
+
+// Teaching-only array example:
+const data = patients.slice(offset, offset + limit);</code></pre><p>For a real database, apply <code>LIMIT</code> and <code>OFFSET</code> in SQL rather than loading all records into Node. Offset pagination can become expensive for deep pages and may shift while rows change; cursor pagination is often better for large, frequently updated datasets.</p></section>
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>ENVIRONMENT CONFIGURATION & SERVER STARTUP</h2><p>Keep secrets out of source control. Add <code>.env</code> to <code>.gitignore</code>. Load dotenv before reading process environment values.</p><pre><code>// src/config/env.ts
+import "dotenv/config";
+import { z } from "zod";
+
+const envSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(3000),
+  NODE_ENV: z.enum(["development", "test", "production"])
+    .default("development")
+});
+
+export const env = envSchema.parse(process.env);</code></pre><p>Because this lesson's repository is in-memory, a database URL is not required yet. Add and validate <code>DATABASE_URL</code> when the PostgreSQL repository is introduced in Lesson 049. Do not make a required database variable break this database-free example.</p><pre><code>// src/server.ts
+import { env } from "./config/env.js";
+import app from "./app.js";
+
+const server = app.listen(env.PORT, () =&gt; {
+  console.info("Hospital API listening", { port: env.PORT });
+});
+
+function shutdown(signal: string) {
+  console.info("Shutdown requested", { signal });
+  server.close(() =&gt; {
+    console.info("HTTP server closed");
+    process.exit(0);
+  });
+}
+
+process.on("SIGTERM", () =&gt; shutdown("SIGTERM"));
+process.on("SIGINT", () =&gt; shutdown("SIGINT"));</code></pre><p>Production shutdown should also close database pools and other external connections and enforce a timeout. Example <code>.gitignore</code>:</p><pre><code>node_modules/
+dist/
+.env
+coverage/</code></pre><p>Run <code>npm run dev</code>, then open <code>http://localhost:3000/health</code>. Run <code>npm run build</code> to compile.</p></section>
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>TEST THE HTTP API</h2><p>Supertest sends HTTP requests to the Express app without requiring a fixed listening port. Vitest runs the tests.</p><pre><code>// src/app.test.ts
+import { describe, it, expect } from "vitest";
+import request from "supertest";
+import app from "./app.js";
+
+describe("Hospital API", () =&gt; {
+  it("returns a healthy status", async () =&gt; {
+    const response = await request(app).get("/health");
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+  });
+
+  it("rejects invalid patient data", async () =&gt; {
+    const response = await request(app)
+      .post("/api/patients")
+      .send({
+        name: 123,
+        age: "banana",
+        gender: "dragon",
+        phone: ""
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+});</code></pre><p>Run <code>npm test</code>. For a larger suite, reset repository state between tests, use an isolated test database, and test successful creation, not-found cases, authentication, authorization, rate limiting, database failures, uploads and concurrent requests.</p></section>
+<section class="chapter" id="part-17"><p class="label">PART 17</p><h2>SYNTHETIC REQUEST & RESPONSE</h2><p>Send this synthetic example only:</p><pre><code>POST /api/patients
+Content-Type: application/json
+
+{
+  "name": "Aarav Sharma",
+  "age": 32,
+  "gender": "male",
+  "phone": "9876543210",
+  "email": "aarav@example.test"
+}</code></pre><p>Expected: HTTP <code>201 Created</code> with a JSON object containing <code>success</code>, a message and a patient record with a generated UUID and timestamp. Invalid data should receive HTTP <code>400</code> before the controller runs. Never practise with real patient details.</p></section>
+<section class="chapter" id="part-18"><p class="label">PART 18</p><h2>CAPACITY MATHEMATICS: REQUESTS PER SECOND</h2><p>Suppose the API receives 12,000 requests in 60 seconds:</p><div class="formula">RPS = 12,000 ÷ 60 = 200 requests/second</div><p>If average request duration is 0.25 seconds, Little's Law estimates average in-flight work:</p><div class="formula">L = λ × W = 200 × 0.25 = 50 requests</div><p>Here <code>L</code> is average work in the system, <code>λ</code> is arrival rate and <code>W</code> is average time in the system. This is an average under steady-state assumptions, not a maximum concurrency limit or a capacity guarantee.</p></section>
+<section class="chapter" id="part-19"><p class="label">PART 19</p><h2>PRODUCTION READINESS IS A WHOLE SYSTEM</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Area</th><th>What production needs</th></tr></thead><tbody><tr><td>Database</td><td>PostgreSQL, migrations, backups, tested recovery</td></tr><tr><td>Security</td><td>Threat modeling, secure defaults, dependency updates</td></tr><tr><td>Authentication</td><td>Verified sessions or tokens, secure credential handling</td></tr><tr><td>Authorization</td><td>Role and resource-level permissions, deny by default</td></tr><tr><td>Validation</td><td>Every external input, including query and path parameters</td></tr><tr><td>Logging</td><td>Structured, redacted, access-controlled logs</td></tr><tr><td>Monitoring</td><td>Errors, latency, saturation, uptime and alerting</td></tr><tr><td>Files</td><td>Private storage, content inspection and malware scanning</td></tr><tr><td>Privacy</td><td>Data minimization, retention and audit trails</td></tr><tr><td>Testing</td><td>Unit, integration, security and load tests</td></tr><tr><td>Reliability</td><td>Graceful shutdown, recovery and operational runbooks</td></tr><tr><td>Compliance</td><td>Applicable laws, standards and independent review</td></tr></tbody></table></div><p><strong>This lesson is a learning foundation, not a production-ready or compliant hospital system.</strong> Real healthcare software needs professional security review, privacy engineering, operational controls and jurisdiction-specific regulatory assessment. A handful of middleware packages cannot certify compliance.</p></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK · 5 QUESTIONS</p><h2>BACKEND DEVELOPMENT EXAMINATION</h2><p class="exam-intro">0/5 answered · Pass mark: 4/5</p><form class="exam-form" id="examForm"><div class="question" data-answer="b"><strong>1. What does Express middleware do?</strong><label><input type="radio" name="q1" value="a"> Stores database records</label><label><input type="radio" name="q1" value="b"> Runs during the request-response pipeline</label><label><input type="radio" name="q1" value="c"> Creates React components</label><label><input type="radio" name="q1" value="d"> Replaces TypeScript</label></div>
+<div class="question" data-answer="b"><strong>2. Why validate request data with Zod?</strong><label><input type="radio" name="q2" value="a"> To style pages</label><label><input type="radio" name="q2" value="b"> To validate external data at runtime</label><label><input type="radio" name="q2" value="c"> To create database indexes</label><label><input type="radio" name="q2" value="d"> To compile CSS</label></div>
+<div class="question" data-answer="c"><strong>3. What does HTTP 429 mean?</strong><label><input type="radio" name="q3" value="a"> Patient not found</label><label><input type="radio" name="q3" value="b"> Internal server error</label><label><input type="radio" name="q3" value="c"> Too many requests</label><label><input type="radio" name="q3" value="d"> Request succeeded</label></div>
+<div class="question" data-answer="a"><strong>4. Where should business rules normally live?</strong><label><input type="radio" name="q4" value="a"> Service layer</label><label><input type="radio" name="q4" value="b"> HTML file</label><label><input type="radio" name="q4" value="c"> CSS file</label><label><input type="radio" name="q4" value="d"> Browser console</label></div>
+<div class="question" data-answer="b"><strong>5. Can CORS replace authentication?</strong><label><input type="radio" name="q5" value="a"> Yes</label><label><input type="radio" name="q5" value="b"> No</label></div><div class="exam-actions"><button type="submit">Check my answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/5 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">HOMEWORK · MISSION 048</p><h2>BUILD YOUR HOSPITAL REST API</h2><p>Tick off each task as you complete it. Progress is saved in this browser.</p><div class="homework-progress"><span id="homeworkCount">0 / 15 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-homework="0"><span>Create the TypeScript Express project with NodeNext and ESM configuration</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="1"><span>Build the folders for routes, controllers, services and repositories</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="2"><span>Add Helmet, a restricted CORS policy and body-size limits</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="3"><span>Configure rate limiting and understand trusted proxy settings</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="4"><span>Create a Zod schema for patient creation</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="5"><span>Write reusable body-validation middleware</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="6"><span>Implement the in-memory repository using synthetic records</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="7"><span>Create service and controller layers</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="8"><span>Add GET, GET by ID and POST routes</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="9"><span>Implement a centralized error handler</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="10"><span>Add request IDs and redact sensitive logs</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="11"><span>Add trusted authentication and role/resource authorization</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="12"><span>Build a safe file-upload pipeline beyond MIME checks</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="13"><span>Implement validated pagination with a maximum page size</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="14"><span>Write Supertest integration tests and run the TypeScript build</span></label></div><div class="callout"><strong>Required endpoints:</strong> <code>GET /api/patients</code>, <code>GET /api/patients/:id</code>, <code>POST /api/patients</code>, <code>PATCH /api/patients/:id</code> and <code>DELETE /api/patients/:id</code>. Extend the Zod schemas and test each operation. Validate IDs and query parameters too.</div></section>
+<section class="chapter" id="learned"><p class="label">LESSON 048 · FINAL RECAP</p><h2>WHAT WE HAVE MASTERED</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Why it matters</th></tr></thead><tbody><tr><td>Middleware pipeline</td><td>Shared request processing in a deliberate order</td></tr><tr><td>Zod</td><td>Runtime validation at untrusted boundaries</td></tr><tr><td>Controller / service / repository</td><td>Separates HTTP, business rules and persistence</td></tr><tr><td>Error middleware</td><td>Consistent, safe failure responses</td></tr><tr><td>Request IDs</td><td>Correlates logs without exposing patient data</td></tr><tr><td>Rate limiting</td><td>Reduces abuse and excessive request volume</td></tr><tr><td>Authorization</td><td>Enforces trusted roles and resource-level access</td></tr><tr><td>Upload safeguards</td><td>Reduces risks from untrusted files</td></tr><tr><td>Pagination</td><td>Controls response size and database work</td></tr><tr><td>Automated tests</td><td>Verifies endpoints and invalid-input behavior</td></tr></tbody></table></div><p><strong>Central lesson:</strong> a reliable API is a pipeline of small, testable responsibilities. Validate untrusted input, authorize every sensitive resource, protect secrets, log safely and treat healthcare privacy as a system requirement—not a package you install.</p></section>
+<section class="chapter" id="next-049"><p class="label">NEXT · LESSON 049</p><h2>DATABASE INTEGRATION WITH PRISMA ORM + POSTGRESQL + TYPESCRIPT</h2><p>Replace the temporary in-memory array with PostgreSQL. Build models, migrations, relationships, queries, transactions and persistent patient records.</p><p><a class="btn btn-primary" href="lesson-049.html">Continue to Lesson 049 ↗</a></p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-047.html">← Previous: Lesson 047</a><a href="../index.html#curriculum">Course map</a><a href="lesson-049.html">Next: Lesson 049 →</a><a href="#top">Back to top ↑</a><span>LESSON 048 · EXPRESS + TYPESCRIPT BACKEND</span><small>© <span id="year"></span> JavaScript University</small></footer></body></html>
