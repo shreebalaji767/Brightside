@@ -127,8 +127,8 @@ if ([questHtmlPath, questJsPath, questCssPath, glassCssPath].every(file => fs.ex
   const glassCss = fs.readFileSync(glassCssPath, "utf8");
   const academy = fs.readFileSync(path.join(ROOT, "academy.js"), "utf8");
   const worker = fs.readFileSync(serviceWorkerPath, "utf8");
-  if (!/<body\\b[^>]*class=["'][^"']*\\bcq-page-body\\b/i.test(questHtml) ||
-      !/<div\\s+id=["']cqMount["']/.test(questHtml)) {
+  if (!/<body\b[^>]*class=["'][^"']*\bcq-page-body\b/i.test(questHtml) ||
+      !/<div\s+id=["']cqMount["']/.test(questHtml)) {
     report("Campus Quest standalone page must opt into the game layout and provide its mount point.");
   }
   if (!questJs.includes('const launcher = isQuestPage ? ""') ||
@@ -142,7 +142,7 @@ if ([questHtmlPath, questJsPath, questCssPath, glassCssPath].every(file => fs.ex
     report("Campus Quest launcher script must use a cache-busted URL on ordinary pages.");
   }
   if (!worker.includes("Game assets are network-first") ||
-      !worker.includes("campus-quest\\\\.js|campus-quest-page\\\\.css")) {
+      !worker.includes("campus-quest\\.js|campus-quest-page\\.css")) {
     report("Service worker must fetch fresh Campus Quest assets before using cached copies.");
   }
 }
