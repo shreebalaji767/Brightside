@@ -2154,3 +2154,144 @@ html body :is(.lesson-card,.chapter,.toc,.lesson-tools,.academy-progress-card,.o
 @media(prefers-reduced-motion:reduce){
   html body *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* SITE-WIDE MOTION SYSTEM — subtle, polished and accessible. */
+@keyframes site-fade-up{
+  from{opacity:0;transform:translate3d(0,18px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes site-fade-in{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes site-header-drop{
+  from{opacity:0;transform:translate3d(0,-12px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes site-glass-shimmer{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+@keyframes site-soft-pulse{
+  0%,100%{box-shadow:0 5px 16px rgba(105,83,20,.035),inset 0 1px rgba(255,255,255,.68)}
+  50%{box-shadow:0 8px 22px rgba(151,116,13,.09),inset 0 1px rgba(255,255,255,.82)}
+}
+/* Entrance motion on page landmarks; content remains visible if animation is disabled. */
+html body>header,
+html body .topbar,
+html body .lesson-header{
+  animation:site-header-drop .55s cubic-bezier(.2,.75,.25,1) both;
+}
+html body main>.hero,
+html body main>section:first-of-type,
+html body .hero{
+  animation:site-fade-up .7s cubic-bezier(.2,.75,.25,1) both;
+}
+html body .stats,
+html body .academy-dashboard,
+html body .academy-progress-card,
+html body .curriculum-bar,
+html body .practice-section,
+html body .how,
+html body .final-cta,
+html body .lesson-campus-bar,
+html body .toc{
+  animation:site-fade-up .65s cubic-bezier(.2,.75,.25,1) both;
+  animation-delay:.08s;
+}
+/* Cards enter gently with a short stagger, then lift on hover. */
+html body .lesson-grid>.lesson-card,
+html body .cards>.lesson-card,
+html body .module-grid>article,
+html body .how-grid>article,
+html body .method-grid>article,
+html body .academy-lesson-status>a{
+  animation:site-fade-up .55s cubic-bezier(.2,.75,.25,1) both;
+}
+html body .lesson-grid>*:nth-child(2),
+html body .cards>*:nth-child(2),
+html body .module-grid>*:nth-child(2),
+html body .how-grid>*:nth-child(2){animation-delay:.07s}
+html body .lesson-grid>*:nth-child(3),
+html body .cards>*:nth-child(3),
+html body .module-grid>*:nth-child(3),
+html body .how-grid>*:nth-child(3){animation-delay:.14s}
+html body .lesson-grid>*:nth-child(4),
+html body .cards>*:nth-child(4),
+html body .module-grid>*:nth-child(4),
+html body .how-grid>*:nth-child(4){animation-delay:.21s}
+html body .lesson-grid>*:nth-child(5),
+html body .cards>*:nth-child(5),
+html body .module-grid>*:nth-child(5){animation-delay:.28s}
+html body .lesson-grid>*:nth-child(6),
+html body .cards>*:nth-child(6),
+html body .module-grid>*:nth-child(6){animation-delay:.35s}
+html body :is(.lesson-card,.chapter,.interactive,.teaching-note,.note,.lab-card,
+.project-preview,.billing-card,.variable-lab,.output-card,.next-lesson,
+.next-preview,.academy-progress-card,.saved-exercises,.challenge-panel){
+  transition:transform .28s cubic-bezier(.2,.75,.25,1),
+    box-shadow .28s ease,border-color .28s ease,background-color .28s ease!important;
+}
+html body :is(.lesson-card,.chapter,.interactive,.teaching-note,.note,.lab-card,
+.project-preview,.billing-card,.variable-lab,.output-card,.next-lesson,
+.next-preview,.academy-progress-card,.saved-exercises,.challenge-panel):hover{
+  transform:translate3d(0,-4px,0);
+  border-color:rgba(183,148,42,.42)!important;
+  box-shadow:0 17px 36px rgba(112,88,14,.09),inset 0 1px rgba(255,255,255,.78)!important;
+}
+html body :is(button,.btn,a.btn,[role=button],.lesson-link,.action-button,
+.top-cta,.run-button,.save-button,.hint-button,.pwa-install-button,.free-link){
+  transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease,
+    border-color .2s ease,filter .2s ease!important;
+}
+html body :is(button,.btn,a.btn,[role=button],.lesson-link,.action-button,
+.top-cta,.run-button,.save-button,.hint-button,.pwa-install-button,.free-link):hover:not(:disabled){
+  transform:translateY(-2px);
+  filter:brightness(1.025);
+}
+html body :is(button,.btn,a.btn,[role=button],.lesson-link,.action-button,
+.top-cta,.run-button,.save-button,.hint-button,.pwa-install-button,.free-link):active:not(:disabled){
+  transform:translateY(0) scale(.98);
+}
+html body :is(a,input,textarea,select,button,[role=button]):focus-visible{
+  outline:3px solid rgba(177,137,20,.48)!important;
+  outline-offset:3px!important;
+  transition:outline-offset .16s ease,outline-color .16s ease!important;
+}
+html body .academy-track span,
+html body .progress-bar span,
+html body [role=progressbar]>*{
+  transition:width .65s cubic-bezier(.2,.75,.25,1),transform .65s ease!important;
+}
+html body .academy-toast,
+html body .toast,
+html body [role=status]{
+  animation:site-fade-up .24s ease both;
+}
+html body .lesson-card:focus-within,
+html body .chapter:focus-within{
+  border-color:rgba(183,148,42,.48)!important;
+  box-shadow:0 0 0 3px rgba(255,220,91,.17),0 12px 28px rgba(112,88,14,.07)!important;
+}
+@media(hover:none){
+  html body :is(.lesson-card,.chapter,.interactive,.teaching-note,.note,.lab-card,
+  .project-preview,.billing-card,.variable-lab,.output-card,.next-lesson,
+  .next-preview,.academy-progress-card,.saved-exercises,.challenge-panel):hover{
+    transform:none;
+  }
+  html body :is(button,.btn,a.btn,[role=button],.lesson-link,.action-button,
+  .top-cta,.run-button,.save-button,.hint-button,.pwa-install-button,.free-link):hover{
+    transform:none;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body *,
+  html body *::before,
+  html body *::after{
+    animation:none!important;
+    transition:none!important;
+    scroll-behavior:auto!important;
+    transform:none!important;
+  }
+}
