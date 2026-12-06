@@ -13,7 +13,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 ## What is included
 
-- **55 published lessons**, numbered 001–055, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
+- **56 published lessons**, numbered 001–056, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
 - **Practical JavaScript:** browser interfaces, APIs, Node.js, Express, SQL, PostgreSQL, authentication, and React.
 - **Mathematics alongside coding:** arithmetic, percentages, precision, calculations, and applied problem-solving.
 - **Interactive Practice Lab:** edit JavaScript, run it in a restricted browser frame, inspect output, complete challenges, and save exercises in the current browser.
@@ -42,6 +42,8 @@ The current published sequence is:
 | 052 | Database transactions, ACID, concurrency, locks, isolation, deadlocks, optimistic locking and idempotent payments |
 | 053 | Database security: authentication, authorization, RLS, SQL injection defense, encryption, audit logs, backups and disaster recovery |
 | 054 | REST APIs, HTTP methods and status codes, Express architecture, Zod validation, pagination, filtering, sorting, versioning, API security and hospital backend design |
+| 055 | Asynchronous API engineering, BullMQ, Redis queues, workers, retries, caching, webhooks, WebSockets, event-driven workflows and the transactional outbox |
+| 056 | System design, vertical/horizontal scaling, load balancing, reverse proxies, stateless backends, PostgreSQL replication, sharding, CDNs, microservices, availability and capacity planning |
 
 Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/campus.html#curriculum).
 
