@@ -2026,3 +2026,131 @@ html body img,html body video,html body canvas,html body svg{max-width:100%}
     min-height:40px;
   }
 }
+
+
+/* SITE-WIDE PALE YELLOW GLASS NORMALIZATION — final override for every page.
+   Removes residual white, green, teal and opaque surfaces while preserving dark code editors. */
+:root{
+  color-scheme:light!important;
+  --ui-bg:#fff9df!important;
+  --ui-ink:#17140b!important;
+  --ui-muted:#51482d!important;
+  --ui-primary:#8b6b00!important;
+  --ui-primary-hover:#6f5400!important;
+  --ui-primary-soft:rgba(255,224,92,.22)!important;
+  --ui-line:rgba(174,139,30,.22)!important;
+  --ui-glass:rgba(255,246,197,.22)!important;
+  --ui-glass-strong:rgba(255,248,215,.34)!important;
+  --ink:#17140b!important;
+  --muted:#51482d!important;
+  --accent:#8b6b00!important;
+  --glass-ink:#17140b!important;
+  --glass-muted:#51482d!important;
+  --glass-line:rgba(174,139,30,.22)!important;
+  --glass-surface:rgba(255,246,197,.22)!important;
+  --glass-surface-strong:rgba(255,248,215,.34)!important;
+}
+html,body{
+  background-color:#fff9df!important;
+  background-image:
+    radial-gradient(ellipse at 8% 4%,rgba(255,222,91,.26),transparent 34%),
+    radial-gradient(ellipse at 92% 16%,rgba(255,238,169,.28),transparent 35%),
+    linear-gradient(135deg,#fffbea 0%,#fff6cf 52%,#fff9e5 100%)!important;
+  color:#17140b!important;
+  background-attachment:fixed!important;
+}
+/* Normalize every visible site surface, including legacy page-specific components. */
+html body :is(
+  header,nav,footer,main>section,section,article,aside,
+  .topbar,.lesson-header,.hero,.hero-panel,.roadmap,.path-panel,.stats,
+  .academy-dashboard,.academy-progress-card,.academy-progress-head,
+  .lesson-card,.lesson-tools,.lesson-search,.lesson-empty,.curriculum-bar,
+  .toc,.chapter,.teaching-note,.note,.callout,.definition,.story,.output,
+  .formula,.equation,.lab-card,.interactive,.project-preview,.billing-card,
+  .variable-lab,.next,.next-lesson,.next-preview,.lesson-campus-bar,
+  .course-strip,.challenge-panel,.output-card,.saved-exercises,.free-play,
+  .task-heading,.bottom-note,.challenge-tip,.hint-box,.challenge-result,
+  .lesson-progress-widget,.practice-section,.coming-soon,.final-cta,
+  .how-grid article,.method-grid article,.about-stamp,.practice-promo-card,
+  .academy-lesson-status a,.lesson-progress-widget button
+):not(.editor-card):not(.editor-shell):not(.code-window):not(pre):not(code){
+  background-color:rgba(255,246,197,.24)!important;
+  background-image:none!important;
+  border-color:rgba(183,148,42,.24)!important;
+  color:#17140b!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;
+  box-shadow:0 9px 28px rgba(112,88,14,.045),inset 0 1px rgba(255,255,255,.62)!important;
+}
+/* Remove remaining solid white/green/teal fills on small UI surfaces. */
+html body :is(
+  .lesson-icon,.lesson-status,.lesson-tag,.meta span,.kicker,.eyebrow>span,
+  .available i,.roadmap-step>b,.curriculum-bar,.lesson-search kbd,
+  .academy-track,.academy-progress-stats,.challenge-tip,.lesson-result-count,
+  .lesson-filter-label,.mobile-menu-toggle,.menu-toggle,.pwa-install-button,
+  .topbar nav a,.lesson-header nav a,.toc a,.lesson-campus-bar a,
+  .academy-lesson-status a,.saved-exercise-item,.challenge
+):not(.active){
+  background-color:rgba(255,239,158,.24)!important;
+  background-image:none!important;
+  border-color:rgba(183,148,42,.22)!important;
+  color:#17140b!important;
+}
+/* Dark feature panels are also converted to the same light glass language. */
+html body :is(.hero-panel,.roadmap,.path-panel,.final-cta,.practice-promo-card,.lesson-campus-bar,.course-strip){
+  background:rgba(255,242,177,.28)!important;
+  color:#17140b!important;
+}
+html body :is(.hero-panel,.roadmap,.path-panel,.final-cta,.practice-promo-card,.lesson-campus-bar,.course-strip) :is(*){
+  color:#17140b!important;
+}
+html body :is(h1,h2,h3,h4,h5,h6,p,li,label,small,strong,b,span,dt,dd,th,td,.brand,.brand b,.meta,.kicker,.eyebrow,.section-kicker,.academy-kicker){
+  color:#17140b!important;
+  -webkit-text-fill-color:#17140b;
+}
+html body a{color:#725600!important}
+html body a:hover{color:#4f3d00!important}
+html body :is(.hero h1 em,.section-heading h2 em,.practice-section h2 em,.how h2 em,.brand b,.hero-panel .panel-top,.hero-panel .roadmap-foot){
+  color:#725600!important;
+  -webkit-text-fill-color:#725600!important;
+}
+/* Keep code and terminal surfaces intentionally dark for syntax and output contrast. */
+html body :is(pre,code,.code-window,.editor-card,.editor-shell,[data-code-editor],#codeEditor,#output){
+  background-color:#142d2b!important;
+  color:#f4f7ed!important;
+  -webkit-text-fill-color:#f4f7ed!important;
+}
+html body :is(.code-window,.editor-card,.editor-shell,[data-code-editor]){
+  border-color:rgba(255,255,255,.16)!important;
+}
+html body :is(.code-window,.editor-card,.editor-shell,[data-code-editor]) :is(label,span,b,strong,small){
+  color:#f4f7ed!important;
+  -webkit-text-fill-color:#f4f7ed!important;
+}
+html body input:not([type=radio]):not([type=checkbox]),html body textarea,html body select{
+  background:rgba(255,250,224,.52)!important;
+  color:#17140b!important;
+  border-color:rgba(183,148,42,.28)!important;
+}
+html body input::placeholder,html body textarea::placeholder{color:#665a35!important;opacity:1}
+html body button,html body .btn,html body [role=button],html body a.btn,
+html body .lesson-link,html body .action-button,html body .top-cta,
+html body .run-button,html body .save-button,html body .hint-button,
+html body .pwa-install-button,html body .free-link,html body .primary,html body .secondary{
+  background:rgba(255,248,215,.075)!important;
+  color:#17140b!important;
+  -webkit-text-fill-color:#17140b!important;
+  border:1px solid rgba(183,148,42,.27)!important;
+  box-shadow:0 5px 16px rgba(105,83,20,.035),inset 0 1px rgba(255,255,255,.68)!important;
+}
+html body button:hover:not(:disabled),html body .btn:hover,html body a.btn:hover{
+  background:rgba(255,229,116,.20)!important;
+  border-color:rgba(183,148,42,.38)!important;
+}
+/* Avoid accidental white panels created by nested elements and legacy pseudo surfaces. */
+html body :is(.lesson-card,.chapter,.toc,.lesson-tools,.academy-progress-card,.output-card,.saved-exercises,.challenge-panel,.free-play,.lesson-progress-widget)::before{
+  border-color:rgba(183,148,42,.18)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html body *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
