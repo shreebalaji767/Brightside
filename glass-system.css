@@ -1943,3 +1943,86 @@ html body :is(input:not([type=radio]):not([type=checkbox]),textarea,select){
   background:rgba(255,250,226,.24)!important;
   border-color:rgba(218,190,91,.22)!important;
 }
+
+
+/* UNIVERSAL CONTENT CONTAINMENT — prevent text escaping cards, panels and buttons. */
+html body *,html body *::before,html body *::after{box-sizing:border-box}
+html body :is(main,section,article,aside,nav,header,footer,div,form,fieldset,details,summary,
+.lesson-card,.chapter,.hero,.hero-panel,.roadmap,.toc,.interactive,.teaching-note,
+.note,.lab-card,.project-preview,.billing-card,.variable-lab,.story,.equation,
+.definition,.flow,.output,.next,.next-lesson,.next-preview,.lesson-campus-bar,
+.course-strip,.challenge-panel,.output-card,.saved-exercises,.free-play,
+.task-heading,.bottom-note,.challenge-tip,.hint-box,.challenge-result,
+.academy-progress-head,.academy-progress-card,.academy-lesson-status,
+.lesson-progress-widget,.practice-section,.curriculum-bar,.lesson-tools,
+.stats,.final-cta,.coming-soon){
+  min-width:0;
+  max-width:100%;
+}
+html body :is(p,li,dd,dt,label,small,strong,b,em,span,a,h1,h2,h3,h4,h5,h6,
+figcaption,th,td,.lesson-number,.lesson-status,.lesson-tag,.eyebrow,.section-kicker,
+.lesson-result-count,.academy-lesson-status,.roadmap-step,.panel-top,.panel-foot){
+  overflow-wrap:anywhere;
+  word-break:normal;
+  hyphens:auto;
+}
+html body :is(.lesson-card,.chapter,.hero,.hero-panel,.roadmap,.toc,.interactive,
+.teaching-note,.note,.lab-card,.project-preview,.billing-card,.variable-lab,
+.story,.equation,.definition,.flow,.output,.next,.next-lesson,.next-preview,
+.lesson-campus-bar,.course-strip,.challenge-panel,.output-card,.saved-exercises,
+.free-play,.task-heading,.bottom-note,.challenge-tip,.hint-box,.challenge-result,
+.academy-progress-head,.academy-progress-card,.academy-lesson-status,
+.lesson-progress-widget,.practice-section,.curriculum-bar,.lesson-tools,
+.stats,.final-cta,.coming-soon){
+  overflow-wrap:anywhere;
+}
+html body :is(.lesson-card,.chapter,.interactive,.teaching-note,.note,.lab-card,
+.project-preview,.billing-card,.variable-lab,.story,.equation,.definition,
+.output,.next,.next-lesson,.next-preview,.challenge-panel,.output-card,
+.academy-progress-card,.academy-progress-head,.lesson-progress-widget) :is(p,ul,ol,li,div,span,a){
+  min-width:0;
+  max-width:100%;
+}
+html body :is(button,.btn,a.btn,[role="button"],.lesson-link,.action-button,
+.top-cta,.run-button,.save-button,.hint-button,.pwa-install-button,.free-link,
+.primary,.secondary){
+  box-sizing:border-box!important;
+  max-width:100%!important;
+  min-width:0;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  text-align:center;
+  line-height:1.35;
+}
+html body :is(.hero-actions,.hero-proof,.card-bottom,.lesson-campus-bar,
+.lesson-campus-bar .campus-links,.panel-top,.roadmap-step,.lesson-card-top,
+.lesson-tools,.lesson-filter-label,.inputs,.meta,.stats,.final-cta){
+  min-width:0;
+  max-width:100%;
+  flex-wrap:wrap;
+}
+html body :is(.lesson-grid,.cards,.language-grid,.layout,.hero,.how-grid,
+.module-grid,.comparison-grid,.academy-progress-stats,.academy-lesson-status){
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));
+}
+html body pre,html body code,html body .code-window,html body .editor-shell{
+  max-width:100%;
+}
+html body pre,html body .code-window pre,html body .editor-shell pre{
+  overflow-x:auto;
+  white-space:pre;
+}
+html body table{max-width:100%;table-layout:auto}
+html body .table-wrap,html body .table-container{max-width:100%;overflow-x:auto}
+html body img,html body video,html body canvas,html body svg{max-width:100%}
+@media(max-width:600px){
+  html body :is(.lesson-card,.chapter,.interactive,.teaching-note,.note,.lab-card,
+  .project-preview,.billing-card,.variable-lab,.story,.equation,.definition,
+  .output,.next,.next-lesson,.next-preview,.challenge-panel,.output-card){
+    padding-inline:clamp(14px,4vw,20px)!important;
+  }
+  html body :is(button,.btn,a.btn,[role="button"],.lesson-link,.action-button){
+    width:auto;
+    min-height:40px;
+  }
+}
