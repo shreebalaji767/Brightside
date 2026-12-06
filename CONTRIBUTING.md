@@ -35,3 +35,8 @@ GitHub Actions runs `scripts/validate-lessons.mjs` on pushes to `main` and pull 
 - Never include credentials, API keys, patient-identifiable information, or other secrets.
 
 This repository is currently a static site and does not require a build step.
+
+
+## Reliability checks
+
+Before merging, require the **Repository validation** workflow to pass. It checks page metadata, duplicate IDs, in-page anchors, labels, lesson script-to-DOM references, inline and external JavaScript syntax, manifest icons, local asset links and service-worker cache coverage. Do not silence a failed check without fixing its underlying cause.

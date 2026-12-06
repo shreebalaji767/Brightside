@@ -120,3 +120,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the project checklist.
 ## License
 
 No license has been declared for this repository yet. Unless a license is added, the default copyright rules apply; do not assume the code or lesson content is licensed for reuse.
+
+
+## Reliability checks
+
+The GitHub Actions validator checks lesson numbering, local links and fragments, duplicate live HTML IDs, label targets, lesson JavaScript DOM references, JavaScript syntax (including inline scripts), the PWA manifest and the complete service-worker precache list. The service worker only removes older caches belonging to this application and uses the homepage fallback only for failed page navigations.

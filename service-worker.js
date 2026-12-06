@@ -1,5 +1,87 @@
-const CACHE="js-university-v60";
-const CORE=["./","./index.html","./homepage.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest","./lessons/lesson-001.html","./lessons/lesson-002.html","./lessons/lesson-003.html","./lessons/lesson-004.html","./lessons/lesson-005.html","./lessons/lesson-002.css","./lessons/lesson-003.css","./lessons/lesson-004.css","./lessons/lesson-005.css","./lessons/lesson-002.js","./lessons/lesson-003.js","./lessons/lesson-004.js","./lessons/lesson-005.js","./lessons/lesson-006.html","./lessons/lesson-006.css","./lessons/lesson-006.js","./lessons/lesson-007.html","./lessons/lesson-007.css","./lessons/lesson-007.js","./lessons/lesson-008.html","./lessons/lesson-008.css","./lessons/lesson-008.js","./lessons/lesson-009.html","./lessons/lesson-009.css","./lessons/lesson-009.js","./lessons/lesson-010.html","./lessons/lesson-010.css","./lessons/lesson-010.js","./lessons/lesson-011.html","./lessons/lesson-011.css","./lessons/lesson-011.js","./lessons/lesson-012.html","./lessons/lesson-012.css","./lessons/lesson-012.js","./lessons/lesson-013.html","./lessons/lesson-013.css","./lessons/lesson-013.js","./lessons/lesson-014.html","./lessons/lesson-014.css","./lessons/lesson-014.js","./lessons/lesson-015.html","./lessons/lesson-015.css","./lessons/lesson-015.js","./lessons/lesson-016.html","./lessons/lesson-016.css","./lessons/lesson-016.js","./lessons/lesson-017.html","./lessons/lesson-017.css","./lessons/lesson-017.js","./lessons/lesson-018.html","./lessons/lesson-018.css","./lessons/lesson-018.js","./lessons/lesson-019.html","./lessons/lesson-019.css","./lessons/lesson-019.js","./lessons/lesson-020.html","./lessons/lesson-020.css","./lessons/lesson-020.js","./lessons/lesson-021.html","./lessons/lesson-021.css","./lessons/lesson-021.js","./lessons/lesson-022.html","./lessons/lesson-022.css","./lessons/lesson-022.js","./lessons/lesson-023.html","./lessons/lesson-023.css","./lessons/lesson-023.js","./lessons/lesson-024.html","./lessons/lesson-024.css","./lessons/lesson-024.js","./lessons/lesson-025.html","./lessons/lesson-025.css","./lessons/lesson-025.js","./lessons/lesson-026.html","./lessons/lesson-026.css","./lessons/lesson-026.js","./lessons/lesson-027.html","./lessons/lesson-027.css","./lessons/lesson-027.js","./lessons/lesson-028.html","./lessons/lesson-028.css","./lessons/lesson-028.js","./lessons/lesson-029.html","./lessons/lesson-029.css","./lessons/lesson-029.js","./lessons/lesson-030.html","./lessons/lesson-030.css","./lessons/lesson-030.js","./lessons/lesson-031.html","./lessons/lesson-031.css","./lessons/lesson-031.js","./lessons/lesson-032.html","./lessons/lesson-032.css","./lessons/lesson-032.js","./lessons/lesson-033.html","./lessons/lesson-033.css","./lessons/lesson-033.js","./lessons/lesson-034.html","./lessons/lesson-034.css","./lessons/lesson-034.js","./lessons/lesson-035.html","./lessons/lesson-035.css","./lessons/lesson-035.js","./lessons/lesson-036.html","./lessons/lesson-036.css","./lessons/lesson-036.js","./lessons/lesson-037.html","./lessons/lesson-037.css","./lessons/lesson-037.js","./lessons/lesson-038.html","./lessons/lesson-038.css","./lessons/lesson-038.js","./lessons/lesson-039.html","./lessons/lesson-039.css","./lessons/lesson-039.js","./lessons/lesson-040.html","./lessons/lesson-040.css","./lessons/lesson-040.js","./lessons/lesson-041.html","./lessons/lesson-041.css","./lessons/lesson-041.js","./lesson.js"];
-self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE).catch(()=>{})).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",event=>{const req=event.request;if(req.method!=="GET"||new URL(req.url).origin!==self.location.origin)return;event.respondWith(caches.match(req).then(cached=>cached||fetch(req).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(req,copy))}return response}).catch(()=>caches.match("./index.html"))))});
+const CACHE = "js-university-v61";
+const CACHE_PREFIX = "js-university-";
+const CORE = [
+  "./","./index.html","./homepage.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
+  "./lessons/lesson-001.html",
+  "./lessons/lesson-002.html","./lessons/lesson-002.css","./lessons/lesson-002.js",
+  "./lessons/lesson-003.html","./lessons/lesson-003.css","./lessons/lesson-003.js",
+  "./lessons/lesson-004.html","./lessons/lesson-004.css","./lessons/lesson-004.js",
+  "./lessons/lesson-005.html","./lessons/lesson-005.css","./lessons/lesson-005.js",
+  "./lessons/lesson-006.html","./lessons/lesson-006.css","./lessons/lesson-006.js",
+  "./lessons/lesson-007.html","./lessons/lesson-007.css","./lessons/lesson-007.js",
+  "./lessons/lesson-008.html","./lessons/lesson-008.css","./lessons/lesson-008.js",
+  "./lessons/lesson-009.html","./lessons/lesson-009.css","./lessons/lesson-009.js",
+  "./lessons/lesson-010.html","./lessons/lesson-010.css","./lessons/lesson-010.js",
+  "./lessons/lesson-011.html","./lessons/lesson-011.css","./lessons/lesson-011.js",
+  "./lessons/lesson-012.html","./lessons/lesson-012.css","./lessons/lesson-012.js",
+  "./lessons/lesson-013.html","./lessons/lesson-013.css","./lessons/lesson-013.js",
+  "./lessons/lesson-014.html","./lessons/lesson-014.css","./lessons/lesson-014.js",
+  "./lessons/lesson-015.html","./lessons/lesson-015.css","./lessons/lesson-015.js",
+  "./lessons/lesson-016.html","./lessons/lesson-016.css","./lessons/lesson-016.js",
+  "./lessons/lesson-017.html","./lessons/lesson-017.css","./lessons/lesson-017.js",
+  "./lessons/lesson-018.html","./lessons/lesson-018.css","./lessons/lesson-018.js",
+  "./lessons/lesson-019.html","./lessons/lesson-019.css","./lessons/lesson-019.js",
+  "./lessons/lesson-020.html","./lessons/lesson-020.css","./lessons/lesson-020.js",
+  "./lessons/lesson-021.html","./lessons/lesson-021.css","./lessons/lesson-021.js",
+  "./lessons/lesson-022.html","./lessons/lesson-022.css","./lessons/lesson-022.js",
+  "./lessons/lesson-023.html","./lessons/lesson-023.css","./lessons/lesson-023.js",
+  "./lessons/lesson-024.html","./lessons/lesson-024.css","./lessons/lesson-024.js",
+  "./lessons/lesson-025.html","./lessons/lesson-025.css","./lessons/lesson-025.js",
+  "./lessons/lesson-026.html","./lessons/lesson-026.css","./lessons/lesson-026.js",
+  "./lessons/lesson-027.html","./lessons/lesson-027.css","./lessons/lesson-027.js",
+  "./lessons/lesson-028.html","./lessons/lesson-028.css","./lessons/lesson-028.js",
+  "./lessons/lesson-029.html","./lessons/lesson-029.css","./lessons/lesson-029.js",
+  "./lessons/lesson-030.html","./lessons/lesson-030.css","./lessons/lesson-030.js",
+  "./lessons/lesson-031.html","./lessons/lesson-031.css","./lessons/lesson-031.js",
+  "./lessons/lesson-032.html","./lessons/lesson-032.css","./lessons/lesson-032.js",
+  "./lessons/lesson-033.html","./lessons/lesson-033.css","./lessons/lesson-033.js",
+  "./lessons/lesson-034.html","./lessons/lesson-034.css","./lessons/lesson-034.js",
+  "./lessons/lesson-035.html","./lessons/lesson-035.css","./lessons/lesson-035.js",
+  "./lessons/lesson-036.html","./lessons/lesson-036.css","./lessons/lesson-036.js",
+  "./lessons/lesson-037.html","./lessons/lesson-037.css","./lessons/lesson-037.js",
+  "./lessons/lesson-038.html","./lessons/lesson-038.css","./lessons/lesson-038.js",
+  "./lessons/lesson-039.html","./lessons/lesson-039.css","./lessons/lesson-039.js",
+  "./lessons/lesson-040.html","./lessons/lesson-040.css","./lessons/lesson-040.js",
+  "./lessons/lesson-041.html","./lessons/lesson-041.css","./lessons/lesson-041.js",
+  "./lesson.js"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(CORE))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith((async () => {
+    const cached = await caches.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    try {
+      return await fetch(request);
+    } catch {
+      if (request.mode === "navigate") {
+        const fallback = await caches.match("./index.html");
+        if (fallback) return fallback;
+      }
+      return Response.error();
+    }
+  })());
+});

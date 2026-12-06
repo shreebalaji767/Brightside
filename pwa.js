@@ -34,11 +34,18 @@
     install.setAttribute("aria-label", "Install JavaScript University app");
     install.addEventListener("click", async () => {
       if (installPrompt) {
-        installPrompt.prompt();
-        const choice = await installPrompt.userChoice;
+        const promptEvent = installPrompt;
         installPrompt = null;
-        install.hidden = true;
-        if (choice.outcome === "accepted") showMessage("JavaScript University is being installed.");
+        try {
+          promptEvent.prompt();
+          const choice = await promptEvent.userChoice;
+          install.hidden = true;
+          if (choice.outcome === "accepted") showMessage("JavaScript University is being installed.");
+          else showMessage("Installation was dismissed. Use your browser menu to install later.");
+        } catch {
+          install.hidden = false;
+          showMessage("The install prompt could not be opened. Try your browser menu instead.");
+        }
       } else {
         showMessage("To install: open your browser menu and choose “Install app” or “Add to Home Screen”.");
       }

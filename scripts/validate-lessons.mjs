@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -6,130 +7,265 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LESSONS_DIR = path.join(ROOT, "lessons");
 const errors = [];
+let lessonFiles = [];
 let lessonNumbers = [];
-
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if ([".git", "node_modules", ".github"].includes(entry.name)) return [];
-    const full = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(full) : [full];
-  });
-}
 
 function report(message) {
   errors.push(message);
   console.error("::error::" + message);
 }
 
-function extractNumbers(content, regex) {
-  return [...content.matchAll(regex)].map((match) => Number(match[1]));
+function walk(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    if ([".git", "node_modules", ".github"].includes(entry.name)) return [];
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? walk(full) : [full];
+  });
 }
 
-function matchesExpected(actual, expected) {
-  const unique = [...new Set(actual)].sort((a, b) => a - b);
-  return unique.length === expected.length && unique.every((n, i) => n === expected[i]);
+function stripExamples(html) {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(pre|code|textarea|script|style|template)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<script\b[^>]*\/\s*>/gi, "");
 }
 
-function checkReference(sourceFile, raw, allowNextLesson = false) {
-  const ref = raw.trim();
-  if (!ref || ref.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) return;
-
+function localPath(sourceFile, rawReference) {
+  const ref = rawReference.trim();
+  if (!ref || ref.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) return null;
   const pathname = ref.split(/[?#]/, 1)[0];
-  if (!pathname) return;
-
+  if (!pathname) return null;
   let decoded;
   try {
     decoded = decodeURIComponent(pathname);
   } catch {
-    report(path.relative(ROOT, sourceFile) + ': malformed URL encoding in "' + raw + '"');
-    return;
+    report(path.relative(ROOT, sourceFile) + ': malformed URL encoding in "' + rawReference + '"');
+    return null;
   }
-
-  const target = path.resolve(path.dirname(sourceFile), decoded.replace(/^\/+/, ""));
-  if (fs.existsSync(target)) {
-    if (fs.statSync(target).isDirectory() && !fs.existsSync(path.join(target, "index.html"))) {
-      report(path.relative(ROOT, sourceFile) + ': directory has no index.html: "' + raw + '"');
-    }
-    return;
-  }
-
-  if (allowNextLesson) {
-    const next = String(lessonNumbers.at(-1) + 1).padStart(3, "0");
-    const permitted = path.join(LESSONS_DIR, "lesson-" + next + ".html");
-    if (path.normalize(target) === path.normalize(permitted)) return;
-  }
-
-  report(path.relative(ROOT, sourceFile) + ': broken local reference "' + raw + '"');
+  return path.normalize(decoded.startsWith("/")
+    ? path.resolve(ROOT, decoded.replace(/^\/+/, ""))
+    : path.resolve(path.dirname(sourceFile), decoded));
 }
 
-const lessonFiles = fs.existsSync(LESSONS_DIR)
-  ? fs.readdirSync(LESSONS_DIR).filter((name) => /^lesson-\d{3}\.html$/.test(name)).sort()
-  : [];
+function extractAttributes(markup, attribute) {
+  const escaped = attribute.replace(/[|\\{}()[\]^$+*?.-]/g, "\\$&");
+  return [...markup.matchAll(new RegExp("\\b" + escaped + "=[\\"']([^\\"']*)[\\"']", "gi"))]
+    .map(match => match[1]);
+}
 
+function extractIds(markup, sourceFile) {
+  const ids = extractAttributes(markup, "id");
+  const seen = new Set();
+  for (const id of ids) {
+    if (seen.has(id)) report(path.relative(ROOT, sourceFile) + ': duplicate live HTML id "' + id + '"');
+    seen.add(id);
+  }
+  return seen;
+}
+
+function runNodeCheck(file, source, isModule = false) {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsu-check-"));
+  const tempFile = path.join(tempDir, isModule ? "inline.mjs" : "inline.js");
+  try {
+    fs.writeFileSync(tempFile, source, "utf8");
+    const result = spawnSync(process.execPath, ["--check", tempFile], { encoding: "utf8" });
+    if (result.status !== 0) {
+      report(path.relative(ROOT, file) + ": JavaScript syntax error:\n" +
+        (result.stderr || result.stdout || "node --check failed").trim());
+    }
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+lessonFiles = fs.existsSync(LESSONS_DIR)
+  ? fs.readdirSync(LESSONS_DIR).filter(name => /^lesson-\d{3}\.html$/.test(name)).sort()
+  : [];
 if (!lessonFiles.length) report("No numbered lesson pages found in lessons/.");
 
-lessonNumbers = lessonFiles.map((name) => Number(name.match(/^lesson-(\d{3})\.html$/)[1]));
+lessonNumbers = lessonFiles.map(name => Number(name.match(/^lesson-(\d{3})\.html$/)[1]));
 const expectedNumbers = Array.from({ length: lessonNumbers.length }, (_, i) => i + 1);
-
-if (!matchesExpected(lessonNumbers, expectedNumbers)) {
-  report("Lesson numbering must be continuous from 001 with no gaps.");
+if (lessonNumbers.length !== new Set(lessonNumbers).size ||
+    lessonNumbers.some((number, index) => number !== expectedNumbers[index])) {
+  report("Lesson numbering must be continuous from 001 with no gaps or duplicates.");
 }
 
-const rootLessons = fs.readdirSync(ROOT).filter((name) => /^lesson-\d{3}\./.test(name));
-if (rootLessons.length) report("Move numbered lesson files into lessons/: " + rootLessons.join(", "));
+const rootLessonFiles = fs.readdirSync(ROOT).filter(name => /^lesson-\d{3}\./.test(name));
+if (rootLessonFiles.length) report("Numbered lesson files must live in lessons/: " + rootLessonFiles.join(", "));
 
-for (const required of ["index.html", "academy.js", "service-worker.js"]) {
-  if (!fs.existsSync(path.join(ROOT, required))) report("Required file missing: " + required);
-}
-
-if (fs.existsSync(path.join(ROOT, "index.html"))) {
-  const homepage = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  const linked = extractNumbers(homepage, /lessons\/lesson-(\d{3})\.html/g);
-  if (!matchesExpected(linked, expectedNumbers)) report("Homepage lesson links do not match the published lesson sequence.");
-}
-
-if (fs.existsSync(path.join(ROOT, "academy.js"))) {
-  const academy = fs.readFileSync(path.join(ROOT, "academy.js"), "utf8");
-  const tracked = extractNumbers(academy, /lessons\/lesson-(\d{3})\.html/g);
-  if (!matchesExpected(tracked, expectedNumbers)) report("academy.js lesson tracking does not match the published lesson sequence.");
-}
-
-if (fs.existsSync(path.join(ROOT, "service-worker.js"))) {
-  const worker = fs.readFileSync(path.join(ROOT, "service-worker.js"), "utf8");
-  const cached = new Set([...worker.matchAll(/\.\/lessons\/(lesson-\d{3}\.(?:html|css|js))/g)].map((m) => m[1]));
-  for (const asset of walk(LESSONS_DIR).filter((file) => /\.(?:html|css|js)$/.test(file))) {
-    if (!cached.has(path.basename(asset))) report("Service worker is missing lessons/" + path.basename(asset));
+for (const number of lessonNumbers) {
+  const stem = "lesson-" + String(number).padStart(3, "0");
+  const css = path.join(LESSONS_DIR, stem + ".css");
+  const js = path.join(LESSONS_DIR, stem + ".js");
+  if (number !== 1 && (!fs.existsSync(css) || !fs.existsSync(js))) {
+    report(stem + " must include both its lesson-specific CSS and JavaScript files.");
   }
 }
 
-const htmlFiles = walk(ROOT).filter((file) => file.endsWith(".html"));
+for (const required of ["index.html", "academy.js", "service-worker.js", "manifest.webmanifest"]) {
+  if (!fs.existsSync(path.join(ROOT, required))) report("Required project file missing: " + required);
+}
+
+const htmlFiles = walk(ROOT).filter(file => file.endsWith(".html"));
+const htmlInfo = new Map();
 for (const file of htmlFiles) {
-  const html = fs.readFileSync(file, "utf8")
-    .replace(/<!--([\s\S]*?)-->/g, "")
-    .replace(/&lt;[^&]*?&gt;/gi, "")
-    .replace(/<(pre|code|textarea)\b[\s\S]*?<\/\1\s*>/gi, "")
-    .replace(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi, "<script$1>");
-  const isLatest = path.dirname(file) === LESSONS_DIR && path.basename(file) === lessonFiles.at(-1);
-  for (const match of html.matchAll(/\b(?:href|src|action)=["']([^"']+)["']/gi)) {
-    checkReference(file, match[1], isLatest);
+  const raw = fs.readFileSync(file, "utf8");
+  if (!/<html\b[^>]*\blang=["'][^"']+["']/i.test(raw)) report(path.relative(ROOT, file) + ": missing html lang attribute.");
+  if (!/<title>[\s\S]*?<\/title>/i.test(raw)) report(path.relative(ROOT, file) + ": missing document title.");
+  const clean = stripExamples(raw);
+  const ids = extractIds(clean, file);
+  htmlInfo.set(path.normalize(file), { raw, clean, ids });
+}
+
+const homepage = htmlInfo.get(path.join(ROOT, "index.html"));
+if (homepage) {
+  const linked = [...homepage.raw.matchAll(/lessons\/lesson-(\d{3})\.html/g)].map(match => Number(match[1]));
+  const unique = [...new Set(linked)].sort((a, b) => a - b);
+  if (unique.length !== expectedNumbers.length || unique.some((number, index) => number !== expectedNumbers[index])) {
+    report("Homepage lesson links do not match the complete published lesson sequence.");
   }
 }
 
-const cssFiles = walk(ROOT).filter((file) => file.endsWith(".css"));
+const academyPath = path.join(ROOT, "academy.js");
+if (fs.existsSync(academyPath)) {
+  const academy = fs.readFileSync(academyPath, "utf8");
+  const tracked = [...academy.matchAll(/lessons\/lesson-(\d{3})\.html/g)].map(match => Number(match[1]));
+  const unique = [...new Set(tracked)].sort((a, b) => a - b);
+  if (unique.length !== expectedNumbers.length || unique.some((number, index) => number !== expectedNumbers[index])) {
+    report("academy.js progress tracking does not match the published lesson sequence.");
+  }
+}
+
+const serviceWorkerPath = path.join(ROOT, "service-worker.js");
+const cacheEntries = new Set();
+if (fs.existsSync(serviceWorkerPath)) {
+  const worker = fs.readFileSync(serviceWorkerPath, "utf8");
+  const coreMatch = worker.match(/const\s+CORE\s*=\s*\[([\s\S]*?)\];/);
+  if (!coreMatch) {
+    report("service-worker.js must define its precache CORE array.");
+  } else {
+    const entries = [...coreMatch[1].matchAll(/["']([^"']+)["']/g)].map(match => match[1]);
+    for (const entry of entries) {
+      const resolved = localPath(serviceWorkerPath, entry);
+      if (!resolved) continue;
+      if (cacheEntries.has(resolved)) report("Duplicate service-worker cache entry: " + entry);
+      cacheEntries.add(resolved);
+      if (!fs.existsSync(resolved)) report("Service worker caches a missing file: " + entry);
+    }
+  }
+  if (!worker.includes('key.startsWith("js-university-")')) {
+    report("Service worker activation must only delete older JavaScript University caches.");
+  }
+  if (/cache\.addAll\(CORE\)\.catch\(\s*\(\s*\)\s*=>\s*\{\s*\}\s*\)/.test(worker)) {
+    report("Service worker must not silently ignore a failed precache operation.");
+  }
+}
+
+for (const [file, info] of htmlInfo) {
+  const { raw, clean, ids } = info;
+  const isLatestLesson = path.dirname(file) === LESSONS_DIR && path.basename(file) === lessonFiles.at(-1);
+
+  for (const reference of extractAttributes(clean, "href").concat(extractAttributes(clean, "src"), extractAttributes(clean, "action"))) {
+    const target = localPath(file, reference);
+    if (!target) {
+      if (reference.startsWith("#")) {
+        const fragment = reference.slice(1);
+        if (fragment && !ids.has(decodeURIComponent(fragment))) {
+          report(path.relative(ROOT, file) + ': missing in-page anchor "' + reference + '"');
+        }
+      }
+      continue;
+    }
+    if (fs.existsSync(target)) {
+      if (fs.statSync(target).isDirectory() && !fs.existsSync(path.join(target, "index.html"))) {
+        report(path.relative(ROOT, file) + ': linked directory has no index.html: "' + reference + '"');
+      }
+      const fragment = reference.split("#")[1]?.split("?")[0];
+      if (fragment && target.endsWith(".html")) {
+        const targetInfo = htmlInfo.get(path.normalize(target));
+        let decoded = fragment;
+        try { decoded = decodeURIComponent(fragment); } catch {}
+        if (targetInfo && !targetInfo.ids.has(decoded)) {
+          report(path.relative(ROOT, file) + ': link points to missing anchor "' + reference + '"');
+        }
+      }
+      if (/\.(?:html|css|js|png|jpe?g|svg|webmanifest|woff2?)$/i.test(target) &&
+          !cacheEntries.has(path.normalize(target))) {
+        report(path.relative(ROOT, file) + ': service worker does not precache local asset "' + reference + '"');
+      }
+      continue;
+    }
+    if (isLatestLesson) {
+      const next = path.join(LESSONS_DIR, "lesson-" + String(lessonNumbers.at(-1) + 1).padStart(3, "0") + ".html");
+      if (path.normalize(target) === path.normalize(next)) continue;
+    }
+    report(path.relative(ROOT, file) + ': broken local reference "' + reference + '"');
+  }
+
+  for (const labelFor of extractAttributes(clean, "for")) {
+    if (labelFor && !ids.has(labelFor)) report(path.relative(ROOT, file) + ': label points to missing id "' + labelFor + '"');
+  }
+
+  for (const match of raw.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    if (/\bsrc\s*=/.test(match[1])) continue;
+    const type = (match[1].match(/\btype=["']([^"']+)["']/i)?.[1] || "").toLowerCase();
+    if (["application/json", "application/ld+json", "importmap"].includes(type)) continue;
+    const code = match[2].trim();
+    if (code) runNodeCheck(file, code, type === "module");
+  }
+
+  if (path.dirname(file) === LESSONS_DIR) {
+    const number = Number(path.basename(file).match(/^lesson-(\d{3})\.html$/)?.[1]);
+    const lessonJs = path.join(LESSONS_DIR, "lesson-" + String(number).padStart(3, "0") + ".js");
+    const sharedJs = number === 1 ? path.join(ROOT, "lesson.js") : null;
+    for (const jsFile of [lessonJs, sharedJs].filter(Boolean)) {
+      if (!fs.existsSync(jsFile)) continue;
+      const code = fs.readFileSync(jsFile, "utf8");
+      const referencedIds = new Set([
+        ...[...code.matchAll(/getElementById\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1]),
+        ...[...code.matchAll(/\$\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1])
+      ]);
+      for (const id of referencedIds) {
+        if (!ids.has(id)) report(path.relative(ROOT, jsFile) + ': JavaScript references missing HTML id "' + id + '" in ' + path.basename(file));
+      }
+    }
+  }
+}
+
+const cssFiles = walk(ROOT).filter(file => file.endsWith(".css"));
 for (const file of cssFiles) {
-  const css = fs.readFileSync(file, "utf8");
+  const css = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   for (const match of css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)) {
-    checkReference(file, match[2]);
+    const target = localPath(file, match[2]);
+    if (!target) continue;
+    if (!fs.existsSync(target)) report(path.relative(ROOT, file) + ': broken CSS asset "' + match[2] + '"');
+    else if (!cacheEntries.has(path.normalize(target))) report(path.relative(ROOT, file) + ': service worker does not precache CSS asset "' + match[2] + '"');
   }
 }
 
-const jsFiles = walk(ROOT).filter((file) => file.endsWith(".js"));
+const jsFiles = walk(ROOT).filter(file => file.endsWith(".js"));
 for (const file of jsFiles) {
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) {
     report("JavaScript syntax error in " + path.relative(ROOT, file) + ":\n" +
       (result.stderr || result.stdout || "node --check failed").trim());
+  }
+}
+
+const manifestPath = path.join(ROOT, "manifest.webmanifest");
+if (fs.existsSync(manifestPath)) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    for (const icon of manifest.icons || []) {
+      const iconPath = localPath(manifestPath, icon.src);
+      if (iconPath && !fs.existsSync(iconPath)) report("PWA manifest icon is missing: " + icon.src);
+    }
+    if (!manifest.name || !manifest.start_url || !manifest.scope || !Array.isArray(manifest.icons) || !manifest.icons.length) {
+      report("PWA manifest is missing required name, start_url, scope or icons.");
+    }
+  } catch (error) {
+    report("manifest.webmanifest is invalid JSON: " + error.message);
   }
 }
 
@@ -139,7 +275,8 @@ if (errors.length) {
 }
 
 console.log("Repository validation passed.");
-console.log("Lessons: " + lessonFiles.length + ", numbered continuously from 001.");
-console.log("Links: checked " + htmlFiles.length + " HTML files and " + cssFiles.length + " CSS files.");
-console.log("JavaScript: syntax checked " + jsFiles.length + " files.");
-console.log("Homepage, progress tracker and service-worker lesson assets are synchronized.");
+console.log("Lessons: " + lessonFiles.length + " pages, continuously numbered from 001.");
+console.log("HTML: " + htmlFiles.length + " pages checked for titles, language, IDs, labels and anchors.");
+console.log("Assets: local links, CSS assets, manifest icons and service-worker cache checked.");
+console.log("JavaScript: " + jsFiles.length + " files and inline scripts syntax checked.");
+console.log("Lesson scripts: literal DOM ID references checked against their page.");
