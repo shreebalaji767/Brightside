@@ -1269,3 +1269,24 @@ body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.
 body :is(.hero-panel,.path-panel,.roadmap,.flow,.engine,.final-cta,.dark-panel,.is-dark) .roadmap-step i {
   color:#000000!important;
 }
+
+
+/* FINAL BLACK TEXT ENFORCEMENT — outranks legacy component-level colors. */
+html body :not(pre):not(pre *):not(code):not(code *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *) {
+  color:#000000!important;
+  text-shadow:none!important;
+}
+html body ::placeholder {
+  color:#000000!important;
+  opacity:1!important;
+}
+html body svg text,
+html body :not(.editor-card):not(.editor-shell):not([data-code-editor]) svg [fill]:not([fill="none"]) {
+  fill:#000000!important;
+}
+html body :is(pre,pre *,code,code *, .editor-card,.editor-card *, .editor-shell,.editor-shell *,[data-code-editor],[data-code-editor] *) {
+  color:#FFFBE3!important;
+}
+html body :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor]) {
+  background:#252525!important;
+}
