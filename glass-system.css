@@ -2905,3 +2905,16 @@ pre{white-space:pre;overscroll-behavior-inline:contain}
   }
 }
 @media(prefers-reduced-motion:reduce){#campusQuest:not(.cq-page) .cq-launch{transition:none!important}}
+
+
+/* HARD GUARD: game panels must never appear on ordinary site pages.
+   The dedicated game document opts in with body.cq-page-body. */
+body:not(.cq-page-body) #campusQuest:not(.cq-page) > :not(.cq-launch){
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-panel,
+body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-world,
+body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-score,
+body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-mission,
+body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-extra,
+body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-footer{display:none!important;}
