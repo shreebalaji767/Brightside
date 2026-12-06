@@ -639,3 +639,50 @@ button:disabled{background:#e5ebe7!important;color:#60736b!important;-webkit-tex
   .academy-progress-card .academy-percent{min-width:54px!important;min-height:54px!important;font-size:1.05rem!important}
   .academy-lesson-status{grid-template-columns:1fr!important}
 }
+
+
+/* Site-wide typography contrast pass: shared by the homepage, Practice Lab and lesson pages. */
+body{color:#193b33!important}
+main :is(h1,h2,h3,h4,h5,h6){
+  color:#193b33;
+  text-shadow:none;
+}
+main :is(p,li,dd,dt,figcaption,.description,.subtitle,.supporting-text,.helper-text){
+  color:#405b53;
+}
+main :is(small,.muted,.text-muted,.meta,.eyebrow,.section-kicker,.kicker,.label,.hint,.caption){
+  color:#526b62;
+}
+main :is(a:not(.btn):not(.lesson-link):not(.challenge)){
+  text-decoration-color:rgba(23,104,93,.32);
+  text-underline-offset:3px;
+}
+main :is(input,select,textarea)::placeholder{color:#647970!important;opacity:1}
+main :is(input,select,textarea):disabled{color:#53675f!important;opacity:1}
+main :is(.hero-panel,.roadmap,.path-panel,.flow,.engine,.final-cta,.dark-panel,.is-dark){
+  color:#f3faf6;
+}
+main :is(.hero-panel,.roadmap,.path-panel,.flow,.engine,.final-cta,.dark-panel,.is-dark)
+  :is(h1,h2,h3,h4,h5,h6,p,li,small,label,span,strong,b,em){
+  color:inherit;
+}
+main :is(.hero-panel,.roadmap,.path-panel,.flow,.engine,.final-cta,.dark-panel,.is-dark)
+  :is(a:not(.btn),.muted,.text-muted,.meta,.eyebrow,.kicker,.label){
+  color:#d7e9e1;
+}
+main :is(pre,pre *,code,.code-block,.code-block *,.editor-card,.editor-card *,
+.output-card,.output-card *,[data-code-editor],[data-code-editor] *){
+  color:inherit;
+}
+main .chapter :is(p,li,dd,dt){color:#405b54}
+main .chapter :is(small,.muted,.text-muted,.meta,.caption){color:#526b62}
+main .chapter :is(h1,h2,h3,h4,h5,h6){color:#193b33}
+main .chapter :is(a:not(.btn):not(.lesson-link)){color:#17685d}
+main :is(.teaching-note,.note,.callout,.definition,.story,.output,.formula,.equation,.lab-card,.interactive,.project-preview,.billing-card,.variable-lab)
+  :is(h1,h2,h3,h4,h5,h6,p,li,small,label,strong,b){color:#29483f}
+main :is(.callout,.definition,.hint-box,.challenge-tip,.bottom-note)
+  :is(p,li,small,label){color:#674b2b}
+@media(prefers-contrast:more){
+  main :is(p,li,small,label,.muted,.text-muted,.meta){color:#263f37!important}
+  main a:not(.btn):not(.lesson-link){text-decoration:underline}
+}
