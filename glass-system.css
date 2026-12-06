@@ -422,3 +422,52 @@ footer a:hover{color:var(--ui-primary-hover)}
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
   main .chapter:hover,.curriculum .lesson-card:hover{transform:none!important}
 }
+
+
+/* High-contrast button text: explicit foregrounds for every control family. */
+button,[role="button"],a.btn,a.lesson-link,.hint-button,.editor-top button,.output-top button,
+.saved-exercise-actions button,.exam-actions button,.exam-form button,.lesson-progress-widget button,
+.challenge,.run-button,.save-button,.primary,.secondary,#markLessonDone,#retryExam,#clearButton,#resetButton{
+  font-weight:750;text-shadow:none!important;-webkit-text-fill:currentColor;
+}
+.btn-primary,.primary,.run-button,.exam-actions button:not(.secondary),.exam-form button:not(.secondary),
+.lesson-progress-widget button,#markLessonDone,button[type="submit"],input[type="submit"]{
+  background:#17685d!important;border:1px solid #10544c!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+.btn-primary:hover,.primary:hover,.run-button:hover,.exam-actions button:not(.secondary):hover,
+.exam-form button:not(.secondary):hover,.lesson-progress-widget button:hover,#markLessonDone:hover,
+button[type="submit"]:hover{background:#10544c!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.btn-primary>*,.primary>*,.run-button>*,.exam-actions button:not(.secondary)>*,
+.exam-form button:not(.secondary)>*,.lesson-progress-widget button>*,#markLessonDone>*{
+  color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+.btn-quiet,.secondary,.save-button,.hint-button,.editor-top button,.output-top button,
+.saved-exercise-actions button,#retryExam,#clearButton,#resetButton{
+  background:#fff!important;color:#14564d!important;-webkit-text-fill-color:#14564d!important;
+  border:1px solid rgba(23,104,93,.38)!important
+}
+.btn-quiet:hover,.secondary:hover,.save-button:hover,.hint-button:hover,.editor-top button:hover,
+.output-top button:hover,.saved-exercise-actions button:hover{
+  background:#e2f0e9!important;color:#104b43!important;-webkit-text-fill-color:#104b43!important
+}
+.btn-quiet>*,.secondary>*,.save-button>*,.hint-button>*,.editor-top button>*,.output-top button>*,
+.saved-exercise-actions button>*{color:inherit!important;-webkit-text-fill-color:currentColor!important}
+.challenge{
+  background:rgba(255,255,255,.9)!important;color:#173d36!important;
+  border:1px solid rgba(23,104,93,.18)!important
+}
+.challenge>*,.challenge span strong{color:#173d36!important;-webkit-text-fill-color:#173d36!important}
+.challenge span small{color:#46635b!important;-webkit-text-fill-color:#46635b!important}
+.challenge:hover,.challenge.active,.challenge.completed{
+  background:#dcece7!important;border-color:#7eaa9c!important;color:#104b43!important
+}
+.challenge:hover>*,.challenge.active>*,.challenge.completed>*,.challenge:hover span strong,
+.challenge.active span strong,.challenge.completed span strong{color:#104b43!important;-webkit-text-fill-color:#104b43!important}
+.challenge:hover span small,.challenge.active span small,.challenge.completed span small{
+  color:#315e53!important;-webkit-text-fill-color:#315e53!important
+}
+button:focus-visible,a.btn:focus-visible,a.lesson-link:focus-visible{
+  outline:3px solid #b9792d!important;outline-offset:3px!important
+}
+button:disabled{background:#e5ebe7!important;color:#60736b!important;-webkit-text-fill-color:#60736b!important;border-color:#cbd8d0!important}
