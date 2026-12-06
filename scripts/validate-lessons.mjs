@@ -107,6 +107,7 @@ const htmlFiles = walk(ROOT).filter((file) => file.endsWith(".html"));
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, "utf8")
     .replace(/<!--([\s\S]*?)-->/g, "")
+    .replace(/&lt;[^&]*?&gt;/gi, "")
     .replace(/<(pre|code|textarea)\b[\s\S]*?<\/\1\s*>/gi, "")
     .replace(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi, "<script$1>");
   const isLatest = path.dirname(file) === LESSONS_DIR && path.basename(file) === lessonFiles.at(-1);
