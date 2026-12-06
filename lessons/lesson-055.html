@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 055: asynchronous JavaScript, background jobs, BullMQ, Redis, caching, retries, webhooks, WebSockets, event-driven architecture and hospital notifications.">
+<title>Lesson 055 — Advanced API Engineering & Real-Time Systems | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-055.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-055.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html#curriculum">Curriculum</a><a href="lesson-054.html">Lesson 054</a><a href="#project">Build challenge</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 055 · ADVANCED</p><h1>Advanced API engineering: <em>make slow work happen safely in the background</em></h1><p class="subtitle">Build responsive hospital systems with asynchronous JavaScript, Redis queues, reliable workers, caching, secure webhooks and real-time updates.</p><div class="meta"><span>ASYNC JAVASCRIPT</span><span>BULLMQ + REDIS</span><span>WEBHOOKS</span><span>SOCKET.IO</span><span>18 PARTS</span></div></section>
+<section class="chapter intro-card"><p class="label">THE DISASTER WE'RE SOLVING</p><p>Five hundred patients arrive, laboratory orders pile up, invoices need generating and somebody requests ten thousand reports. A request handler should not sit there doing all the work until the browser gives up.</p><blockquote>API: “Your report job has been accepted.”<br>Queue: “I'll keep the task until a worker can process it.”<br>Worker: “I'll do the expensive work and report the result.”</blockquote><div class="callout"><strong>Mission:</strong> move long-running work out of HTTP requests, make retries safe, keep cached data fresh and send updates only to authorized users. Examples use synthetic data; never put identifiable patient or clinical details into demo jobs, logs or notifications.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#p1">Sync vs async</a><a href="#p2">Promises + async/await</a><a href="#p3">Long-running requests</a><a href="#p4">Queues + Redis</a><a href="#p5">Workers + retries</a><a href="#p6">Caching</a><a href="#p7">Cache mathematics</a><a href="#p8">Webhooks</a><a href="#p9">WebSockets</a><a href="#p10">React real-time client</a><a href="#p11">Polling vs SSE vs WebSockets</a><a href="#p12">Event-driven architecture</a><a href="#p13">Transactional outbox</a><a href="#p14">Monitoring</a><a href="#p15">Notification workflow</a><a href="#p16">Worker mathematics</a><a href="#project">Practical project</a><a href="#exam">Exam</a></nav>
+<section class="chapter" id="p1"><p class="label">PART 01</p><h2>SYNCHRONOUS VS ASYNCHRONOUS PROGRAMMING</h2><p>Synchronous code executes its next step after the current step finishes. Asynchronous code can start an operation and allow other work to continue while it waits for that operation's result.</p><pre><code>console.log("Start");
+function prepareMedicine() {
+  console.log("Preparing...");
+}
+prepareMedicine();
+console.log("Finish");
+// Start → Preparing... → Finish</code></pre><pre><code>console.log("Start");
+setTimeout(() =&gt; console.log("Medicine ready"), 2000);
+console.log("Finish");
+// Start → Finish → Medicine ready</code></pre><p>JavaScript's main execution model uses one call stack, but Node.js uses its runtime and operating-system facilities for asynchronous I/O. Some tasks use the libuv thread pool or worker threads. Asynchronous does not automatically mean parallel CPU execution.</p><div class="callout"><strong>Key distinction:</strong> asynchronous I/O lets the event loop keep handling other work while an operation is pending. CPU-heavy JavaScript can still block the event loop.</div></section>
+<section class="chapter" id="p2"><p class="label">PART 02</p><h2>PROMISES, ASYNC AND AWAIT</h2><p>A Promise represents the eventual result of an asynchronous operation. Its states are pending, fulfilled and rejected.</p><pre><code>const medicineOrder = new Promise((resolve, reject) =&gt; {
+  const available = true;
+  if (available) resolve("Medicine is ready");
+  else reject(new Error("Medicine unavailable"));
+});
+medicineOrder
+  .then(result =&gt; console.log(result))
+  .catch(error =&gt; console.error(error));</code></pre><p><code>async</code> functions always return Promises. <code>await</code> pauses that async function until the Promise settles; it does not freeze the entire runtime.</p><pre><code>async function getPatient() {
+  const response = await fetch("/api/v1/patients/patient_001");
+  if (!response.ok) throw new Error("Patient request failed");
+  return response.json();
+}
+
+getPatient()
+  .then(patient =&gt; console.log(patient))
+  .catch(error =&gt; console.error(error));</code></pre><p>Use <code>try/catch</code> around awaited operations when you need local error handling. Use <code>Promise.all</code> when independent tasks may run concurrently; remember it rejects if any input rejects.</p></section>
+<section class="chapter" id="p3"><p class="label">PART 03</p><h2>WHY LONG-RUNNING API REQUESTS ARE A PROBLEM</h2><p>Generating thousands of PDFs, compressing files or creating a large report may take minutes. Holding an HTTP request open wastes connections, risks timeouts and couples user experience to worker capacity.</p><p>Instead, validate the request, create a job and return <code>202 Accepted</code> with a job identifier:</p><pre><code>POST /api/v1/reports
+HTTP/1.1 202 Accepted
+
+{
+  "success": true,
+  "data": {
+    "jobId": "job_123",
+    "status": "WAITING"
+  }
+}</code></pre><p>The client can query a status endpoint or receive an authorized real-time event. A 202 response means accepted for processing, not that the report has already finished.</p></section>
+<section class="chapter" id="p4"><p class="label">PART 04</p><h2>MESSAGE QUEUES AND REDIS</h2><p>A message queue stores work until consumers can process it. BullMQ uses Redis to coordinate Node.js jobs. Redis is an in-memory data store used for data structures, caching, counters and queue infrastructure; it can also be configured with persistence.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Technology</th><th>Common fit</th></tr></thead><tbody><tr><td>BullMQ + Redis</td><td>Node.js background jobs and scheduled work</td></tr><tr><td>RabbitMQ</td><td>Message routing and work queues</td></tr><tr><td>Kafka</td><td>Durable event streams and high-throughput pipelines</td></tr><tr><td>Amazon SQS</td><td>Managed cloud queues</td></tr></tbody></table></div><p>These tools solve overlapping but different problems. Choose based on delivery guarantees, ordering, throughput, operations and ecosystem.</p><pre><code>npm install bullmq ioredis
+
+// Local development only; secure Redis before production.
+docker run --name hospital-redis -p 6379:6379 -d redis</code></pre><pre><code>// src/queues/report.queue.ts
+import { Queue } from "bullmq";
+import IORedis from "ioredis";
+
+const connection = new IORedis(process.env.REDIS_URL!, {
+  maxRetriesPerRequest: null
+});
+
+export const reportQueue = new Queue("hospital-reports", {
+  connection
+});</code></pre><p>Keep credentials in environment configuration, restrict network access, use TLS where appropriate and avoid exposing Redis publicly.</p></section>
+<section class="chapter" id="p5"><p class="label">PART 05</p><h2>WORKERS, RETRIES AND FAILED JOBS</h2><p>A worker consumes jobs from a queue. API servers and workers can run as separate processes and scale independently.</p><pre><code>// src/workers/report.worker.ts
+import { Worker } from "bullmq";
+import IORedis from "ioredis";
+
+const connection = new IORedis(process.env.REDIS_URL!, {
+  maxRetriesPerRequest: null
+});
+
+const worker = new Worker("hospital-reports", async job =&gt; {
+  const { requestedBy, reportType } = job.data;
+  // Load only authorized, necessary data and generate the report.
+  return { requestedBy, reportType, status: "COMPLETED" };
+}, { connection, concurrency: 5 });
+
+worker.on("completed", job =&gt; console.log("Completed", job.id));
+worker.on("failed", (job, error) =&gt; console.error("Failed", job?.id, error));</code></pre><p>Concurrency five allows up to five jobs to be processed at once, subject to resource availability. CPU-heavy work may need worker threads or a separate service; increasing concurrency blindly can reduce throughput.</p><pre><code>await reportQueue.add("generate-report", {
+  requestedBy: "user_001",
+  reportType: "MONTHLY_SUMMARY"
+}, {
+  attempts: 3,
+  backoff: { type: "exponential", delay: 1000 }
+});</code></pre><p>Exponential backoff spreads retries out. For an initial delay of one second, the approximate sequence is 1, 2, 4, 8 seconds. Production systems commonly add jitter to avoid synchronized retry storms.</p><div class="formula">Dₙ = D₀ × 2⁽ⁿ⁻¹⁾</div><p>After repeated failures, retain the job for inspection or route it to a dead-letter workflow. A worker can crash after performing an effect but before acknowledging the job, so duplicate execution is possible. Make side effects idempotent and keep enough failure context to investigate safely.</p></section>
+<section class="chapter" id="p6"><p class="label">PART 06</p><h2>CACHING — DON'T ASK THE DATABASE THE SAME QUESTION FOREVER</h2><p>Caching stores a copy of frequently requested data for faster retrieval. A cache hit returns cached data; a cache miss loads the source of truth and may populate the cache.</p><pre><code>const key = "hospital:departments";
+const cached = await redis.get(key);
+
+if (cached) return JSON.parse(cached);
+
+const departments = await prisma.department.findMany();
+await redis.set(key, JSON.stringify(departments), "EX", 300);
+return departments;</code></pre><p><code>EX 300</code> gives the entry a five-minute TTL. After a successful update, invalidate or refresh the relevant key:</p><pre><code>await prisma.department.create({
+  data: { name: "Neurology" }
+});
+await redis.del("hospital:departments");</code></pre><p>This simple cache-aside pattern is useful for relatively stable reference data. It can have races and stale reads under concurrent updates, so important data may need versioned keys, write-through behavior or carefully designed invalidation. Be especially cautious with patient records, permissions, billing and appointment availability. Cache isolation, access control, expiry and deletion must be explicit.</p></section>
+<section class="chapter" id="p7"><p class="label">PART 07</p><h2>CACHE MATHEMATICS</h2><p>Suppose 8,000 of 10,000 requests are cache hits:</p><div class="formula">Hit rate = (cache hits ÷ total requests) × 100 = 80%</div><p>That leaves 2,000 misses that need the source database, assuming every miss loads it. A high hit rate does not automatically prove the system is fast: cache latency, payload size, expensive misses and invalidation still matter.</p></section>
+<section class="chapter" id="p8"><p class="label">PART 08</p><h2>WEBHOOKS — EVENTS FROM ANOTHER SYSTEM</h2><p>A payment provider may send an HTTP webhook when a payment succeeds. Treat the request as untrusted until its signature has been verified using the provider's exact documented algorithm, timestamp and raw-body procedure.</p><pre><code>POST /api/v1/webhooks/payment
+{
+  "event": "payment.succeeded",
+  "paymentId": "payment_123",
+  "amount": 1500,
+  "currency": "INR"
+}</code></pre><p>Many providers use HMAC signatures. This illustrative helper compares fixed-length digests in constant time; real providers may sign a timestamp plus payload, use a different encoding or require a provider SDK.</p><pre><code>import crypto from "node:crypto";
+
+function verifySignature(payload: Buffer, signature: string, secret: string) {
+  const expected = crypto.createHmac("sha256", secret)
+    .update(payload).digest("hex");
+  const received = Buffer.from(signature, "hex");
+  const expectedBytes = Buffer.from(expected, "hex");
+  if (received.length !== expectedBytes.length) return false;
+  return crypto.timingSafeEqual(received, expectedBytes);
+}</code></pre><p>For providers that sign exact request bytes, register the raw-body route before the general JSON parser:</p><pre><code>app.post("/api/v1/webhooks/payment",
+  express.raw({ type: "application/json" }),
+  paymentWebhookController.handle
+);
+app.use(express.json());</code></pre><p>Verify the signature, validate the event, enforce uniqueness on the provider event ID, process it idempotently and acknowledge promptly. Providers retry delivery, so duplicate webhook events are normal. Never trust a JSON field that merely claims a payment succeeded.</p></section>
+<section class="chapter" id="p9"><p class="label">PART 09</p><h2>WEBSOCKETS AND SOCKET.IO</h2><p>WebSockets provide a persistent, two-way channel. Socket.IO offers an event-based layer with rooms, reconnection behavior and fallback transports; it is not the same protocol as a raw WebSocket implementation.</p><pre><code>npm install socket.io socket.io-client
+
+// src/server.ts
+import { createServer } from "node:http";
+import { Server } from "socket.io";
+import app from "./app";
+
+const httpServer = createServer(app);
+const io = new Server(httpServer, {
+  cors: { origin: process.env.FRONTEND_URL }
+});
+
+io.on("connection", socket =&gt; {
+  console.log("Connected", socket.id);
+  socket.on("disconnect", () =&gt; console.log("Disconnected", socket.id));
+});
+
+httpServer.listen(3000);</code></pre><p>After an appointment is confirmed, a server may emit a small event to an authorized room:</p><pre><code>io.to("department:cardiology").emit("appointment:updated", {
+  appointmentId: "appointment_001",
+  status: "CONFIRMED"
+});</code></pre><p>Authenticate the socket handshake, authorize room membership on the server and verify the user is entitled to see the event. Never let a client join any room simply by submitting its name. Avoid broadcasting confidential clinical details.</p></section>
+<section class="chapter" id="p10"><p class="label">PART 10</p><h2>CONNECT THE REACT FRONTEND</h2><pre><code>import { useEffect } from "react";
+import { io } from "socket.io-client";
+
+export function AppointmentDashboard() {
+  useEffect(() =&gt; {
+    const socket = io(import.meta.env.VITE_API_URL, {
+      auth: { token: getAccessToken() }
+    });
+
+    const handleUpdate = (data: unknown) =&gt; {
+      console.log("Authorized appointment update", data);
+    };
+
+    socket.on("appointment:updated", handleUpdate);
+    return () =&gt; {
+      socket.off("appointment:updated", handleUpdate);
+      socket.disconnect();
+    };
+  }, []);
+
+  return &lt;h1&gt;Appointment Dashboard&lt;/h1&gt;;
+}</code></pre><p><code>getAccessToken()</code> represents your existing secure authentication integration; it is not a built-in browser function. Validate event payloads before using them and update React state through a controlled data layer. Cleanup removes the listener and closes this component's connection.</p></section>
+<section class="chapter" id="p11"><p class="label">PART 11</p><h2>POLLING VS SERVER-SENT EVENTS VS WEBSOCKETS</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Technology</th><th>Direction</th><th>Good fit</th></tr></thead><tbody><tr><td>Polling</td><td>Client repeatedly asks</td><td>Simple status checks</td></tr><tr><td>Long polling</td><td>Server holds a request until update/timeout</td><td>Some legacy push-like workflows</td></tr><tr><td>Server-Sent Events</td><td>Server → client</td><td>Live feeds and status streams</td></tr><tr><td>WebSockets</td><td>Two-way</td><td>Interactive real-time features</td></tr></tbody></table></div><pre><code>setInterval(async () =&gt; {
+  const response = await fetch("/api/v1/appointments/status");
+  if (!response.ok) return;
+  const data = await response.json();
+  console.log(data);
+}, 5000);</code></pre><p>One thousand clients polling every five seconds create approximately 1,000 ÷ 5 = 200 requests per second, even when nothing changes. WebSockets and SSE reduce repeated requests for push-style updates but introduce connection, authorization, reconnection and scaling concerns. Choose the simplest option that meets the requirement.</p></section>
+<section class="chapter" id="p12"><p class="label">PART 12</p><h2>EVENT-DRIVEN ARCHITECTURE</h2><p>An event describes something that has already happened. A command asks the system to do something.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Command</th><th>Event</th></tr></thead><tbody><tr><td><code>BookAppointment</code></td><td><code>AppointmentBooked</code></td></tr><tr><td><code>GenerateReport</code></td><td><code>ReportGenerated</code></td></tr><tr><td><code>CollectPayment</code></td><td><code>PaymentCollected</code></td></tr></tbody></table></div><p>After an appointment is committed, independent consumers may schedule reminders, send notifications, write audit records or update an operational dashboard. Avoid coupling all of these actions directly to one controller.</p><pre><code>type AppointmentBookedEvent = {
+  appointmentId: string;
+  patientId: string;
+  doctorId: string;
+  scheduledAt: string;
+};</code></pre></section>
+<section class="chapter" id="p13"><p class="label">PART 13</p><h2>THE TRANSACTIONAL OUTBOX PATTERN</h2><p>What if PostgreSQL saves the appointment but Redis is down before the event is published? The appointment exists, but no notification job was queued. The outbox pattern stores the business change and an event record in the same database transaction.</p><pre><code>model OutboxEvent {
+  id          String   @id @default(cuid())
+  eventType   String
+  payload     Json
+  createdAt   DateTime @default(now())
+  processedAt DateTime?
+  attempts    Int      @default(0)
+
+  @@index([processedAt, createdAt])
+}</code></pre><pre><code>await prisma.$transaction(async tx =&gt; {
+  const appointment = await tx.appointment.create({
+    data: { patientId, doctorId, scheduledAt }
+  });
+
+  await tx.outboxEvent.create({
+    data: {
+      eventType: "APPOINTMENT_BOOKED",
+      payload: {
+        appointmentId: appointment.id,
+        patientId,
+        doctorId
+      }
+    }
+  });
+});</code></pre><p>A separate publisher reads pending outbox rows, publishes them to the queue and marks them processed. If it crashes after publishing but before marking the row, it may publish again. Consumers must therefore deduplicate or be idempotent. The outbox closes the database/queue dual-write gap; it does not magically guarantee exactly-once side effects.</p></section>
+<section class="chapter" id="p14"><p class="label">PART 14</p><h2>MONITORING THE BACKEND</h2><p>Track request volume, latency, error rates, database query duration, Redis latency, queue depth, failed jobs, worker utilization, WebSocket connections, CPU and memory.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Metric</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>p50</td><td>50% of requests finish at or below this value</td><td>80 ms</td></tr><tr><td>p95</td><td>95% finish at or below this value</td><td>400 ms</td></tr><tr><td>p99</td><td>99% finish at or below this value</td><td>1,500 ms</td></tr></tbody></table></div><p>Average latency can hide a slow tail. Use percentiles, error rate and throughput together, and avoid logging access tokens, payment credentials or unnecessary medical information.</p></section>
+<section class="chapter" id="p15"><p class="label">PART 15</p><h2>BUILD A HOSPITAL NOTIFICATION WORKFLOW</h2><ol><li>Appointment confirmation is validated and committed.</li><li>An outbox event is written in the same database transaction.</li><li>A publisher sends the event to the notification queue.</li><li>A worker sends the approved email or SMS through a provider.</li><li>Delivery status and safe diagnostic details are recorded.</li><li>An authorized dashboard room receives a minimal real-time update.</li></ol><p>Verify recipient details and preferences. Respect applicable consent and privacy requirements. Avoid putting diagnoses, test results or other sensitive clinical information in ordinary SMS, email or broad real-time events.</p></section>
+<section class="chapter" id="p16"><p class="label">PART 16</p><h2>WORKER THROUGHPUT MATHEMATICS</h2><p>Suppose 600 reports must be processed and one worker completes five reports per minute:</p><div class="formula">600 ÷ 5 = 120 minutes with one worker</div><p>With four workers and ideal scaling:</p><div class="formula">600 ÷ (5 × 4) = 30 minutes</div><p>Real performance can be limited by CPU, database connections, storage throughput, external rate limits and uneven job duration. More workers do not always mean faster completion.</p><div class="calculator"><h3>Background worker calculator</h3><label for="taskCount">Number of tasks</label><input id="taskCount" type="number" min="1" max="1000000" value="900"><label for="taskRate">Tasks per worker / minute</label><input id="taskRate" type="number" min="0.1" max="100000" step="0.1" value="15"><label for="workerCount">Number of workers</label><input id="workerCount" type="number" min="1" max="1000" value="5"><p class="calc-output" id="workerEstimate" aria-live="polite">Estimated processing time: 12.00 minutes</p><p class="calc-note">Ideal estimate; assumes every worker maintains the selected throughput.</p></div></section>
+<section class="chapter" id="project"><p class="label">YOUR PRACTICAL PROJECT</p><h2>BUILD A HOSPITAL BACKGROUND-PROCESSING SYSTEM</h2><p id="projectCount">0 / 6 completed</p><div class="progress-track"><span id="projectBar"></span></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project><span>Connect Node.js to Redis using environment-based configuration.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Create a BullMQ queue, worker, retries and failed-job handling.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Make report generation idempotent and expose job status.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Cache department reference data and invalidate it after updates.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Verify webhook signatures and deduplicate provider event IDs.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Build authenticated Socket.IO rooms and a transactional outbox publisher.</span></label></div><button class="reset-homework" id="resetProject" type="button">Reset project checklist</button></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>LESSON 055 EXAMINATION</h2><p id="examIntro">0/8 answered · Pass mark: 6/8</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><h3>1. What does a Promise represent?</h3><label><input type="radio" name="q1" value="a"> A CSS animation</label><label><input type="radio" name="q1" value="b"> An eventual asynchronous result</label><label><input type="radio" name="q1" value="c"> A database table</label></div>
+<div class="question" data-answer="b"><h3>2. Why use a background job queue?</h3><label><input type="radio" name="q2" value="a"> To make CSS faster</label><label><input type="radio" name="q2" value="b"> To process long-running work outside the request cycle</label><label><input type="radio" name="q2" value="c"> To remove the database</label></div>
+<div class="question" data-answer="a"><h3>3. What is Redis commonly used for?</h3><label><input type="radio" name="q3" value="a"> Caching and queue infrastructure</label><label><input type="radio" name="q3" value="b"> Writing HTML</label><label><input type="radio" name="q3" value="c"> Replacing all security checks</label></div>
+<div class="question" data-answer="b"><h3>4. What is a cache hit?</h3><label><input type="radio" name="q4" value="a"> A cache server crashes</label><label><input type="radio" name="q4" value="b"> Requested data is found in cache</label><label><input type="radio" name="q4" value="c"> A database row is deleted</label></div>
+<div class="question" data-answer="b"><h3>5. Why verify webhook signatures?</h3><label><input type="radio" name="q5" value="a"> To change JSON formatting</label><label><input type="radio" name="q5" value="b"> To verify sender authenticity and payload integrity</label><label><input type="radio" name="q5" value="c"> To increase image quality</label></div>
+<div class="question" data-answer="b"><h3>6. What does a WebSocket provide?</h3><label><input type="radio" name="q6" value="a"> Only file compression</label><label><input type="radio" name="q6" value="b"> A persistent two-way communication channel</label><label><input type="radio" name="q6" value="c"> A SQL migration</label></div>
+<div class="question" data-answer="a"><h3>7. What is the transactional outbox pattern for?</h3><label><input type="radio" name="q7" value="a"> Committing business data and its event record atomically</label><label><input type="radio" name="q7" value="b"> Making passwords shorter</label><label><input type="radio" name="q7" value="c"> Removing all retries</label></div>
+<div class="question" data-answer="a"><h3>8. Why should background jobs be idempotent?</h3><label><input type="radio" name="q8" value="a"> Jobs can be retried or delivered more than once</label><label><input type="radio" name="q8" value="b"> Jobs never fail</label><label><input type="radio" name="q8" value="c"> Redis cannot store data</label></div>
+<div class="exam-actions"><button type="submit">Submit examination</button><button class="secondary" type="button" id="retryExam">Retry exam</button></div><p class="exam-result" id="examResult" aria-live="polite">Your result will appear here.</p></form></section>
+<section class="chapter"><p class="label">LESSON COMPLETE</p><h2>WHAT YOU CAN NOW DO</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Skill gained</th></tr></thead><tbody><tr><td>Async JavaScript</td><td>Coordinate I/O without blocking the event loop</td></tr><tr><td>Queues + workers</td><td>Move long-running tasks out of HTTP requests</td></tr><tr><td>Retries + idempotency</td><td>Handle failures and duplicate execution safely</td></tr><tr><td>Redis caching</td><td>Reduce repeated database reads</td></tr><tr><td>Webhooks</td><td>Verify and deduplicate external events</td></tr><tr><td>WebSockets</td><td>Send authorized real-time updates</td></tr><tr><td>Outbox + monitoring</td><td>Improve event reliability and observe performance</td></tr></tbody></table></div><div class="callout"><strong>Next:</strong> Lesson 056 — System Design From Zero to Advanced: Load Balancing, Horizontal Scaling, Reverse Proxies, Database Replication, Read/Write Splitting, Sharding, CDN, Microservices and a Scalable Hospital System.</div></section>
+<section class="chapter next-lesson"><p class="label">COMING NEXT</p><h2>LESSON 056 — SYSTEM DESIGN & SCALABILITY</h2><p>Scale the hospital platform with load balancing, replication, caching layers, CDNs and architecture trade-offs.</p><a class="lesson-link" href="../index.html#curriculum">Back to the curriculum <span>↗</span></a></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-054.html">← Previous: Lesson 054</a><a href="../index.html#curriculum">All lessons ↑</a><span>JavaScript University · Learn · Practise · Build</span></footer>
+</body></html>

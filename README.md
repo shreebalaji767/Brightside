@@ -13,7 +13,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 ## What is included
 
-- **54 published lessons**, numbered 001–054, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
+- **55 published lessons**, numbered 001–055, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
 - **Practical JavaScript:** browser interfaces, APIs, Node.js, Express, SQL, PostgreSQL, authentication, and React.
 - **Mathematics alongside coding:** arithmetic, percentages, precision, calculations, and applied problem-solving.
 - **Interactive Practice Lab:** edit JavaScript, run it in a restricted browser frame, inspect output, complete challenges, and save exercises in the current browser.
@@ -148,4 +148,12 @@ Lesson 052 covers ACID, race conditions, atomic conditional updates, database co
 ### Lesson 053 — Database Security and Disaster Recovery
 
 Lesson 053 covers authentication and authorization, RBAC and resource-level access, secure Express middleware, Argon2id password hashing, SQL injection prevention, PostgreSQL row-level security, database grants, encryption, secrets management, audit logging, PostgreSQL backups, RPO/RTO, PITR, web security controls and security testing.
-\n\n### Lesson 054 — REST APIs and Hospital Backend Design\n\nLesson 054 covers HTTP requests and responses, GET/POST/PUT/PATCH/DELETE, status codes, REST resource design, Express + TypeScript architecture, Zod validation, controllers/services/repositories, offset and cursor pagination, filtering, allowlisted sorting, consistent errors, API versioning, authorization, rate limiting, safe appointment booking, payment idempotency, API testing, OpenAPI and throughput mathematics.\n
+
+
+### Lesson 054 — REST APIs and Hospital Backend Design
+
+Lesson 054 covers HTTP requests and responses, GET/POST/PUT/PATCH/DELETE, status codes, REST resource design, Express + TypeScript architecture, Zod validation, controllers/services/repositories, offset and cursor pagination, filtering, allowlisted sorting, consistent errors, API versioning, authorization, rate limiting, safe appointment booking, payment idempotency, API testing, OpenAPI and throughput mathematics.
+
+### Lesson 055 — Advanced API Engineering and Real-Time Hospital Systems
+
+Lesson 055 covers synchronous and asynchronous execution, Promises, async/await, background jobs, BullMQ and Redis queues, retries and exponential backoff, idempotent workers, caching and invalidation, webhook signature verification and deduplication, Socket.IO/WebSockets, polling versus SSE, event-driven architecture, the transactional outbox pattern, monitoring, latency percentiles and worker-throughput calculations.
