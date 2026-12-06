@@ -52,7 +52,7 @@
   ];
   const questions = [
     {id:"q1",q:"Which keyword declares a variable that can be reassigned?",a:["const","let","return"],correct:1,why:"let declares a block-scoped variable that can be reassigned."},
-    {id:"q2",q:"What does 2 + " + "`3`" + " produce in JavaScript?",a:["5","23","NaN"],correct:1,why:"When one operand is a string, + performs concatenation: \"2\" + \"3\"."},
+    {id:"q2",q:"What does 2 + \"3\" produce in JavaScript?",a:["5","23","NaN"],correct:1,why:"When one operand is a string, + performs concatenation: \"2\" + \"3\"."},
     {id:"q3",q:"Which array method adds an item to the end?",a:["push()","pop()","shift()"],correct:0,why:"push() adds one or more items to the end of an array."},
     {id:"q4",q:"What is the result of Boolean(0)?",a:["true","false","undefined"],correct:1,why:"Zero is a falsy value, so Boolean(0) is false."},
     {id:"q5",q:"Which symbol checks strict equality?",a:["=","==","==="],correct:2,why:"=== compares value and type without automatic type conversion."}
