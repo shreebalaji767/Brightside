@@ -1,4 +1,4 @@
-const CACHE = "js-university-v68";
+const CACHE = "js-university-v69";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./homepage.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
