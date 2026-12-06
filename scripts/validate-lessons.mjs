@@ -27,8 +27,9 @@ function walk(dir) {
 function stripExamples(html) {
   return html
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<(pre|code|textarea|script|style|template)\b[\s\S]*?<\/\1\s*>/gi, "")
-    .replace(/<script\b[^>]*\/\s*>/gi, "");
+    .replace(/<(pre|code|textarea|style|template)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi, (_, attributes) =>
+      /\bsrc\s*=/.test(attributes) ? "<script" + attributes + "></script>" : "");
 }
 
 function localPath(sourceFile, rawReference) {
@@ -49,8 +50,7 @@ function localPath(sourceFile, rawReference) {
 }
 
 function extractAttributes(markup, attribute) {
-  const escaped = attribute.replace(/[|\\{}()[\]^$+*?.-]/g, "\\$&");
-  return [...markup.matchAll(new RegExp("\\b" + escaped + "=[\\"']([^\\"']*)[\\"']", "gi"))]
+  return [...markup.matchAll(new RegExp("(?:^|\\s)" + attribute + "=[\\"']([^\\"']*)[\\"']", "gi"))]
     .map(match => match[1]);
 }
 
