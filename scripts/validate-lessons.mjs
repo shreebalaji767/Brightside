@@ -26,14 +26,14 @@ function walk(dir) {
 
 function stripExamples(html) {
   return html
-    .replace(/<!--[\\s\\S]*?-->/g, "")
-    .replace(/<pre\\b([^>]*)>([\\s\\S]*?)<\\/pre\\s*>/gi, (_, attributes, body) =>
-      /<code\\b/i.test(body) ? "" : "<pre" + attributes + "></pre>")
-    .replace(/<(code|style|template)\\b[\\s\\S]*?<\\/\\1\\s*>/gi, "")
-    .replace(/<textarea\\b([^>]*)>[\\s\\S]*?<\\/textarea\\s*>/gi, (_, attributes) =>
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<pre\b([^>]*)>([\s\S]*?)<\/pre\s*>/gi, (_, attributes, body) =>
+      /<code\b/i.test(body) ? "" : "<pre" + attributes + "></pre>")
+    .replace(/<(code|style|template)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<textarea\b([^>]*)>[\s\S]*?<\/textarea\s*>/gi, (_, attributes) =>
       "<textarea" + attributes + "></textarea>")
-    .replace(/<script\\b([^>]*)>[\\s\\S]*?<\\/script\\s*>/gi, (_, attributes) =>
-      /\\bsrc\\s*=/.test(attributes) ? "<script" + attributes + "></script>" : "")
+    .replace(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi, (_, attributes) =>
+      /\bsrc\s*=/.test(attributes) ? "<script" + attributes + "></script>" : "")
     .replace(/&lt;[^&]*?&gt;/gi, "");
 }
 
