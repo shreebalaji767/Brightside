@@ -6,7 +6,8 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 [![Repository validation](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml/badge.svg)](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml)
 
-- **Live site / landing page:** https://shreebalaji767.github.io/Brightside/\n- **Landing page:** Beginner-friendly overview, course roadmap, learning benefits, curriculum discovery, progress dashboard, practice lab and FAQs.
+- **Live site / landing page:** https://shreebalaji767.github.io/Brightside/
+- **Landing page:** Beginner-friendly overview, course roadmap, learning benefits, curriculum discovery, progress dashboard, practice lab and FAQs.
 - **Curriculum:** https://shreebalaji767.github.io/Brightside/#curriculum
 - **Practice Lab:** https://shreebalaji767.github.io/Brightside/practice.html
 - **Repository:** https://github.com/shreebalaji767/Brightside
@@ -40,7 +41,8 @@ The current published sequence is:
 | 050 | Advanced relational database design: normalization, keys, constraints, hospital relationships, indexes, query plans, billing and concurrency |
 | 051 | Advanced SQL: JOINs, aggregation, subqueries, CTEs, window functions, reporting and query optimization |
 | 052 | Database transactions, ACID, concurrency, locks, isolation, deadlocks, optimistic locking and idempotent payments |
-| 053 | Database security: authentication, authorization, RLS, SQL injection defense, encryption, audit logs, backups and disaster recovery |\n| 054 | REST APIs, HTTP methods and status codes, Express architecture, Zod validation, pagination, filtering, sorting, versioning, API security and hospital backend design |
+| 053 | Database security: authentication, authorization, RLS, SQL injection defense, encryption, audit logs, backups and disaster recovery |
+| 054 | REST APIs, HTTP methods and status codes, Express architecture, Zod validation, pagination, filtering, sorting, versioning, API security and hospital backend design |
 
 Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
 
