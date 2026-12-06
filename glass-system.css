@@ -2353,3 +2353,76 @@ html body :is(h1,h2,h3,p,li,a,span,strong,label,small,button){overflow-wrap:anyw
 @keyframes cq-pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}@keyframes cq-pulse{50%{box-shadow:0 0 0 7px #f5d97b22}}@keyframes cq-float{50%{transform:translateY(-5px)}}@keyframes cq-drift{50%{transform:translateX(14px)}}@keyframes cq-bounce{50%{transform:translateY(-5px)}}
 @media(max-width:480px){#campusQuest{right:12px;bottom:12px}#campusQuest .cq-panel{right:-3px;bottom:59px;padding:15px}#campusQuest .cq-world{height:225px}#campusQuest .cq-stop b{font-size:8px}#campusQuest .cq-stop small{font-size:6px}}
 @media(prefers-reduced-motion:reduce){#campusQuest *{animation:none!important;transition:none!important}}
+
+
+/* FINAL PALETTE CLEANUP v98 — remove the remaining green/teal accents.
+   Dark code editors remain dark, but use neutral charcoal instead of green-black. */
+:root{
+  --ui-ink:#17140b!important;--ui-muted:#51482d!important;
+  --ui-primary:#8b6b00!important;--ui-primary-hover:#6f5400!important;
+  --ui-primary-soft:rgba(255,224,92,.22)!important;
+  --ui-success:#8b6b00!important;--ui-success-soft:rgba(255,224,92,.25)!important;
+  --ui-line:rgba(174,139,30,.22)!important;
+}
+html body :is(.hero-panel,.roadmap,.path-panel,.flow,.engine,.free-play){
+  background:linear-gradient(145deg,rgba(255,244,190,.48),rgba(255,250,222,.32))!important;
+  color:#17140b!important;border-color:rgba(174,139,30,.24)!important;
+}
+html body :is(.hero-panel,.roadmap,.path-panel,.flow,.engine,.free-play) *{
+  color:#17140b!important;-webkit-text-fill-color:#17140b!important;
+}
+html body :is(.btn-primary,.primary,.run-button,.exam-actions button:not(.secondary),
+.exam-form button:not(.secondary),.lesson-progress-widget button,#markLessonDone,
+button[type=submit],input[type=submit]){
+  background:rgba(255,224,115,.34)!important;color:#302300!important;
+  -webkit-text-fill-color:#302300!important;border:1px solid rgba(158,119,13,.34)!important;
+}
+html body :is(.btn-primary,.primary,.run-button,.exam-actions button:not(.secondary),
+.exam-form button:not(.secondary),.lesson-progress-widget button,#markLessonDone,
+button[type=submit],input[type=submit]):hover:not(:disabled){
+  background:rgba(255,218,91,.48)!important;color:#302300!important;
+}
+html body :is(.btn-quiet,.secondary,.save-button,.hint-button,.editor-top button,
+.output-top button,.saved-exercise-actions button,#retryExam,#clearButton,#resetButton){
+  background:rgba(255,248,215,.22)!important;color:#302300!important;
+  -webkit-text-fill-color:#302300!important;border-color:rgba(158,119,13,.28)!important;
+}
+html body :is(.challenge,.challenge:hover,.challenge.active,.challenge.completed,
+.exam-form .question.correct,.question.correct,.exam-result.passed,.challenge-result.passed,
+.academy-lesson-status a.is-done,.lesson-progress-widget.completed){
+  background:rgba(255,231,143,.30)!important;color:#302300!important;
+  border-color:rgba(158,119,13,.28)!important;
+}
+html body :is(.challenge,.challenge:hover,.challenge.active,.challenge.completed,
+.exam-form .question.correct,.question.correct,.exam-result.passed,.challenge-result.passed,
+.academy-lesson-status a.is-done,.lesson-progress-widget.completed) *{
+  color:#302300!important;-webkit-text-fill-color:#302300!important;
+}
+html body :is(.academy-track span,.progress-track span,[role=progressbar]>*){
+  background:linear-gradient(90deg,#e6bd43,#f7df1e)!important;
+}
+html body :is(.exam-result,.formula,.equation,.chapter th,.lesson-table th,
+.code-inline,code:not(pre code)){
+  background:rgba(255,231,143,.24)!important;color:#302300!important;
+  border-color:rgba(158,119,13,.22)!important;
+}
+html body :is(pre,code,.code-window,.editor-card,.editor-shell,[data-code-editor],#codeEditor,#output),
+html body .editor-card textarea,html body .editor-shell textarea{
+  background-color:#252525!important;color:#f7f1d8!important;
+  -webkit-text-fill-color:#f7f1d8!important;
+}
+html body .output-card pre{background:#252525!important;color:#f7f1d8!important}
+html body :is(.code-window,.editor-card,.editor-shell,[data-code-editor]){
+  box-shadow:0 18px 42px rgba(28,24,12,.16)!important;
+}
+html body :is(.code-window,.editor-card,.editor-shell,[data-code-editor]) :is(label,span,b,strong,small){
+  color:#f7f1d8!important;-webkit-text-fill-color:#f7f1d8!important;
+}
+html body :is(.editor-top,.output-top){background:rgba(255,246,207,.12)!important;color:#f7f1d8!important}
+html body :is(.editor-top b,.output-top b){color:#f7f1d8!important}
+html body :is(.progress-track,.academy-track){background:rgba(190,154,54,.17)!important}
+html body :is(.lesson-icon,.lesson-status,.lesson-tag,.meta span,.available i,
+.roadmap-step>b,.academy-progress-stats,.challenge-tip){
+  background:rgba(255,231,143,.25)!important;color:#302300!important;
+  border-color:rgba(158,119,13,.24)!important;
+}
