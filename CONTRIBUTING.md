@@ -19,6 +19,11 @@ Thank you for helping improve JavaScript University.
 5. Add `./lessons/lesson-NNN.*` assets to `service-worker.js` and increment its cache version.
 6. Update previous/next lesson navigation.
 7. Verify that the curriculum count, progress count, links, and lesson numbering agree.
+8. Wait for the **Repository validation** GitHub Actions check to pass on the push or pull request. Fix any reported broken links, missing cache entries, numbering gaps, or JavaScript syntax errors.
+
+## Automated validation
+
+GitHub Actions runs `scripts/validate-lessons.mjs` on pushes to `main` and pull requests. It checks continuous lesson numbering, homepage and progress-tracker coverage, local HTML/CSS references, service-worker lesson assets, and JavaScript syntax with Node.js 22. The workflow can also be started manually from the repository's **Actions** tab.
 
 ## Before submitting changes
 

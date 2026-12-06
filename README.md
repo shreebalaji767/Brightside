@@ -4,6 +4,8 @@
 
 Learn the concepts, practise in an in-browser coding lab, track your progress, and build practical projects. Lessons use clear explanations, deliberately ridiculous examples, mathematics, and real-world scenarios such as patient records and hospital workflows.
 
+[![Repository validation](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml/badge.svg)](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml)
+
 - **Live site:** https://shreebalaji767.github.io/Brightside/
 - **Curriculum:** https://shreebalaji767.github.io/Brightside/#curriculum
 - **Practice Lab:** https://shreebalaji767.github.io/Brightside/practice.html
@@ -96,6 +98,10 @@ The Practice Lab runs submitted code in a restricted iframe. It is intended for 
 The live site is published with **GitHub Pages** from the repository's `main` branch. Changes pushed to the publishing source are deployed by GitHub Pages.
 
 All numbered lesson pages and their lesson-specific CSS/JavaScript files live in `lessons/`. Keep the lesson catalogue, progress tracking, navigation, and service-worker asset list in sync. Follow the existing numbered lesson template and shared styles so new lessons retain the same compact-card and glass UI.
+
+### Automated GitHub Actions checks
+
+The `Repository validation` workflow runs automatically on every push to `main` and every pull request. It checks that lesson numbers are continuous from 001, homepage links and progress tracking include every lesson, local HTML/CSS references resolve, all lesson assets are included in the service-worker cache, and every JavaScript file passes Node.js syntax checking. You can also run it manually from the **Actions** tab.
 
 ## Contributing
 
