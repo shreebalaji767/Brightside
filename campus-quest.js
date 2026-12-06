@@ -34,6 +34,7 @@
   if (!mount) return;
   mount.append(root);
   window.__campusQuestReady = true;
+  if (!isQuestPage) return;
   const $ = selector => root.querySelector(selector);
   const storageKey = "jsu_campus_quest_v1";
   const missions = [
