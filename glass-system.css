@@ -1290,3 +1290,37 @@ html body :is(pre,pre *,code,code *, .editor-card,.editor-card *, .editor-shell,
 html body :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor]) {
   background:#252525!important;
 }
+
+
+/* DEFINITIVE TYPOGRAPHY OVERRIDE: black everywhere except dark code editors. */
+html body *:not(#black-text-exemption):not(pre):not(pre *):not(.editor-card):not(.editor-card *):not(.editor-shell):not(.editor-shell *):not([data-code-editor]):not([data-code-editor] *) {
+  color:#000000!important;
+  -webkit-text-fill-color:#000000!important;
+  text-shadow:none!important;
+}
+html body ::placeholder {
+  color:#000000!important;
+  -webkit-text-fill-color:#000000!important;
+  opacity:1!important;
+}
+/* Inline code is ordinary content and must also be black. */
+html body code:not(pre code) {
+  color:#000000!important;
+  -webkit-text-fill-color:#000000!important;
+}
+/* Preserve contrast only inside actual dark code/editor surfaces. */
+html body pre:not(#black-text-exemption),
+html body pre:not(#black-text-exemption) *,
+html body .editor-card:not(#black-text-exemption),
+html body .editor-card:not(#black-text-exemption) *,
+html body .editor-shell:not(#black-text-exemption),
+html body .editor-shell:not(#black-text-exemption) *,
+html body [data-code-editor]:not(#black-text-exemption),
+html body [data-code-editor]:not(#black-text-exemption) * {
+  color:#FFFBE3!important;
+  -webkit-text-fill-color:#FFFBE3!important;
+}
+html body :is(pre,.code-window,.editor-card,.editor-shell,[data-code-editor]) {
+  background:#252525!important;
+}
+html body svg text { fill:#000000!important; }
