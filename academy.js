@@ -103,7 +103,8 @@
   }
   window.AcademyProgress = {
     markChallenge(id) { const current = read(); current.challenges[String(id)] = true; write(current); },
-    markLesson(id, details = {}) { const current = read(); current.lessons[String(id)] = { done: true, ...details, at: new Date().toISOString(), source: "exam" }; write(current); },\n    get() { return read(); },
+    markLesson(id, details = {}) { const current = read(); current.lessons[String(id)] = { done: true, ...details, at: new Date().toISOString(), source: "exam" }; write(current); },
+    get() { return read(); },
     saveExercise(title, code) { const current = read(); current.saved = current.saved || []; current.saved.unshift({ id: Date.now().toString(36), title: title || "My exercise", code, updated: new Date().toISOString() }); current.saved = current.saved.slice(0, 50); write(current); return current.saved; },
     deleteExercise(id) { const current = read(); current.saved = (current.saved || []).filter(item => item.id !== id); write(current); return current.saved; }
   };
