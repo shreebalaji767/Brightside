@@ -1,0 +1,115 @@
+# JavaScript University
+
+**A free, browser-based JavaScript learning campus — from absolute beginner to full-stack application development.**
+
+Learn the concepts, practise in an in-browser coding lab, track your progress, and build practical projects. Lessons use clear explanations, deliberately ridiculous examples, mathematics, and real-world scenarios such as patient records and hospital workflows.
+
+- **Live site:** https://shreebalaji767.github.io/Brightside/
+- **Curriculum:** https://shreebalaji767.github.io/Brightside/#curriculum
+- **Practice Lab:** https://shreebalaji767.github.io/Brightside/practice.html
+- **Repository:** https://github.com/shreebalaji767/Brightside
+
+## What is included
+
+- **41 published lessons**, numbered 001–041, with a guided path from programming fundamentals to React Router.
+- **Practical JavaScript:** browser interfaces, APIs, Node.js, Express, SQL, PostgreSQL, authentication, and React.
+- **Mathematics alongside coding:** arithmetic, percentages, precision, calculations, and applied problem-solving.
+- **Interactive Practice Lab:** edit JavaScript, run it in a restricted browser frame, inspect output, complete challenges, and save exercises in the current browser.
+- **Learning progress:** mark lessons complete, track challenge progress, and revisit lesson links from the dashboard.
+- **Installable PWA:** the site includes a web app manifest and service worker for supported browsers.
+- **Responsive glass-style interface:** compact lesson cards and consistent lesson-section styling.
+
+## Curriculum
+
+The current published sequence is:
+
+| Lessons | Topics |
+| --- | --- |
+| 001–009 | Programming foundations, variables, data types, operators, conditionals, loops, functions, arrays, and objects |
+| 010–020 | DOM, events, strings, numbers and mathematics, type conversion, debugging, scope, closures, callbacks, and higher-order functions |
+| 021–031 | Asynchronous JavaScript, promises, async/await, modules, object-oriented JavaScript, prototypes, `this`, browser storage, Fetch, and REST APIs |
+| 032–038 | Node.js, Express, databases, SQL, PostgreSQL, database design, transactions, authentication, and authorization |
+| 039–041 | Frontend development, React fundamentals, and React Router with a multi-page hospital application |
+
+Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
+
+## Run locally
+
+This is a static website. There is no npm install or build step required to browse the lessons.
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/shreebalaji767/Brightside.git
+   cd Brightside
+   ```
+2. Start a local static server. For example, with Python:
+   ```bash
+   python -m http.server 8000
+   ```
+3. Open http://localhost:8000 in your browser.
+
+You can also use a code editor's static-server extension. Serving the files over HTTP is recommended over opening `index.html` directly, especially when testing service-worker and PWA behavior.
+
+## Project structure
+
+```text
+Brightside/
+├── index.html              # Homepage and lesson catalogue
+├── homepage.css            # Homepage layout
+├── platform.css            # Shared site navigation and platform styles
+├── platform.js             # Shared homepage navigation behavior
+├── design-system.css       # Design tokens and shared foundations
+├── glass-system.css        # Shared glass UI and compact lesson-card styling
+├── academy.css             # Progress dashboard styling
+├── academy.js              # Lesson completion and progress tracking
+├── practice.html           # Browser-based coding lab
+├── practice.css
+├── practice.js
+├── lesson.css              # Shared lesson styles
+├── lesson-platform.css     # Shared lesson navigation/layout
+├── lesson.js               # Shared lesson behavior
+├── lesson-NNN.html         # Individual lesson content
+├── lesson-NNN.css          # Lesson-specific styling
+├── lesson-NNN.js           # Lesson-specific interactions
+├── javascript-logo.png     # Site logo and app icon
+├── manifest.webmanifest    # PWA manifest
+├── pwa.js                  # Install prompt and service-worker registration
+└── service-worker.js       # Offline asset cache
+```
+
+Not every early lesson has a separate CSS or JavaScript file; files are added where a lesson needs its own styling or interaction.
+
+## How progress and saved exercises work
+
+The learning dashboard and Practice Lab store progress and saved snippets in the browser's `localStorage`. This means:
+
+- Progress is local to the browser and device being used.
+- Clearing site data or browser storage can remove that progress.
+- Progress does not currently sync between devices or accounts.
+- Do not save passwords, patient-identifiable information, or other sensitive data in practice snippets.
+
+The Practice Lab runs submitted code in a restricted iframe. It is intended for learning, not for executing untrusted production code or handling confidential information.
+
+## Publishing
+
+The live site is published with **GitHub Pages** from the repository's `main` branch. Changes pushed to the publishing source are deployed by GitHub Pages.
+
+When adding a lesson, keep the lesson catalogue, progress tracking, navigation, and service-worker asset list in sync. Follow the existing numbered lesson template and shared styles so new lessons retain the same compact-card and glass UI.
+
+## Contributing
+
+For a lesson addition or site change:
+
+1. Keep existing navigation and visual design consistent.
+2. Use the next available lesson number; do not reuse an existing number.
+3. Add lesson files only when needed and link them from the curriculum.
+4. Update `academy.js` so progress tracking includes the new lesson.
+5. Update `service-worker.js` and its cache version when cached assets change.
+6. Check links, lesson numbering, responsive layout, and browser-console errors before publishing.
+7. Do not add images or external image links to lessons unless they are specifically requested.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the project checklist.
+
+## License
+
+No license has been declared for this repository yet. Unless a license is added, the default copyright rules apply; do not assume the code or lesson content is licensed for reuse.
