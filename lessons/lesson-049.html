@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 049: connect Express and TypeScript to PostgreSQL with Prisma ORM, relational models, migrations, queries, transactions, indexes and database tests.">
+<title>Lesson 049 — Prisma ORM + PostgreSQL + TypeScript | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-049.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=3">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-049.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html#curriculum">Curriculum</a><a href="lesson-048.html">Lesson 048</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 049 · INTERMEDIATE → ADVANCED</p><h1>Database Integration with Prisma ORM + PostgreSQL + TypeScript: <em>give the hospital API a memory that survives a restart</em></h1><p class="subtitle">Connect Express to PostgreSQL, model patients and appointments, run migrations, write type-safe queries, handle relations, transactions, indexes and integration tests.</p><div class="meta"><span>TYPESCRIPT</span><span>POSTGRESQL</span><span>PRISMA ORM</span><span>DATABASES</span><span>26 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 048, our patient repository used an array. It worked until the server restarted. Then the hospital's entire patient list performed the world's least impressive magic trick: <strong>now you see it, now you don't.</strong></p><pre><code>const patients: PatientRecord[] = [];</code></pre><div class="callout"><strong>Today's mission:</strong> replace temporary memory with persistent PostgreSQL storage, while keeping the routes → controllers → services → repositories architecture. Use synthetic records only. This lesson teaches database integration; it is not a production-ready healthcare system.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#part-1">What is a database?</a><a href="#part-2">PostgreSQL vs Prisma</a><a href="#part-3">Install PostgreSQL</a><a href="#part-4">Install Prisma</a><a href="#part-5">Connect the database</a><a href="#part-6">Patient model</a><a href="#part-7">Appointment relation</a><a href="#part-8">Migrations</a><a href="#part-9">Prisma client</a><a href="#part-10">Repository</a><a href="#part-11">Service + controllers</a><a href="#part-12">Query patients</a><a href="#part-13">Related records</a><a href="#part-14">Create appointments</a><a href="#part-15">Update + delete</a><a href="#part-16">Transactions</a><a href="#part-17">Indexes</a><a href="#part-18">Pagination</a><a href="#part-19">Security</a><a href="#part-20">Integration tests</a><a href="#part-21">Storage mathematics</a><a href="#part-22">Debugging</a><a href="#part-23">Connection lifecycle</a><a href="#part-24">Mini project</a><a href="#homework">Homework</a><a href="#exam">Quiz</a></nav>
+<section class="chapter" id="part-1"><p class="label">PART 01</p><h2>WHAT IS A DATABASE?</h2><p>A database is an organized system for storing, finding and changing information. Imagine a hospital filing room with separate cabinets for patients, doctors, appointments and invoices. A relational database stores data in tables and connects related rows using keys.</p><h3>Patients</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>id</th><th>name</th><th>age</th></tr></thead><tbody><tr><td>P001</td><td>Aarav Sharma</td><td>32</td></tr><tr><td>P002</td><td>Meera Gupta</td><td>26</td></tr><tr><td>P003</td><td>Kabir Singh</td><td>45</td></tr></tbody></table></div><h3>Appointments</h3><div class="table-wrap"><table class="lesson-table"><thead><tr><th>id</th><th>patientId</th><th>doctorName</th></tr></thead><tbody><tr><td>A001</td><td>P001</td><td>Dr. Rao</td></tr><tr><td>A002</td><td>P001</td><td>Dr. Mehta</td></tr><tr><td>A003</td><td>P002</td><td>Dr. Rao</td></tr></tbody></table></div><p>Patient P001 has two appointments. We store the patient once and reference that patient from each appointment. We do not photocopy their entire profile into every appointment row. Less duplication, fewer inconsistencies, happier databases.</p></section>
+<section class="chapter" id="part-2"><p class="label">PART 02</p><h2>POSTGRESQL VS PRISMA: TWO DIFFERENT JOBS</h2><div class="comparison-grid"><article><h3>PostgreSQL</h3><p>The database engine. It stores records, enforces constraints, executes SQL, manages indexes and coordinates transactions.</p></article><article><h3>Prisma ORM</h3><p>A developer toolkit and ORM. Its schema describes models and its generated client lets TypeScript query supported databases with typed APIs.</p></article></div><p>Think: PostgreSQL is the hospital's actual records vault. Prisma is the organized clerk and typed interface you use to communicate with it. TypeScript is the supervisor catching many mistakes before runtime. PostgreSQL can work without Prisma; Prisma can connect to other supported databases too.</p></section>
+<section class="chapter" id="part-3"><p class="label">PART 03</p><h2>INSTALL POSTGRESQL AND CREATE A DATABASE</h2><p>Install PostgreSQL using the <a href="https://www.postgresql.org/download/" target="_blank" rel="noopener">official PostgreSQL downloads</a>, or use a managed PostgreSQL provider. The local development server commonly listens on port <code>5432</code>.</p><p>Create a database using <code>psql</code> or a database GUI such as pgAdmin:</p><pre><code>CREATE DATABASE hospital_db;</code></pre><p>This creates the database container. It does not create your Patient or Appointment tables yet. Those tables will come from Prisma migrations.</p><div class="callout"><strong>Connection checklist:</strong> PostgreSQL is running, the database exists, your username/password work, and the application can reach the host and port. Never paste real credentials into a public repository.</div></section>
+<section class="chapter" id="part-4"><p class="label">PART 04</p><h2>INSTALL PRISMA IN THE EXPRESS PROJECT</h2><p>Inside the existing <code>hospital-api</code> project, install Prisma CLI, Prisma Client and the PostgreSQL driver adapter. This lesson uses the modern Prisma 7-style configuration; keep the CLI, generated client and adapter versions compatible.</p><pre><code>npm install @prisma/client @prisma/adapter-pg pg
+npm install -D prisma @types/pg
+npx prisma init</code></pre><p>A typical project structure:</p><pre><code>hospital-api/
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/
+├── prisma.config.ts
+├── src/
+│   ├── generated/prisma/       # generated client output
+│   ├── config/prisma.ts
+│   └── modules/patients/
+│       ├── patient.routes.ts
+│       ├── patient.controller.ts
+│       ├── patient.service.ts
+│       ├── patient.repository.ts
+│       └── patient.schema.ts
+├── .env
+├── .gitignore
+└── package.json</code></pre><p>Generated code is output from Prisma. Do not hand-edit generated client files. Ensure your build process generates the client before compiling application imports.</p></section>
+<section class="chapter" id="part-5"><p class="label">PART 05</p><h2>CONFIGURE THE DATABASE CONNECTION</h2><p>Put the connection string in your local <code>.env</code> file:</p><pre><code>DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/hospital_db?schema=public"</code></pre><p>Replace the username, password, host and database with your own values. Add <code>.env</code> to <code>.gitignore</code>. Use a secret manager or deployment environment variables outside local development.</p><p>In <code>prisma/schema.prisma</code>, configure the generator and datasource:</p><pre><code>generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}</code></pre><p>In the project-root <code>prisma.config.ts</code>:</p><pre><code>import "dotenv/config";
+import { defineConfig, env } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations"
+  },
+  datasource: {
+    url: env("DATABASE_URL")
+  }
+});</code></pre><div class="callout"><strong>Prisma 7 important detail:</strong> the CLI connection URL is configured in <code>prisma.config.ts</code>. The runtime PostgreSQL connection below uses the <code>@prisma/adapter-pg</code> driver adapter. Older Prisma versions have different configuration conventions; do not mix setup instructions from different major versions.</div></section>
+<section class="chapter" id="part-6"><p class="label">PART 06</p><h2>CREATE THE PATIENT MODEL</h2><p>A Prisma model describes a table. Add this to <code>schema.prisma</code>:</p><pre><code>model Patient {
+  id           String        @id @default(uuid())
+  name         String
+  age          Int
+  gender       String
+  phone        String
+  email        String?       @unique
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+
+  @@index([name])
+}</code></pre><ul><li><code>String</code> and <code>Int</code> are field types.</li><li><code>@id</code> marks the primary key.</li><li><code>@default(uuid())</code> generates a unique identifier.</li><li><code>String?</code> makes a field optional (nullable).</li><li><code>@unique</code> adds a uniqueness constraint; multiple NULL values are generally allowed by PostgreSQL's unique-index behavior.</li><li><code>@default(now())</code> sets creation time; <code>@updatedAt</code> is maintained by Prisma on updates.</li><li><code>Appointment[]</code> represents the one-to-many relation.</li></ul><div class="callout"><strong>Real-world modeling note:</strong> an age changes every birthday. Production patient records commonly store a date of birth and calculate age when needed. We keep <code>age</code> here to match the beginner example; do not treat this simplified model as a clinical data standard.</div></section>
+<section class="chapter" id="part-7"><p class="label">PART 07</p><h2>CREATE THE APPOINTMENT MODEL AND FOREIGN KEY</h2><pre><code>enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model Appointment {
+  id        String            @id @default(uuid())
+  date      DateTime
+  reason    String
+  status    AppointmentStatus @default(SCHEDULED)
+  patientId String
+  patient   Patient           @relation(
+    fields: [patientId],
+    references: [id],
+    onDelete: Restrict
+  )
+  createdAt DateTime          @default(now())
+
+  @@index([patientId, date])
+}</code></pre><p><code>patientId</code> is the foreign-key scalar field. The relation tells Prisma and PostgreSQL that it references <code>Patient.id</code>. A foreign key prevents an appointment from pointing to a patient row that does not exist. <code>onDelete: Restrict</code> prevents deleting a patient while related appointments remain.</p><div class="callout"><strong>One-to-many:</strong> one Patient has many Appointments; each Appointment belongs to one Patient. The foreign key lives on the “many” side. The <code>appointments</code> list is a relation field in Prisma, not a separate array column in PostgreSQL.</div></section>
+<section class="chapter" id="part-8"><p class="label">PART 08</p><h2>MIGRATIONS: VERSION-CONTROL YOUR DATABASE SHAPE</h2><p>Generate and apply the first development migration:</p><pre><code>npx prisma migrate dev --name init
+npx prisma generate</code></pre><p>The migration creates SQL files in <code>prisma/migrations</code> and applies the change to your development database. Commit migration files to version control so teammates and deployment environments can reproduce the schema.</p><ul><li><code>migrate dev</code>: create and apply migrations during development.</li><li><code>migrate deploy</code>: apply already-created migrations in deployment environments.</li><li><code>db push</code>: synchronize schema without creating migration history; useful for prototyping, not a replacement for a reviewed production migration strategy.</li></ul><p>When you change a model, create another migration with a meaningful name, inspect the generated SQL, test it and then commit it. Do not casually edit an already-applied production migration.</p></section>
+<section class="chapter" id="part-9"><p class="label">PART 09</p><h2>CREATE ONE SHARED PRISMA CLIENT</h2><p>Create <code>src/config/prisma.ts</code>. With Prisma 7's PostgreSQL driver adapter:</p><pre><code>import "dotenv/config";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../generated/prisma/client.js";
+
+const connectionString = process.env.DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error("DATABASE_URL is not configured");
+}
+
+const adapter = new PrismaPg({ connectionString });
+
+export const prisma = new PrismaClient({ adapter });</code></pre><p>Reuse this client across your application modules. Do not construct a new PrismaClient for every HTTP request. Each process should have a deliberate connection-pool strategy appropriate to its runtime and deployment topology.</p></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>REPLACE THE IN-MEMORY REPOSITORY</h2><p>Delete the array-based implementation and make the repository call Prisma. This layer isolates persistence details from the service and controller.</p><pre><code>import { prisma } from "../../config/prisma.js";
+
+export const patientRepository = {
+  findAll() {
+    return prisma.patient.findMany({
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        age: true,
+        gender: true,
+        createdAt: true
+      }
+    });
+  },
+
+  findById(id: string) {
+    return prisma.patient.findUnique({
+      where: { id }
+    });
+  },
+
+  create(data: {
+    name: string;
+    age: number;
+    gender: string;
+    phone: string;
+    email?: string;
+  }) {
+    return prisma.patient.create({ data });
+  }
+};</code></pre><p><code>findMany()</code> returns many rows, <code>findUnique()</code> finds a row through a unique field, and <code>create()</code> inserts a row. These methods return Promises because database I/O takes time.</p></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>MAKE THE SERVICE AND CONTROLLER ASYNCHRONOUS</h2><p>The service delegates to the repository and can hold business rules:</p><pre><code>import { patientRepository } from "./patient.repository.js";
+import type { CreatePatientInput } from "./patient.schema.js";
+
+export const patientService = {
+  getAllPatients() {
+    return patientRepository.findAll();
+  },
+  getPatientById(id: string) {
+    return patientRepository.findById(id);
+  },
+  createPatient(input: CreatePatientInput) {
+    return patientRepository.create(input);
+  }
+};</code></pre><p>At the HTTP boundary, await the operation and pass failures to your centralized error handler:</p><pre><code>import type { Request, Response, NextFunction } from "express";
+import { patientService } from "./patient.service.js";
+
+export async function getPatients(
+  _req: Request, res: Response, next: NextFunction
+) {
+  try {
+    const patients = await patientService.getAllPatients();
+    return res.status(200).json({ success: true, data: patients });
+  } catch (error) {
+    return next(error);
+  }
+}</code></pre><p>Use the same pattern for create and get-by-ID handlers. Express 5 forwards rejected async handlers automatically; explicit <code>try/catch</code> remains useful when you need to map or add context to errors, and is required with Express 4 unless you use an async wrapper.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>QUERY PATIENTS WITH PRISMA</h2><h3>Get all</h3><pre><code>const patients = await prisma.patient.findMany();</code></pre><h3>Find by unique ID</h3><pre><code>const patient = await prisma.patient.findUnique({
+  where: { id: patientId }
+});</code></pre><h3>Filter by age</h3><pre><code>const adults = await prisma.patient.findMany({
+  where: { age: { gte: 18 } }
+});</code></pre><p><code>gte</code> means greater than or equal to. Other useful operators include <code>gt</code>, <code>lt</code>, <code>lte</code>, <code>in</code> and <code>not</code>.</p><h3>Search a name, case-insensitively</h3><pre><code>const matches = await prisma.patient.findMany({
+  where: {
+    name: {
+      contains: "Aarav",
+      mode: "insensitive"
+    }
+  }
+});</code></pre><p>Case-insensitive filtering support depends on the database provider and field type; PostgreSQL supports this mode for ordinary text fields.</p><h3>Select only the fields the endpoint needs</h3><pre><code>const list = await prisma.patient.findMany({
+  select: { id: true, name: true, age: true }
+});</code></pre><p>Use <code>select</code> to limit returned data. Do not expose every field simply because it exists in the table.</p></section>
+<section class="chapter" id="part-13"><p class="label">PART 13</p><h2>FETCH RELATED RECORDS</h2><p>Use <code>include</code> to fetch a patient and their appointments:</p><pre><code>const patient = await prisma.patient.findUnique({
+  where: { id: patientId },
+  include: {
+    appointments: {
+      orderBy: { date: "desc" },
+      take: 10
+    }
+  }
+});</code></pre><p>The result contains the patient plus up to ten related appointments. The <code>take</code> limit matters: if a patient has ten thousand historical appointments, returning all of them in one response can be expensive. Paginate large relations and verify the caller is authorized to see them.</p></section>
+<section class="chapter" id="part-14"><p class="label">PART 14</p><h2>CREATE AN APPOINTMENT FOR AN EXISTING PATIENT</h2><pre><code>const appointment = await prisma.appointment.create({
+  data: {
+    date: new Date("2026-12-10T10:00:00.000Z"),
+    reason: "General consultation",
+    patient: {
+      connect: { id: patientId }
+    }
+  }
+});</code></pre><p><code>connect</code> links the new appointment to an existing patient. If the ID does not identify a patient, Prisma reports a known request error. Validate input at the API boundary, and map expected database errors to safe HTTP responses.</p><p>You can also create a patient and nested appointment together when the business operation calls for it. For a multi-step workflow with conditions or multiple independent writes, consider a transaction.</p></section>
+<section class="chapter" id="part-15"><p class="label">PART 15</p><h2>UPDATE, DELETE OR ARCHIVE</h2><h3>Update</h3><pre><code>const updated = await prisma.patient.update({
+  where: { id: patientId },
+  data: { phone: "9876543210" }
+});</code></pre><p>If no matching row exists, Prisma throws a known request error. Catch it at an appropriate boundary and translate it to a 404 response without exposing internal details.</p><h3>Deletion needs a policy</h3><pre><code>await prisma.patient.delete({
+  where: { id: patientId }
+});</code></pre><p>Our foreign-key rule restricts deleting a patient who still has appointments. In many healthcare contexts, records should be archived or retained according to applicable law and policy, rather than casually erased.</p><pre><code>// Add to Patient:
+archivedAt DateTime?
+
+// Archive:
+await prisma.patient.update({
+  where: { id: patientId },
+  data: { archivedAt: new Date() }
+});</code></pre><p>Soft deletion is not a universal legal solution. Define retention, correction, access, audit and deletion rules with the relevant compliance and clinical stakeholders.</p></section>
+<section class="chapter" id="part-16"><p class="label">PART 16</p><h2>TRANSACTIONS: ONE LOGICAL OPERATION</h2><p>Suppose registering a patient and booking their first appointment are one business operation. If the patient insert succeeds but appointment creation fails, we do not want a half-finished result.</p><pre><code>const result = await prisma.$transaction(async (tx) =&gt; {
+  const patient = await tx.patient.create({
+    data: {
+      name: "Meera Gupta",
+      age: 26,
+      gender: "female",
+      phone: "9876543211"
+    }
+  });
+
+  const appointment = await tx.appointment.create({
+    data: {
+      date: new Date("2026-12-12T09:00:00.000Z"),
+      reason: "General consultation",
+      patient: { connect: { id: patient.id } }
+    }
+  });
+
+  return { patient, appointment };
+});</code></pre><p>If the callback completes, Prisma commits. If it throws, the transaction rolls back its database changes. The callback receives <code>tx</code>, which is the transaction-scoped client. Use it for every operation that belongs to this transaction.</p><div class="callout"><strong>Transaction rule:</strong> keep transactions short. Do not make slow external API calls, send emails or wait for user interaction while holding database locks. Those workflows need separate reliability patterns.</div></section>
+<section class="chapter" id="part-17"><p class="label">PART 17</p><h2>INDEXES: SPEED UP THE RIGHT QUERIES</h2><p>An index is an additional data structure PostgreSQL can use to locate matching rows more efficiently. The Patient model above includes <code>@@index([name])</code>; the Appointment model indexes <code>[patientId, date]</code> for a common relation-and-date query.</p><pre><code>@@index([name])
+@@index([patientId, date])</code></pre><p>After changing the schema, create and inspect a migration:</p><pre><code>npx prisma migrate dev --name add_patient_and_appointment_indexes</code></pre><p>Indexes consume storage and add work to inserts, updates and deletes. Do not index every column because a database has feelings too. Measure real query patterns and inspect plans with PostgreSQL <code>EXPLAIN (ANALYZE, BUFFERS)</code> on representative, safe test data.</p></section>
+<section class="chapter" id="part-18"><p class="label">PART 18</p><h2>PAGINATION: DO NOT DUMP THE ENTIRE HOSPITAL</h2><pre><code>const page = 2;
+const limit = 10;
+const skip = (page - 1) * limit;
+
+const [patients, total] = await prisma.$transaction([
+  prisma.patient.findMany({
+    skip,
+    take: limit,
+    orderBy: { createdAt: "desc" }
+  }),
+  prisma.patient.count()
+]);
+
+const totalPages = Math.ceil(total / limit);</code></pre><p>For page 2 with a page size of 10:</p><div class="formula">skip = (2 − 1) × 10 = 10</div><p>We skip ten rows and request the next ten. If there are 125 records, the page count is:</p><div class="formula">ceil(125 ÷ 10) = 13 pages</div><p>Validate page and limit from the request: require positive integers and cap the page size. For frequently changing data or deep pagination, cursor-based pagination can be more stable and efficient. Always use a deterministic order, ideally with a unique tie-breaker such as <code>id</code>.</p></section>
+<section class="chapter" id="part-19"><p class="label">PART 19</p><h2>DATABASE SECURITY RULES</h2><ul><li><strong>Return only intended fields.</strong> Use <code>select</code> and explicit response DTOs.</li><li><strong>Validate untrusted input.</strong> TypeScript does not validate incoming JSON at runtime.</li><li><strong>Never expose raw database errors.</strong> Return safe messages and log redacted diagnostics privately.</li><li><strong>Authorize every resource.</strong> A UUID is an identifier, not permission to view a patient's record.</li><li><strong>Protect secrets.</strong> Keep connection strings out of source control, logs and client bundles.</li><li><strong>Back up and test restores.</strong> A backup that has never been restored is only a hopeful file.</li><li><strong>Use migrations.</strong> Review and version-control database changes.</li><li><strong>Manage connections.</strong> Reuse the client and configure pooling for the deployment environment.</li><li><strong>Protect sensitive data.</strong> Use least privilege, encryption, audit trails, retention controls and synthetic data in development.</li></ul></section>
+<section class="chapter" id="part-20"><p class="label">PART 20</p><h2>TEST THE DATABASE REPOSITORY</h2><p>Integration tests talk to a real test database. Create a dedicated test database and put its URL in test environment configuration. Never run destructive test cleanup against production.</p><pre><code>import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { prisma } from "../src/config/prisma.js";
+
+describe("Patient database", () =&gt; {
+  beforeAll(async () =&gt; {
+    await prisma.patient.deleteMany();
+  });
+
+  afterAll(async () =&gt; {
+    await prisma.$disconnect();
+  });
+
+  it("creates a patient", async () =&gt; {
+    const patient = await prisma.patient.create({
+      data: {
+        name: "Aarav Sharma",
+        age: 32,
+        gender: "male",
+        phone: "9876543210"
+      }
+    });
+
+    expect(patient.name).toBe("Aarav Sharma");
+    expect(patient.age).toBe(32);
+  });
+});</code></pre><p>This is a minimal illustration, not a complete isolation strategy. In a real test suite, isolate each test with unique fixtures or a controlled transaction/database reset. Avoid concurrent tests that delete shared tables while other tests are using them. Apply migrations to the test database before running the suite.</p></section>
+<section class="chapter" id="part-21"><p class="label">PART 21</p><h2>MATHEMATICS: ESTIMATE DATABASE STORAGE</h2><p>Suppose a simplified patient row averages about 2 KB and the hospital stores 100,000 rows:</p><div class="formula">100,000 × 2 KB = 200,000 KB</div><div class="formula">200,000 ÷ 1,024 ≈ 195.31 MiB</div><p>That is an estimate for row payload only. Actual disk usage includes row and page overhead, indexes, related tables, transaction/WAL activity, backups and growth headroom.</p><p>If 1,000 new records arrive each month:</p><div class="formula">1,000 × 12 = 12,000 new records per year</div><p>Capacity planning is not just multiplying a row size. Measure real data, forecast growth, include retention and backup policies, and monitor disk usage.</p></section>
+<section class="chapter" id="part-22"><p class="label">PART 22</p><h2>COMMON ERRORS AND HOW TO DEBUG THEM</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Symptom</th><th>Possible cause / next check</th></tr></thead><tbody><tr><td>Connection refused</td><td>PostgreSQL is stopped, host/port is wrong, or network access is blocked.</td></tr><tr><td>Authentication failed</td><td>Check username, password and database authentication configuration.</td></tr><tr><td>Database does not exist</td><td>Create the database or correct the connection string.</td></tr><tr><td>Generated client missing</td><td>Run <code>npx prisma generate</code> and verify the generator output/import path.</td></tr><tr><td>Unique constraint error</td><td>The email or another unique value already exists; map the conflict safely.</td></tr><tr><td>Foreign-key error</td><td>The related patient does not exist or a delete is restricted by related rows.</td></tr><tr><td>Migration drift</td><td>Compare migration history and actual schema; do not blindly reset shared data.</td></tr></tbody></table></div><p>Read the error in development, identify which layer produced it, and fix the cause. In production, expose a safe error code/message and keep sensitive diagnostics in protected logs.</p></section>
+<section class="chapter" id="part-23"><p class="label">PART 23</p><h2>SHUT DOWN CONNECTIONS CLEANLY</h2><p>For a long-running Node server, stop accepting new work, allow in-flight requests to finish, then disconnect Prisma. A minimal signal handler illustration:</p><pre><code>import { prisma } from "./config/prisma.js";
+import { server } from "./server.js";
+
+async function shutdown() {
+  server.close(async () =&gt; {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+}
+
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);</code></pre><p>Adapt this to your actual server export and add a shutdown timeout/forced-exit policy in production. Avoid registering duplicate signal handlers in modules imported more than once.</p></section>
+<section class="chapter" id="part-24"><p class="label">PART 24</p><h2>MINI PROJECT: THE HOSPITAL DATABASE</h2><p>Our first milestone is a persistent patient-and-appointment module:</p><div class="module-grid"><article><b>PATIENTS</b><span>Registration and profile records</span><small>DATABASE MODEL</small></article><article><b>APPOINTMENTS</b><span>Scheduling and patient relations</span><small>FOREIGN KEY</small></article><article><b>DOCTORS</b><span>Doctor profiles and departments</span><small>NEXT SCHEMA</small></article><article><b>INVOICES</b><span>Billing and payment records</span><small>NEXT SCHEMA</small></article></div><p>Keep the layers separate: routes receive HTTP, controllers shape responses, services enforce rules, repositories query Prisma, and PostgreSQL persists the rows.</p></section>
+<section class="chapter" id="homework"><p class="label">PRACTICE TIME</p><h2>HOMEWORK: BUILD THE DATABASE</h2><p>Tick each task as you complete it. Your checklist is saved in this browser.</p><div class="homework-progress"><span id="homeworkCount">0 / 15 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-homework><span>Install PostgreSQL and create <code>hospital_db</code>.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Install Prisma CLI, Client and PostgreSQL adapter.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Configure the connection string safely.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Create Patient and Appointment models.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Run the first migration and generate the client.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Replace the in-memory repository.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Implement async patient queries.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Implement name search and field selection.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Add safe pagination with a capped page size.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Create an appointment linked to a patient.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Implement a transaction for a multi-step write.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Add an index based on a real query pattern.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Map known database errors to safe HTTP responses.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Write integration tests using a separate test database.</span></label>
+<label class="homework-item"><input type="checkbox" data-homework><span>Document backup, restore and retention assumptions.</span></label>
+</div></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>DATABASE KNOWLEDGE TEST</h2><p class="exam-intro">0/5 answered · Pass mark: 4/5</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><h3>1. What actually stores our hospital data?</h3><label><input type="radio" name="q1" value="a"> Prisma</label><label><input type="radio" name="q1" value="b"> PostgreSQL</label><label><input type="radio" name="q1" value="c"> TypeScript</label><label><input type="radio" name="q1" value="d"> Express</label></div>
+<div class="question" data-answer="a"><h3>2. What is a primary key?</h3><label><input type="radio" name="q2" value="a"> A unique record identifier</label><label><input type="radio" name="q2" value="b"> A CSS property</label><label><input type="radio" name="q2" value="c"> A database password</label><label><input type="radio" name="q2" value="d"> A frontend route</label></div>
+<div class="question" data-answer="b"><h3>3. What does <code>findMany()</code> do?</h3><label><input type="radio" name="q3" value="a"> Deletes all records</label><label><input type="radio" name="q3" value="b"> Retrieves multiple records</label><label><input type="radio" name="q3" value="c"> Creates a database</label><label><input type="radio" name="q3" value="d"> Starts the server</label></div>
+<div class="question" data-answer="b"><h3>4. What happens when a transaction callback fails?</h3><label><input type="radio" name="q4" value="a"> It always commits</label><label><input type="radio" name="q4" value="b"> Its database changes are rolled back</label><label><input type="radio" name="q4" value="c"> It deletes the entire database</label><label><input type="radio" name="q4" value="d"> It restarts PostgreSQL</label></div>
+<div class="question" data-answer="a"><h3>5. Why use database indexes?</h3><label><input type="radio" name="q5" value="a"> To improve suitable query performance</label><label><input type="radio" name="q5" value="b"> To encrypt passwords automatically</label><label><input type="radio" name="q5" value="c"> To replace backups</label><label><input type="radio" name="q5" value="d"> To create React components</label></div>
+<div class="exam-actions"><button type="submit">Submit quiz</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">Your result will appear here.</p></form></section>
+<section class="chapter next-lesson"><p class="label">COMING NEXT</p><h2>LESSON 050 — ADVANCED DATABASE DESIGN</h2><p>Relationships, normalization, foreign keys, constraints, indexes, query optimization and a complete hospital-management database architecture. We will organize the data before the database starts resembling a cupboard with forty thousand files in one drawer.</p><a class="lesson-link" href="../index.html#curriculum">Back to the curriculum <span>↗</span></a></section>
+</main><footer class="lesson-footer"><a href="lesson-048.html">← Previous: Lesson 048</a><a href="../index.html#curriculum">All lessons ↑</a><span>JavaScript University · Learn · Practise · Build</span></footer>
+</body></html>
