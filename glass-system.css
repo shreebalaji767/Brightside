@@ -2866,3 +2866,8 @@ pre{white-space:pre;overscroll-behavior-inline:contain}
 }
 @media(hover:none){.lesson-card:hover,main .chapter:hover{transform:none!important}}
 @media(prefers-reduced-motion:reduce){.lesson-card,main .chapter,*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Campus Quest launcher is a link that opens the standalone game in a new tab. */
+#campusQuest .cq-launch{text-decoration:none!important;min-height:48px;}
+#campusQuest .cq-launch:hover{text-decoration:none!important;transform:translateY(-2px);}
+#campusQuest .cq-launch:focus-visible{outline:3px solid #9d7615;outline-offset:4px;}
