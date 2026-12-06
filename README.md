@@ -31,7 +31,9 @@ The current published sequence is:
 | 010–020 | DOM, events, strings, numbers and mathematics, type conversion, debugging, scope, closures, callbacks, and higher-order functions |
 | 021–031 | Asynchronous JavaScript, promises, async/await, modules, object-oriented JavaScript, prototypes, `this`, browser storage, Fetch, and REST APIs |
 | 032–038 | Node.js, Express, databases, SQL, PostgreSQL, database design, transactions, authentication, and authorization |
-| 039–041 | Frontend development, React fundamentals, and React Router with a multi-page hospital application |\n| 042–044 | React forms, validation, patient registration, state management, Redux Toolkit, RTK Query, Zustand, API caching, performance optimization, memoization and virtualization |\n| 045 | TypeScript fundamentals, interfaces, unions, narrowing, generics, React types and Zod runtime validation |
+| 039–041 | Frontend development, React fundamentals, and React Router with a multi-page hospital application |
+| 042–044 | React forms, validation, patient registration, state management, Redux Toolkit, RTK Query, Zustand, API caching, performance optimization, memoization and virtualization |
+| 045 | TypeScript fundamentals, interfaces, unions, narrowing, generics, React types and Zod runtime validation |
 
 Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
 
