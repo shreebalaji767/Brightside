@@ -1207,3 +1207,30 @@ main :is(pre,pre *,code,.code-window,.editor-card,.editor-shell,[data-code-edito
 .hero-panel .roadmap-foot{
   color:#F7EFAE!important;
 }
+
+
+/* ROADMAP TEXT CONTRAST — explicit readable foregrounds for every roadmap element. */
+.hero-panel{color:#FFFBE3!important}
+.hero-panel .panel-top,
+.hero-panel .panel-top span,
+.hero-panel .panel-top strong,
+.hero-panel .panel-top b,
+.hero-panel .roadmap,
+.hero-panel .roadmap-step,
+.hero-panel .roadmap-step span,
+.hero-panel .roadmap-step strong,
+.hero-panel .roadmap-step small,
+.hero-panel .roadmap-foot,
+.hero-panel .roadmap-foot span{
+ color:#FFFBE3!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.28)!important;
+}
+.hero-panel .panel-top .live-dot,
+.hero-panel .roadmap-step i,
+.hero-panel .roadmap-step>b{
+ color:#F7DF1E!important;
+}
+.hero-panel .roadmap-step small{opacity:1!important}
+.hero-panel .roadmap-step i{opacity:1!important}
+.hero-panel a{color:#FFFBE3!important}
+.hero-panel :is(h1,h2,h3,h4,h5,h6,p,label){color:#FFFBE3!important}
