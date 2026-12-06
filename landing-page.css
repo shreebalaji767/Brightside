@@ -216,3 +216,70 @@ body.landing-page .hero-minimal .hero-copy{
     margin-top:20px!important;
   }
 }
+
+
+/* Full gold-yellow landing page theme: every visible surface is intentionally colored. */
+html:has(body.landing-page),
+body.landing-page{
+  background:#e9c94f!important;
+  background-image:linear-gradient(135deg,#f6df79 0%,#edcf59 48%,#dfb936 100%)!important;
+  color:#2d240c!important;
+}
+body.landing-page .landing-topbar{
+  background:linear-gradient(100deg,#f7df78 0%,#edcc4e 100%)!important;
+  border:0!important;
+  border-bottom:1px solid rgba(92,66,5,.18)!important;
+  box-shadow:0 5px 20px rgba(92,66,5,.12)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+body.landing-page .landing-topbar .brand,
+body.landing-page .landing-topbar .brand span,
+body.landing-page .landing-topbar .brand b{
+  color:#302407!important;
+}
+body.landing-page main#top,
+body.landing-page .hero-minimal{
+  background:#edcf59!important;
+  background-image:linear-gradient(145deg,#f7df79 0%,#efcf56 48%,#e4bd3d 100%)!important;
+  color:#2d240c!important;
+}
+body.landing-page .hero-minimal::before,
+body.landing-page .hero-minimal::after{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+body.landing-page .hero-minimal .hero-copy{
+  color:#2d240c!important;
+}
+body.landing-page .hero-minimal h1,
+body.landing-page .hero-minimal h1 em{
+  color:#302407!important;
+  text-shadow:0 1px 0 rgba(255,247,199,.22);
+}
+body.landing-page .hero-minimal .hero-lead{
+  color:#514016!important;
+}
+body.landing-page .hero-minimal .hero-actions .btn-primary{
+  color:#fff9df!important;
+  background:linear-gradient(135deg,#6d5008 0%,#8b680d 52%,#6a4c06 100%)!important;
+  border:1px solid rgba(255,247,205,.55)!important;
+  border-radius:999px!important;
+  box-shadow:0 9px 24px rgba(81,57,3,.22),inset 0 1px rgba(255,255,255,.2)!important;
+}
+body.landing-page .hero-minimal .hero-actions .btn-primary span{
+  color:#fff9df!important;
+}
+body.landing-page .hero-minimal .hero-actions .btn-primary:hover{
+  background:linear-gradient(135deg,#80600a 0%,#9a7410 52%,#765708 100%)!important;
+}
+body.landing-page a:focus-visible,
+body.landing-page button:focus-visible{
+  outline:3px solid #493504!important;
+  outline-offset:4px!important;
+}
+@media(prefers-reduced-motion:reduce){
+  body.landing-page *,
+  body.landing-page *::before,
+  body.landing-page *::after{transition:none!important;animation:none!important}
+}
