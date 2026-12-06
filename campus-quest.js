@@ -72,6 +72,7 @@
   };
   let data = readProgress();
   let selectedAnswer = -1;
+  let activeQuestionId = null;
   let soundEnabled = false;
   let current = missions.findIndex((_,index)=>!data.visited.includes(index));
   if (current < 0) current = missions.length - 1;
@@ -113,7 +114,8 @@
     renderQuiz();
   };
   function renderQuiz(){
-    const q=questions.find(item=>!data.quizDone.includes(item.id));
+    const q=questions.find(item=>item.id===activeQuestionId)||questions.find(item=>!data.quizDone.includes(item.id));
+    if(q)activeQuestionId=q.id;
     const allDone=!q;
     const active=q||questions[questions.length-1];
     $("#cqQuestion").textContent=allDone?"Challenge complete! You mastered all five questions.":active.q;
@@ -158,13 +160,13 @@
     $("#cqNext").hidden=false;$("#cqCheck").hidden=true;
     $("#cqAnswers").innerHTML=q.a.map((answer,index)=>'<div class="cq-answer-result '+(index===q.correct?"correct":"")+'">'+answer+(index===q.correct?" ✓":"")+'</div>').join("");
   });
-  $("#cqNext").addEventListener("click",()=>{selectedAnswer=-1;renderQuiz();});
+  $("#cqNext").addEventListener("click",()=>{selectedAnswer=-1;activeQuestionId=null;renderQuiz();});
   $("#cqSound").addEventListener("click",()=>{
     soundEnabled=!soundEnabled;$("#cqSound").setAttribute("aria-pressed",String(soundEnabled));
     $("#cqSound").textContent="Sound: "+(soundEnabled?"on":"off");playTone();
   });
   $("#cqReset").addEventListener("click",()=>{
-    data={visited:[],bonusDates:[],quizCorrect:[],quizDone:[],stars:0};current=0;selectedAnswer=-1;save();render();
+    data={visited:[],bonusDates:[],quizCorrect:[],quizDone:[],stars:0};current=0;selectedAnswer=-1;activeQuestionId=null;save();render();
   });
   window.addEventListener("storage",event=>{
     if(event.key===storageKey){
