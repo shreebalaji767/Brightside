@@ -36,7 +36,11 @@ The current published sequence is:
 | 045–046 | TypeScript fundamentals, interfaces, unions, narrowing, generics, utility types, mapped and conditional types, infer, satisfies, React types and Zod runtime validation |
 | 047 | Unit, integration and end-to-end testing, Vitest, React Testing Library, mocking, coverage, Playwright and continuous integration |
 | 048 | Advanced Express.js + TypeScript backend development, middleware, Zod validation, security, logging, rate limiting, uploads, pagination and API testing |
-| 049 | Prisma ORM + PostgreSQL + TypeScript: relational models, migrations, typed queries, relationships, transactions, indexes, pagination and database integration tests |\n| 050 | Advanced relational database design: normalization, keys, constraints, hospital relationships, indexes, query plans, billing and concurrency |
+| 049 | Prisma ORM + PostgreSQL + TypeScript: relational models, migrations, typed queries, relationships, transactions, indexes, pagination and database integration tests |
+| 050 | Advanced relational database design: normalization, keys, constraints, hospital relationships, indexes, query plans, billing and concurrency |
+| 051 | Advanced SQL: JOINs, aggregation, subqueries, CTEs, window functions, reporting and query optimization |
+| 052 | Database transactions, ACID, concurrency, locks, isolation, deadlocks, optimistic locking and idempotent payments |
+| 053 | Database security: authentication, authorization, RLS, SQL injection defense, encryption, audit logs, backups and disaster recovery |
 
 Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
 
@@ -130,4 +134,17 @@ No license has been declared for this repository yet. Unless a license is added,
 ## Reliability checks
 
 The GitHub Actions validator checks lesson numbering, local links and fragments, duplicate live HTML IDs, label targets, lesson JavaScript DOM references, JavaScript syntax (including inline scripts), the PWA manifest and the complete service-worker precache list. The service worker only removes older caches belonging to this application and uses the homepage fallback only for failed page navigations.
-\n\n### Lesson 051 — Advanced SQL\n\nLesson 051 covers PostgreSQL JOINs, aggregate and conditional queries, subqueries, CTEs, window functions, hospital reporting, avoiding join fan-out, views, stored routines, transactions, query plans, Prisma raw queries and report security.\n\n### Lesson 052 — Database Transactions and Concurrency\n\nLesson 052 covers ACID, race conditions, atomic conditional updates, database constraints, row-level locks, isolation levels, deadlocks, optimistic and pessimistic locking, safe appointment booking, idempotent payment events, retry strategies, connection pools, concurrency testing, monitoring and Little's Law.\n\n\n### Lesson 053 — Database Security and Disaster Recovery\n\nLesson 053 covers authentication and authorization, RBAC and resource-level access, secure Express middleware, Argon2id password hashing, SQL injection prevention, PostgreSQL row-level security, database grants, encryption, secrets management, audit logging, PostgreSQL backups, RPO/RTO, PITR, web security controls and security testing.\n
+
+
+### Lesson 051 — Advanced SQL
+
+Lesson 051 covers PostgreSQL JOINs, aggregate and conditional queries, subqueries, CTEs, window functions, hospital reporting, avoiding join fan-out, views, stored routines, transactions, query plans, Prisma raw queries and report security.
+
+### Lesson 052 — Database Transactions and Concurrency
+
+Lesson 052 covers ACID, race conditions, atomic conditional updates, database constraints, row-level locks, isolation levels, deadlocks, optimistic and pessimistic locking, safe appointment booking, idempotent payment events, retry strategies, connection pools, concurrency testing, monitoring and Little's Law.
+
+
+### Lesson 053 — Database Security and Disaster Recovery
+
+Lesson 053 covers authentication and authorization, RBAC and resource-level access, secure Express middleware, Argon2id password hashing, SQL injection prevention, PostgreSQL row-level security, database grants, encryption, secrets management, audit logging, PostgreSQL backups, RPO/RTO, PITR, web security controls and security testing.
