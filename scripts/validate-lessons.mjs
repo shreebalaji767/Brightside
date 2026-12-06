@@ -26,10 +26,15 @@ function walk(dir) {
 
 function stripExamples(html) {
   return html
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<(pre|code|textarea|style|template)\b[\s\S]*?<\/\1\s*>/gi, "")
-    .replace(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi, (_, attributes) =>
-      /\bsrc\s*=/.test(attributes) ? "<script" + attributes + "></script>" : "");
+    .replace(/<!--[\\s\\S]*?-->/g, "")
+    .replace(/<pre\\b([^>]*)>([\\s\\S]*?)<\\/pre\\s*>/gi, (_, attributes, body) =>
+      /<code\\b/i.test(body) ? "" : "<pre" + attributes + "></pre>")
+    .replace(/<(code|style|template)\\b[\\s\\S]*?<\\/\\1\\s*>/gi, "")
+    .replace(/<textarea\\b([^>]*)>[\\s\\S]*?<\\/textarea\\s*>/gi, (_, attributes) =>
+      "<textarea" + attributes + "></textarea>")
+    .replace(/<script\\b([^>]*)>[\\s\\S]*?<\\/script\\s*>/gi, (_, attributes) =>
+      /\\bsrc\\s*=/.test(attributes) ? "<script" + attributes + "></script>" : "")
+    .replace(/&lt;[^&]*?&gt;/gi, "");
 }
 
 function localPath(sourceFile, rawReference) {
@@ -158,7 +163,7 @@ if (fs.existsSync(serviceWorkerPath)) {
       if (!fs.existsSync(resolved)) report("Service worker caches a missing file: " + entry);
     }
   }
-  if (!worker.includes('key.startsWith("js-university-")')) {
+  if (!worker.includes('const CACHE_PREFIX = "js-university-"') || !worker.includes("key.startsWith(CACHE_PREFIX)")) {
     report("Service worker activation must only delete older JavaScript University caches.");
   }
   if (/cache\.addAll\(CORE\)\.catch\(\s*\(\s*\)\s*=>\s*\{\s*\}\s*\)/.test(worker)) {
@@ -230,8 +235,11 @@ for (const [file, info] of htmlInfo) {
         ...[...code.matchAll(/getElementById\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1]),
         ...[...code.matchAll(/\$\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1])
       ]);
+      const generatedByAcademy = new Set(["lessonProgressState", "markLessonDone"]);
       for (const id of referencedIds) {
-        if (!ids.has(id)) report(path.relative(ROOT, jsFile) + ': JavaScript references missing HTML id "' + id + '" in ' + path.basename(file));
+        if (!ids.has(id) && !generatedByAcademy.has(id)) {
+          report(path.relative(ROOT, jsFile) + ': JavaScript references missing HTML id "' + id + '" in ' + path.basename(file));
+        }
       }
     }
   }
