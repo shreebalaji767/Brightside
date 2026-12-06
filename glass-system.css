@@ -1826,3 +1826,54 @@ html body :is(input:not([type=radio]):not([type=checkbox]),textarea,select){
   background:rgba(255,248,205,.48)!important;
   border-color:rgba(196,157,0,.24)!important;
 }
+
+
+/* FINAL BUTTON COLOR PASS — every interactive button gets the same translucent yellow glass. */
+html body button,
+html body button.btn,
+html body a.btn,
+html body input[type="button"],
+html body input[type="submit"],
+html body input[type="reset"],
+html body [role="button"],
+html body .btn,
+html body .lesson-link,
+html body .action-button,
+html body .top-cta,
+html body .run-button,
+html body .save-button,
+html body .hint-button,
+html body .pwa-install-button,
+html body .free-link,
+html body .primary,
+html body .secondary {
+  color:#111!important;
+  -webkit-text-fill-color:#111!important;
+  background:rgba(255,221,45,.30)!important;
+  border:1px solid rgba(191,151,0,.34)!important;
+  border-radius:999px!important;
+  box-shadow:0 7px 20px rgba(112,87,0,.085),inset 0 1px rgba(255,255,255,.78)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(175%)!important;
+  backdrop-filter:blur(18px) saturate(175%)!important;
+}
+html body button:hover:not(:disabled),
+html body button.btn:hover:not(:disabled),
+html body a.btn:hover,
+html body input[type="button"]:hover,
+html body input[type="submit"]:hover,
+html body input[type="reset"]:hover,
+html body [role="button"]:hover,
+html body .btn:hover {
+  background:rgba(255,211,20,.43)!important;
+  border-color:rgba(173,132,0,.46)!important;
+  box-shadow:0 9px 24px rgba(112,87,0,.12),inset 0 1px rgba(255,255,255,.85)!important;
+}
+html body button:disabled,
+html body input:disabled,
+html body [role="button"][aria-disabled="true"] {
+  background:rgba(255,221,45,.16)!important;
+  border:1px solid rgba(191,151,0,.20)!important;
+  color:rgba(17,17,17,.62)!important;
+  -webkit-text-fill-color:rgba(17,17,17,.62)!important;
+  opacity:.72!important;
+}
