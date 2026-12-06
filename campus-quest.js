@@ -64,7 +64,7 @@
       const visited = Array.isArray(stored.visited)
         ? [...new Set(stored.visited.map(Number).filter(index => Number.isInteger(index) && index >= 0 && index < missions.length))]
         : [];
-      const bonusDates = Array.isArray(stored.bonusDates) ? [...new Set(stored.bonusDates.filter(v=>typeof v==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)))] : [];
+      const bonusDates = Array.isArray(stored.bonusDates) ? [...new Set(stored.bonusDates.filter(v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)))] : [];
       const quizCorrect = Array.isArray(stored.quizCorrect) ? [...new Set(stored.quizCorrect.filter(id=>questions.some(q=>q.id===id)))] : [];
       const quizDone = Array.isArray(stored.quizDone) ? [...new Set(stored.quizDone.filter(id=>questions.some(q=>q.id===id)))] : [];
       return {visited,bonusDates,quizCorrect,quizDone,stars:visited.length*10+bonusDates.length*5+quizCorrect.length*5};
