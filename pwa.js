@@ -5,7 +5,7 @@
   let installPrompt = null;
   const header = document.querySelector("header");
   const isLandingPage = /\/(?:index\.html)?$/.test(location.pathname);
-  if (header) {
+  if (isLandingPage) {\n    document.querySelectorAll(".pwa-install-button").forEach(button => button.remove());\n  }\n  if (header) {
     const nav = header.querySelector("nav");
     if (nav) {
       if (!nav.id) nav.id = "siteNav";
