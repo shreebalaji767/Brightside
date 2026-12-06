@@ -4,7 +4,7 @@
   const byId = id => document.getElementById(id);
   let installPrompt = null;
   const header = document.querySelector("header");
-  const isLandingPage = /\\/(?:index\\.html)?$/.test(location.pathname);
+  const isLandingPage = /\/(?:index\.html)?$/.test(location.pathname);
   if (header) {
     const nav = header.querySelector("nav");
     if (nav) {
