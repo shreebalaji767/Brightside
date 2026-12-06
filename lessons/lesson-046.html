@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 046: advanced TypeScript utility types, keyof, typeof, mapped and conditional types, infer, satisfies and a type-safe hospital architecture.">
+<title>Lesson 046 — Advanced TypeScript | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-046.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=1">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
+<script src="lesson-046.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-045.html">Lesson 045</a><a href="../practice.html">Practice lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 046 · INTERMEDIATE → ADVANCED</p><h1>Advanced TypeScript: <em>teach your types to manufacture other types</em></h1><p class="subtitle">Master utility types, keyof, typeof, mapped and conditional types, infer, satisfies, literal types and reusable type-safe hospital application architecture.</p><div class="meta"><span>TYPESCRIPT</span><span>REACT</span><span>TYPE SYSTEMS</span><span>MATHEMATICS</span><span>19 PARTS</span></div></section>
+<section class="chapter intro-card" id="introduction"><p class="label">WELCOME BACK, PROGRAMMER</p><p>In Lesson 045, we taught TypeScript to stop accepting potatoes as patient ages. Now imagine the hospital has 10,000 patients and you need a summary type, an update type, a read-only type, a type containing only IDs, and a type generated from a configuration object.</p><p>Manually rewriting every shape is how developers become professional copy-paste machines. Advanced TypeScript lets us derive, select, transform and validate types from other types. It is a type factory. No hard hat required.</p><div class="callout"><strong>Big distinction:</strong> TypeScript types are checked during development and compilation. They do not automatically validate API data or freeze JavaScript objects at runtime. We'll keep runtime validation in the architecture too.</div></section>
+<nav class="toc"><b>IN THIS LESSON</b><a href="#part-1">keyof + generic constraints</a><a href="#part-2">typeof + as const</a><a href="#part-3">Utility types</a><a href="#part-4">Indexed access types</a><a href="#part-5">Mapped types</a><a href="#part-6">Conditional types + infer</a><a href="#part-7">Template literal types</a><a href="#part-8">satisfies + type guards</a><a href="#part-9">Hospital architecture</a><a href="#part-10">Generic React table</a><a href="#part-11">Declaration files + strict mode</a><a href="#exam">Knowledge test</a><a href="#homework">Homework</a></nav>
+<section class="chapter" id="part-1"><p class="label">PART 01</p><h2>KEYOF — ASK AN OBJECT FOR ITS KEYS</h2><p>Start with a patient type:</p><pre><code>interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  diagnosis: string;
+}
+
+type PatientKeys = keyof Patient;
+// "id" | "name" | "age" | "diagnosis"</code></pre><p><code>keyof Patient</code> creates a union of the property names. It is a type-level operation, not a JavaScript function.</p><h3>A reusable, safe property reader</h3><pre><code>function getPatientProperty&lt;K extends keyof Patient&gt;(
+  patient: Patient,
+  key: K
+): Patient[K] {
+  return patient[key];
+}
+
+const patient: Patient = {
+  id: 101,
+  name: "Rahul",
+  age: 25,
+  diagnosis: "Fever"
+};
+
+const name = getPatientProperty(patient, "name"); // string
+const age = getPatientProperty(patient, "age");   // number
+// getPatientProperty(patient, "potato");          // Type error</code></pre><p><code>K extends keyof Patient</code> restricts the key to a real property. <code>Patient[K]</code> returns the type belonging to that exact key. The generic preserves the relationship between the key argument and return type.</p><h3>Generic constraints</h3><pre><code>function getName&lt;T extends { name: string }&gt;(value: T): string {
+  return value.name;
+}
+
+getName({ name: "Rahul", age: 25 }); // valid
+// getName({ age: 25 });             // invalid</code></pre><p>The constraint says: T may be many shapes, but every permitted shape must have a string property called <code>name</code>. Think of it as a bouncer checking the guest list before the generic enters the club.</p><div class="formula">Allowed T = { x | x has a name property whose type is string }</div></section>
+<section class="chapter" id="part-2"><p class="label">PART 02</p><h2>TYPEOF — DERIVE TYPES FROM REAL VALUES</h2><p>JavaScript's <code>typeof</code> returns a runtime string. TypeScript also lets us use <code>typeof</code> in a type position to inspect the inferred type of a value.</p><pre><code>const hospitalConfig = {
+  hospitalName: "Shree Balaji Hospital",
+  maximumBeds: 120,
+  emergencyEnabled: true
+};
+
+type HospitalConfig = typeof hospitalConfig;
+// {
+//   hospitalName: string;
+//   maximumBeds: number;
+//   emergencyEnabled: boolean;
+// }</code></pre><p>This does not copy, clone or freeze the object. It derives a compile-time type from the variable.</p><h3>AS CONST — preserve literal values</h3><pre><code>const statuses = {
+  waiting: "waiting",
+  admitted: "admitted",
+  discharged: "discharged"
+} as const;
+
+type PatientStatus = typeof statuses[keyof typeof statuses];
+// "waiting" | "admitted" | "discharged"
+
+function updateStatus(status: PatientStatus) {
+  console.log(status);
+}
+
+updateStatus("admitted");
+// updateStatus("banana"); // Type error</code></pre><p><code>as const</code> tells TypeScript to infer readonly properties and narrow values to their exact literal types. It is not a runtime freeze. For runtime freezing, JavaScript has <code>Object.freeze()</code>, which is shallow unless you implement deeper freezing.</p><p>Use literal types for statuses, permission names, route fragments, fixed options and configuration constants.</p></section>
+<section class="chapter" id="part-3"><p class="label">PART 03</p><h2>UTILITY TYPES — THE BUILT-IN TYPE FACTORY</h2><p>Assume this reusable model:</p><pre><code>interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  diagnosis: string;
+  roomNumber?: number;
+  internalNotes?: string;
+}</code></pre><h3>Partial, Required and Readonly</h3><pre><code>type PatientUpdate = Partial&lt;Patient&gt;;
+// Every property becomes optional.
+
+type CompletePatient = Required&lt;Patient&gt;;
+// Every property becomes required.
+
+type LockedPatient = Readonly&lt;Patient&gt;;
+// Every property becomes readonly through this type.</code></pre><p><code>Partial</code> is useful for patch/update inputs. <code>Required</code> is useful when a workflow demands a complete shape. <code>Readonly</code> prevents reassignment through a value typed that way; it is not a security boundary and does not deeply freeze nested objects.</p><h3>Pick and Omit</h3><pre><code>type PatientSummary = Pick&lt;Patient, "id" | "name" | "age"&gt;;
+type PublicPatient = Omit&lt;Patient, "internalNotes"&gt;;
+type PatientWithoutAge = Omit&lt;Patient, "age"&gt;;</code></pre><p><code>Pick</code> keeps selected properties. <code>Omit</code> removes selected properties from the type. Neither physically removes data from a JavaScript object. Explicitly construct a safe API response before sending it.</p><h3>Record — typed dictionaries</h3><pre><code>type Department = "emergency" | "medicine" | "surgery";
+
+const departmentBeds: Record&lt;Department, number&gt; = {
+  emergency: 20,
+  medicine: 50,
+  surgery: 30
+};</code></pre><p>Every key in the Department union is required and each value must be a number. Add a department to the union and TypeScript will flag incomplete dictionaries.</p><h3>Exclude, Extract and NonNullable</h3><pre><code>type Status = "waiting" | "admitted" | "discharged" | "cancelled";
+
+type ActiveStatus = Exclude&lt;Status, "discharged" | "cancelled"&gt;;
+// "waiting" | "admitted"
+
+type FinishedStatus = Extract&lt;Status, "discharged" | "cancelled"&gt;;
+// "discharged" | "cancelled"
+
+type SelectedPatient = Patient | null | undefined;
+type ValidPatient = NonNullable&lt;SelectedPatient&gt;;
+// Patient</code></pre><div class="formula">Exclude(A, B) = A \ B &nbsp; · &nbsp; Extract(A, B) = A ∩ B</div><h3>ReturnType and Parameters</h3><pre><code>function admitPatient(patientId: number, roomNumber: number) {
+  return `Patient ${patientId} assigned to room ${roomNumber}`;
+}
+
+type AdmitResult = ReturnType&lt;typeof admitPatient&gt;; // string
+type AdmitArguments = Parameters&lt;typeof admitPatient&gt;; // [number, number]</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Utility</th><th>What it does</th></tr></thead><tbody><tr><td>Partial&lt;T&gt;</td><td>Make properties optional</td></tr><tr><td>Required&lt;T&gt;</td><td>Make properties required</td></tr><tr><td>Readonly&lt;T&gt;</td><td>Mark properties readonly</td></tr><tr><td>Pick&lt;T, K&gt;</td><td>Keep selected properties</td></tr><tr><td>Omit&lt;T, K&gt;</td><td>Remove selected properties from a type</td></tr><tr><td>Record&lt;K, V&gt;</td><td>Build a key/value object type</td></tr><tr><td>Exclude&lt;T, U&gt; / Extract&lt;T, U&gt;</td><td>Remove / keep matching union members</td></tr><tr><td>NonNullable&lt;T&gt;</td><td>Remove null and undefined</td></tr><tr><td>ReturnType&lt;T&gt;</td><td>Extract a function return type</td></tr><tr><td>Parameters&lt;T&gt;</td><td>Extract a function's argument tuple</td></tr></tbody></table></div></section>
+<section class="chapter" id="part-4"><p class="label">PART 04</p><h2>INDEXED ACCESS TYPES — ASK FOR A PROPERTY'S TYPE</h2><pre><code>interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  diagnosis: string;
+}
+
+type PatientName = Patient["name"]; // string
+type PatientAge = Patient["age"];   // number
+type Identity = Patient["id" | "name"]; // number | string
+type PatientValues = Patient[keyof Patient];
+// number | string</code></pre><p><code>T[K]</code> means the type of property K in T. It works beautifully with generics because the compiler can preserve the exact key-to-value relationship.</p></section>
+<section class="chapter" id="part-5"><p class="label">PART 05</p><h2>MAPPED TYPES — TRANSFORM EVERY PROPERTY</h2><p>Mapped types iterate over keys at the type level. Here is a simplified version of the built-in Partial:</p><pre><code>type MyPartial&lt;T&gt; = {
+  [K in keyof T]?: T[K];
+};
+
+type MyReadonly&lt;T&gt; = {
+  readonly [K in keyof T]: T[K];
+};
+
+type BooleanFlags&lt;T&gt; = {
+  [K in keyof T]: boolean;
+};
+
+interface Patient {
+  id: number;
+  name: string;
+  age: number;
+}
+
+type PatientFlags = BooleanFlags&lt;Patient&gt;;
+// { id: boolean; name: boolean; age: boolean; }
+
+const verified: PatientFlags = {
+  id: true,
+  name: true,
+  age: false
+};</code></pre><p><code>[K in keyof T]</code> walks through each property key. <code>T[K]</code> preserves the original property's type. The question mark adds optionality; <code>readonly</code> adds a readonly modifier.</p><div class="formula">Keys = { id, name, age } → transform f(key) for each key</div></section>
+<section class="chapter" id="part-6"><p class="label">PART 06</p><h2>CONDITIONAL TYPES — TYPES THAT MAKE DECISIONS</h2><pre><code>type IsString&lt;T&gt; = T extends string ? true : false;
+
+type A = IsString&lt;string&gt;; // true
+type B = IsString&lt;number&gt;; // false
+
+type LabelFor&lt;T&gt; =
+  T extends string ? "Text value" : "Non-text value";</code></pre><p>The form <code>T extends U ? X : Y</code> asks whether T is assignable to U. If yes, choose X; otherwise choose Y. A conditional type is a type-level decision, not a runtime if statement.</p><h3>INFER — capture a type from a pattern</h3><pre><code>type MyReturnType&lt;T&gt; =
+  T extends (...args: never[]) =&gt; infer R ? R : never;
+
+function getPatientCount() {
+  return 150;
+}
+
+type Count = MyReturnType&lt;typeof getPatientCount&gt;; // number</code></pre><p><code>infer R</code> asks TypeScript to capture the return type in the matching function pattern and name it R inside that conditional branch. If the pattern does not match, this example returns <code>never</code>.</p><p>TypeScript's built-in <code>ReturnType</code> is usually preferable in application code. Custom infer patterns become useful when extracting parts of promises, tuples, function arguments and nested generic structures.</p><h3>Distributive conditional types</h3><pre><code>type ToArray&lt;T&gt; = T extends unknown ? T[] : never;
+type Result = ToArray&lt;string | number&gt;;
+// string[] | number[]</code></pre><p>When a conditional type checks a naked type parameter, it distributes over union members. Wrapping both sides in square brackets (<code>[T] extends [U]</code>) prevents that distribution.</p></section>
+<section class="chapter" id="part-7"><p class="label">PART 07</p><h2>TEMPLATE LITERAL TYPES — GENERATE STRING UNIONS</h2><pre><code>type EventName = "patient" | "appointment" | "payment";
+type HandlerName = `on${Capitalize&lt;EventName&gt;}`;
+// "onPatient" | "onAppointment" | "onPayment"
+
+type Department = "emergency" | "medicine" | "surgery";
+type DepartmentRoute = `/departments/${Department}`;
+// "/departments/emergency" | "/departments/medicine" | "/departments/surgery"</code></pre><p>Template literal types combine string literal unions. Intrinsic helpers such as <code>Capitalize</code>, <code>Uncapitalize</code>, <code>Uppercase</code> and <code>Lowercase</code> transform string literal types. These are useful for event names, route patterns, permission keys and API path conventions.</p></section>
+<section class="chapter" id="part-8"><p class="label">PART 08</p><h2>SATISFIES + TYPE GUARDS — CHECK THE CONTRACT</h2><h3>The satisfies operator</h3><pre><code>type Department = "emergency" | "medicine" | "surgery";
+
+const labels = {
+  emergency: "Emergency",
+  medicine: "Medicine",
+  surgery: "Surgery"
+} satisfies Record&lt;Department, string&gt;;</code></pre><p><code>satisfies</code> checks that the expression is compatible with a target type while retaining the expression's own inferred type rather than annotating the variable as the target type. It is especially useful for configuration objects, routes, permissions and feature flags. Contextual typing can still influence inference, so inspect the inferred type when literal precision matters; combine it with <code>as const</code> when appropriate.</p><h3>Custom type guard</h3><pre><code>interface Patient {
+  id: number;
+  name: string;
+  age: number;
+}
+
+function isPatient(value: unknown): value is Patient {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("id" in value) || !("name" in value) || !("age" in value)) return false;
+
+  return typeof value.id === "number" &&
+    typeof value.name === "string" &&
+    typeof value.age === "number";
+}
+
+const incoming: unknown = { id: 101, name: "Rahul", age: 25 };
+
+if (isPatient(incoming)) {
+  console.log(incoming.name); // narrowed to Patient
+}</code></pre><p><code>value is Patient</code> is a type predicate. The compiler trusts the predicate's implementation, so a careless guard can lie. For nested, complex or security-sensitive external data, use a runtime schema validator such as Zod and validate on the server too.</p></section>
+<section class="chapter" id="part-9"><p class="label">PART 09</p><h2>BUILD A TYPE-SAFE HOSPITAL DATA LAYER</h2><p>A maintainable feature keeps related types, schemas, API calls and business rules close together:</p><pre><code>src/
+  components/
+    DataTable.tsx
+  features/
+    patients/
+      patient.types.ts
+      patient.schema.ts
+      patient.api.ts
+      patient.service.ts
+      patient.hooks.ts
+  types/
+    api.ts
+  utils/
+    patient.utils.ts</code></pre><h3>patient.types.ts</h3><pre><code>export const patientStatuses = [
+  "waiting", "admitted", "discharged"
+] as const;
+
+export type PatientStatus = typeof patientStatuses[number];
+
+export interface Patient {
+  readonly id: number;
+  name: string;
+  age: number;
+  diagnosis: string;
+  status: PatientStatus;
+  roomNumber?: number;
+}
+
+export type PatientSummary = Pick&lt;Patient, "id" | "name" | "age" | "status"&gt;;
+export type PatientUpdate = Partial&lt;Omit&lt;Patient, "id"&gt;&gt;;</code></pre><h3>patient.schema.ts — runtime validation</h3><pre><code>import { z } from "zod";
+import { patientStatuses } from "./patient.types";
+
+export const patientSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string().min(1),
+  age: z.number().int().positive(),
+  diagnosis: z.string().min(1),
+  status: z.enum(patientStatuses),
+  roomNumber: z.number().int().positive().optional()
+});
+
+export type ValidatedPatient = z.infer&lt;typeof patientSchema&gt;;
+export const patientsSchema = z.array(patientSchema);</code></pre><p>Install Zod with <code>npm install zod</code>. A strong design chooses one source of truth: often define the runtime schema first and infer the static type with <code>z.infer</code>, so the two definitions cannot drift apart. If you maintain a separate interface and schema, keep them aligned intentionally.</p><h3>Generic API response and safe fetch</h3><pre><code>export interface ApiResponse&lt;T&gt; {
+  success: boolean;
+  data: T;
+  message: string;
+}
+
+export interface ApiError {
+  message: string;
+  statusCode: number;
+}</code></pre><pre><code>import { patientsSchema } from "./patient.schema";
+import type { Patient } from "./patient.types";
+
+export async function getPatients(): Promise&lt;Patient[]&gt; {
+  const response = await fetch("/api/patients");
+  if (!response.ok) throw new Error("Unable to fetch patients");
+
+  const data: unknown = await response.json();
+  return patientsSchema.parse(data);
+}</code></pre><p>JSON is treated as <code>unknown</code> until the schema validates it. A frontend schema is not a substitute for backend validation, authentication, authorization or database constraints. The server must enforce its own rules.</p></section>
+<section class="chapter" id="part-10"><p class="label">PART 10</p><h2>ADVANCED REACT — A GENERIC DATA TABLE</h2><p>One reusable table can display patients, doctors, appointments or payments while preserving each row's actual type.</p><pre><code>interface DataTableProps&lt;T&gt; {
+  data: T[];
+  getKey: (item: T) =&gt; string | number;
+  renderRow: (item: T) =&gt; React.ReactNode;
+}
+
+function DataTable&lt;T,&gt;({ data, getKey, renderRow }: DataTableProps&lt;T&gt;) {
+  return (
+    &lt;div&gt;
+      {data.map(item =&gt; (
+        &lt;div key={getKey(item)}&gt;{renderRow(item)}&lt;/div&gt;
+      ))}
+    &lt;/div&gt;
+  );
+}</code></pre><p>In a TSX file, the trailing comma in <code>&lt;T,&gt;</code> disambiguates a generic arrow component from JSX syntax. An ordinary named function can use <code>function DataTable&lt;T&gt;(...)</code> without that comma.</p><pre><code>const patients: Patient[] = [
+  { id: 1, name: "Rahul", age: 25, diagnosis: "Fever", status: "admitted" }
+];
+
+function PatientTable() {
+  return (
+    &lt;DataTable
+      data={patients}
+      getKey={patient =&gt; patient.id}
+      renderRow={patient =&gt; (
+        &lt;div&gt;
+          &lt;strong&gt;{patient.name}&lt;/strong&gt;
+          &lt;p&gt;Age: {patient.age} · {patient.diagnosis}&lt;/p&gt;
+        &lt;/div&gt;
+      )}
+    /&gt;
+  );
+}</code></pre><p>TypeScript infers T as Patient, so the callbacks know each row is a Patient. A misspelled property is caught before runtime. Generic components are reusable without throwing away type information.</p></section>
+<section class="chapter" id="part-11"><p class="label">PART 11</p><h2>DECLARATION FILES + STRICT MODE</h2><h3>Declaration files (.d.ts)</h3><pre><code>declare module "legacy-hospital-library" {
+  export function getPatientCount(): number;
+  export function getHospitalName(): string;
+}</code></pre><p>A declaration file describes the types of JavaScript code that exists elsewhere. It does not implement the module or create missing functions. If the runtime library does not provide the declared API, the application still fails.</p><h3>Strict TypeScript configuration</h3><pre><code>{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  }
+}</code></pre><p><code>strict</code> enables a family of stronger checks, including strict null checking. <code>noEmit</code> prevents JavaScript output, <code>noUnusedLocals</code> and <code>noUnusedParameters</code> report unused code, and <code>skipLibCheck</code> skips checking declaration files from dependencies. Do not copy a tsconfig blindly: choose options compatible with your project's bundler and TypeScript version.</p><pre><code>npx tsc --noEmit
+npm run build</code></pre><p>A successful type check means TypeScript found no errors under the active compiler rules. It does not prove the application has no runtime bugs, broken business logic or security problems.</p></section>
+<section class="chapter" id="part-12"><p class="label">PART 12</p><h2>DEBUGGING CHALLENGE — FIND THE TYPE DISASTERS</h2><pre><code>interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  status: "waiting" | "admitted";
+}
+
+function admitPatient(patient: Patient): string {
+  patient.status = "discharged";
+  return patient.age;
+}
+
+const patient: Patient = {
+  id: 101,
+  name: "Rahul",
+  age: "25",
+  status: "banana"
+};</code></pre><p>Find the problems: the status union excludes discharged, the function promises a string but returns a number, age is a string instead of a number, and banana is not an allowed status. Decide whether this function should mutate the original object.</p><h3>One corrected immutable version</h3><pre><code>interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  status: "waiting" | "admitted" | "discharged";
+}
+
+function dischargePatient(patient: Patient): Patient {
+  return { ...patient, status: "discharged" };
+}
+
+const patient: Patient = {
+  id: 101, name: "Rahul", age: 25, status: "admitted"
+};
+
+const dischargedPatient = dischargePatient(patient);</code></pre><p>The spread creates a new object and preserves the original. Immutability is a design choice, not a magic guarantee that nested values are deeply immutable.</p></section>
+<section class="chapter" id="exam"><p class="label">PART 13 · KNOWLEDGE CHECK</p><h2>ADVANCED TYPESCRIPT EXAMINATION</h2><p class="exam-intro">0/8 answered · Pass mark: 6/8</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What does keyof Patient produce?</strong><label><input type="radio" name="q1" value="a"> The values of Patient</label><label><input type="radio" name="q1" value="b"> A union of its property names</label><label><input type="radio" name="q1" value="c"> A JavaScript object</label><label><input type="radio" name="q1" value="d"> A Promise</label></div>
+<div class="question" data-answer="b"><strong>2. What does Partial&lt;Patient&gt; do?</strong><label><input type="radio" name="q2" value="a"> Removes all properties</label><label><input type="radio" name="q2" value="b"> Makes every property optional</label><label><input type="radio" name="q2" value="c"> Makes every property a number</label><label><input type="radio" name="q2" value="d"> Makes every property private</label></div>
+<div class="question" data-answer="a"><strong>3. What does Pick&lt;Patient, "id" | "name"&gt; do?</strong><label><input type="radio" name="q3" value="a"> Keeps id and name</label><label><input type="radio" name="q3" value="b"> Deletes id and name</label><label><input type="radio" name="q3" value="c"> Makes both optional</label><label><input type="radio" name="q3" value="d"> Converts both to strings</label></div>
+<div class="question" data-answer="b"><strong>4. What does T[K] represent?</strong><label><input type="radio" name="q4" value="a"> A runtime array</label><label><input type="radio" name="q4" value="b"> The type of property K in T</label><label><input type="radio" name="q4" value="c"> A class constructor</label><label><input type="radio" name="q4" value="d"> A generic constraint only</label></div>
+<div class="question" data-answer="b"><strong>5. What does as const do?</strong><label><input type="radio" name="q5" value="a"> Freezes an object at runtime</label><label><input type="radio" name="q5" value="b"> Preserves literal types and adds readonly typing</label><label><input type="radio" name="q5" value="c"> Converts everything to strings</label><label><input type="radio" name="q5" value="d"> Runs a function</label></div>
+<div class="question" data-answer="b"><strong>6. What does Record&lt;Department, number&gt; describe?</strong><label><input type="radio" name="q6" value="a"> A number array</label><label><input type="radio" name="q6" value="b"> An object mapping each Department key to a number</label><label><input type="radio" name="q6" value="c"> A function</label><label><input type="radio" name="q6" value="d"> A database transaction</label></div>
+<div class="question" data-answer="b"><strong>7. What does infer do in a conditional type?</strong><label><input type="radio" name="q7" value="a"> Runs a function</label><label><input type="radio" name="q7" value="b"> Captures an inferred type within a matching pattern</label><label><input type="radio" name="q7" value="c"> Disables strict mode</label><label><input type="radio" name="q7" value="d"> Validates JSON at runtime</label></div>
+<div class="question" data-answer="b"><strong>8. Does a .d.ts declaration file implement JavaScript functions?</strong><label><input type="radio" name="q8" value="a"> Yes</label><label><input type="radio" name="q8" value="b"> No</label><label><input type="radio" name="q8" value="c"> Only in React</label><label><input type="radio" name="q8" value="d"> Only with Vite</label></div>
+<div class="exam-actions"><button type="submit">Check my answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/8 answered</p></form></section>
+<section class="chapter" id="homework"><p class="label">HOMEWORK · MISSION 046</p><h2>BUILD YOUR TYPE TOOLBOX</h2><p>Tick each task as you complete it. Your checklist is saved in this browser.</p><div class="homework-progress"><span id="homeworkCount">0 / 14 completed</span><div class="progress-track"><span id="homeworkBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-homework="0"><span>Create a Patient interface with at least six properties</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="1"><span>Use keyof to create a PatientKeys type</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="2"><span>Write getProperty with K extends keyof T</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="3"><span>Use typeof to derive a type from a configuration object</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="4"><span>Use as const to create fixed hospital statuses</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="5"><span>Create PatientSummary using Pick</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="6"><span>Create PatientUpdate using Partial and Omit</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="7"><span>Build a Record type for department bed counts</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="8"><span>Write a mapped type that makes every property boolean</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="9"><span>Write a conditional type that checks whether T extends string</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="10"><span>Generate department routes with a template literal type</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="11"><span>Create a generic React table for Patient records</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="12"><span>Validate incoming patient JSON with Zod</span></label>
+<label class="homework-item"><input type="checkbox" data-homework="13"><span>Enable strict TypeScript checking and run npm run build</span></label>
+</div></section>
+<section class="chapter" id="learned"><p class="label">LESSON 046 · FINAL RECAP</p><h2>WHAT WE HAVE MASTERED</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Feature</th><th>Purpose</th></tr></thead><tbody><tr><td>keyof + generic constraints</td><td>Restrict keys and preserve property relationships</td></tr><tr><td>typeof + as const</td><td>Derive types and preserve literal values</td></tr><tr><td>Utility types</td><td>Transform existing object and union types</td></tr><tr><td>Indexed access</td><td>Retrieve property types with T[K]</td></tr><tr><td>Mapped types</td><td>Transform every property systematically</td></tr><tr><td>Conditional types + infer</td><td>Make type-level decisions and capture matching types</td></tr><tr><td>Template literal types</td><td>Generate string literal unions</td></tr><tr><td>satisfies</td><td>Check a contract while retaining expression inference</td></tr><tr><td>Type guards</td><td>Narrow unknown values after runtime checks</td></tr><tr><td>Declaration files</td><td>Describe external JavaScript APIs</td></tr><tr><td>Strict mode + Zod</td><td>Catch static mistakes and validate runtime data</td></tr></tbody></table></div><p><strong>Central lesson:</strong> Advanced TypeScript is about deriving and transforming types rather than duplicating them. Keep runtime validation at system boundaries, keep backend authorization on the server, and use generics to build reusable components without losing information.</p></section>
+<section class="chapter" id="next-047"><p class="label">NEXT · LESSON 047</p><h2>TESTING JAVASCRIPT, TYPESCRIPT & REACT APPLICATIONS</h2><p>Next: unit tests, integration tests, component tests, Vitest, React Testing Library, mocking, coverage, Playwright end-to-end tests and a tested hospital management system.</p><p>Writing code that works once is easy. Writing code that keeps working after 500 changes, three database migrations and one suspicious receptionist clicking every button simultaneously? That's professional engineering.</p><p><span class="btn btn-quiet">Lesson 047 · Coming next</span></p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-045.html">← Previous: Lesson 045</a><a href="../index.html#curriculum">Course map</a><a href="#top">Back to top ↑</a><span>LESSON 046 · ADVANCED TYPESCRIPT</span><small>© <span id="year"></span> JavaScript University</small></footer>
+</body></html>

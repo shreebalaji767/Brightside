@@ -13,7 +13,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 ## What is included
 
-- **45 published lessons**, numbered 001–043, with a guided path from programming fundamentals through React performance optimization, virtualization, TypeScript and runtime validation.
+- **46 published lessons**, numbered 001–046, with a guided path from programming fundamentals through React performance optimization, virtualization, TypeScript and advanced type architecture.
 - **Practical JavaScript:** browser interfaces, APIs, Node.js, Express, SQL, PostgreSQL, authentication, and React.
 - **Mathematics alongside coding:** arithmetic, percentages, precision, calculations, and applied problem-solving.
 - **Interactive Practice Lab:** edit JavaScript, run it in a restricted browser frame, inspect output, complete challenges, and save exercises in the current browser.
@@ -33,7 +33,7 @@ The current published sequence is:
 | 032–038 | Node.js, Express, databases, SQL, PostgreSQL, database design, transactions, authentication, and authorization |
 | 039–041 | Frontend development, React fundamentals, and React Router with a multi-page hospital application |
 | 042–044 | React forms, validation, patient registration, state management, Redux Toolkit, RTK Query, Zustand, API caching, performance optimization, memoization and virtualization |
-| 045 | TypeScript fundamentals, interfaces, unions, narrowing, generics, React types and Zod runtime validation |
+| 045–046 | TypeScript fundamentals, interfaces, unions, narrowing, generics, utility types, mapped and conditional types, infer, satisfies, React types and Zod runtime validation |
 
 Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/#curriculum).
 
