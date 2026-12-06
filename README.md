@@ -6,7 +6,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 [![Repository validation](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml/badge.svg)](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml)
 
-- **Live site:** https://shreebalaji767.github.io/Brightside/
+- **Live site / landing page:** https://shreebalaji767.github.io/Brightside/\n- **Landing page:** Beginner-friendly overview, course roadmap, learning benefits, curriculum discovery, progress dashboard, practice lab and FAQs.
 - **Curriculum:** https://shreebalaji767.github.io/Brightside/#curriculum
 - **Practice Lab:** https://shreebalaji767.github.io/Brightside/practice.html
 - **Repository:** https://github.com/shreebalaji767/Brightside
