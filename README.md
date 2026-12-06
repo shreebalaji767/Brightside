@@ -6,7 +6,9 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 [![Repository validation](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml/badge.svg)](https://github.com/shreebalaji767/Brightside/actions/workflows/validate.yml)
 
-- **Live site / default landing page:** https://shreebalaji767.github.io/Brightside/\n- **Full course homepage:** https://shreebalaji767.github.io/Brightside/campus.html — curriculum, progress dashboard, lesson search and learning resources.\n- **Practice Lab:** https://shreebalaji767.github.io/Brightside/practice.html
+- **Live site / default landing page:** https://shreebalaji767.github.io/Brightside/
+- **Full course homepage:** https://shreebalaji767.github.io/Brightside/campus.html — curriculum, progress dashboard, lesson search and learning resources.
+- **Practice Lab:** https://shreebalaji767.github.io/Brightside/practice.html
 - **Repository:** https://github.com/shreebalaji767/Brightside
 
 ## What is included
@@ -64,7 +66,11 @@ You can also use a code editor's static-server extension. Serving the files over
 
 ```text
 Brightside/
-├── index.html              # Default minimal landing page\n├── campus.html             # Full homepage and lesson catalogue\n├── welcome.html            # Alternate minimal landing page\n├── welcome.css             # Minimal landing page styles\n├── homepage.css            # Homepage layout
+├── index.html              # Default minimal landing page
+├── campus.html             # Full homepage and lesson catalogue
+├── welcome.html            # Alternate minimal landing page
+├── welcome.css             # Minimal landing page styles
+├── homepage.css            # Homepage layout
 ├── platform.css            # Shared site navigation and platform styles
 ├── platform.js             # Shared homepage navigation behavior
 ├── design-system.css       # Design tokens and shared foundations
