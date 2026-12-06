@@ -1,4 +1,4 @@
-const CACHE = "js-university-v116";
+const CACHE = "js-university-v117";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./homepage.css","./landing-page.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./campus-quest.js","./campus-quest.html","./campus-quest-page.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
@@ -116,13 +116,11 @@ self.addEventListener("fetch", event => {
       return Response.error();
     }
     if (cached) return cached;
+    // Keep failed navigations on their requested URL. Never redirect a refresh
+    // to the landing page; if this page is unavailable offline, show offline state.
     try {
       return await fetch(request);
     } catch {
-      if (request.mode === "navigate") {
-        const fallback = await caches.match("./index.html");
-        if (fallback) return fallback;
-      }
       return Response.error();
     }
   })());
