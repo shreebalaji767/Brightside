@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 083: advanced React state management with Redux Toolkit, RTK Query, Zustand, TanStack Query, caching, normalization, concurrency and synchronization.">
+<title>Lesson 083 — Advanced Frontend State Management | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-083.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-083.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-082.html" class="back-link">← Lesson 082</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 083</p><h1>Advanced Frontend State Management: Redux Toolkit, Zustand, Server State, Caching &amp; Application Synchronization</h1><p>Design reliable React applications by assigning each kind of data a clear owner, synchronizing server records, managing caches and protecting concurrent updates.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>Redux Toolkit</span><span>Zustand</span><span>TanStack Query</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · APPLICATION STATE</p><h2>UNDERSTAND WHAT CAN CHANGE</h2><p>State is information that can change while an application runs. A hospital application may track a selected department, open sidebar, patient records, appointments, invoices, current user and URL filters. A state update should produce a predictable next interface.</p><div class="callout"><b>Four useful state categories</b><ul><li><b>Local UI:</b> modal visibility, form input and selected tab.</li><li><b>Global client:</b> theme, sidebar and display preferences.</li><li><b>Server state:</b> patients, appointments and invoices owned by the backend.</li><li><b>URL state:</b> shareable filters, search and pagination.</li></ul></div><p>Do not put everything in one global store. Use the simplest owner that meets the data's lifetime, sharing and consistency requirements.</p></section>
+<section class="chapter"><p class="label">02 · PROP DRILLING</p><h2>WHEN PROPS TRAVEL TOO FAR</h2><p>Prop drilling happens when a value is passed through intermediate components that do not use it, just so a deeply nested component can receive it.</p><pre><code>function App() {
+  const user = { name: "Admin", role: "administrator" };
+  return &lt;Dashboard user={user} /&gt;;
+}
+function Dashboard({ user }) {
+  return &lt;PatientSection user={user} /&gt;;
+}
+function PatientSection({ user }) {
+  return &lt;PatientActions user={user} /&gt;;
+}</code></pre><p>Passing props is perfectly reasonable for short component paths and explicit dependencies. For widely shared values, consider Context or a store with selective subscriptions.</p></section>
+<section class="chapter"><p class="label">03 · REACT CONTEXT</p><h2>SHARE SMALL, STABLE VALUES</h2><p>Context lets descendants read a value without manually forwarding it through every component.</p><pre><code>const ThemeContext = createContext(null);
+
+function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState("light");
+  return (
+    &lt;ThemeContext.Provider value={{ theme, setTheme }}&gt;
+      {children}
+    &lt;/ThemeContext.Provider&gt;
+  );
+}
+
+function ThemeButton() {
+  const { theme, setTheme } = useContext(ThemeContext);
+  return &lt;button onClick={() =&gt;
+    setTheme(theme === "light" ? "dark" : "light")
+  }&gt;{theme}&lt;/button&gt;;
+}</code></pre><p>Context is useful for theme, locale and stable configuration. Frequently changing large context values can cause many consumers to render; split unrelated contexts or use selective subscriptions when profiling shows a need.</p></section>
+<section class="chapter"><p class="label">04 · REDUX TOOLKIT</p><h2>PREDICTABLE CLIENT-STATE TRANSITIONS</h2><p>Redux Toolkit is the recommended modern way to write Redux. Its core concepts are store, action, reducer, dispatch, selector and middleware.</p><ul><li><b>Store:</b> holds the current state tree.</li><li><b>Action:</b> describes an event that occurred.</li><li><b>Reducer:</b> calculates the next state.</li><li><b>Dispatch:</b> sends an action to the store.</li><li><b>Selector:</b> reads or derives a value.</li><li><b>Middleware:</b> extends dispatch for logging, async work and other effects.</li></ul><pre><code>npm install @reduxjs/toolkit react-redux</code></pre><p>Redux Toolkit includes Immer, so reducer code can use draft-style updates while the resulting state remains immutable.</p></section>
+<section class="chapter"><p class="label">05 · SLICES AND REDUCERS</p><h2>MODEL A FEATURE AS A SLICE</h2><pre><code>import { createSlice } from "@reduxjs/toolkit";
+
+const patientSlice = createSlice({
+  name: "patients",
+  initialState: { items: [], selectedPatientId: null },
+  reducers: {
+    addPatient(state, action) {
+      state.items.push(action.payload);
+    },
+    removePatient(state, action) {
+      state.items = state.items.filter(
+        patient =&gt; patient.id !== action.payload
+      );
+    },
+    selectPatient(state, action) {
+      state.selectedPatientId = action.payload;
+    }
+  }
+});
+
+export const { addPatient, removePatient, selectPatient } =
+  patientSlice.actions;
+export default patientSlice.reducer;</code></pre><p>Keep reducers deterministic: do not perform network requests, read the current time or generate random IDs inside a reducer. Generate such values before dispatching the action.</p></section>
+<section class="chapter"><p class="label">06 · STORE AND REACT</p><h2>CONNECT THE STORE</h2><pre><code>import { configureStore } from "@reduxjs/toolkit";
+import { Provider, useDispatch, useSelector } from "react-redux";
+
+const store = configureStore({
+  reducer: { patients: patientReducer }
+});
+
+function Root() {
+  return &lt;Provider store={store}&gt;&lt;App /&gt;&lt;/Provider&gt;;
+}
+
+function PatientCount() {
+  const count = useSelector(state =&gt; state.patients.items.length);
+  return &lt;p&gt;Patients: {count}&lt;/p&gt;;
+}</code></pre><p>Use selectors to subscribe to the smallest useful part of state. Keep backend-owned patient records authoritative on the server; a client store is a view and interaction layer, not the permanent medical record.</p></section>
+<section class="chapter"><p class="label">07 · ASYNC THUNKS</p><h2>MODEL LOADING, SUCCESS AND FAILURE</h2><p><code>createAsyncThunk</code> creates pending, fulfilled and rejected action lifecycles around an asynchronous operation.</p><pre><code>export const fetchPatients = createAsyncThunk(
+  "patients/fetch",
+  async (_, { signal }) =&gt; {
+    const response = await fetch("/api/patients", { signal });
+    if (!response.ok) throw new Error("Request failed");
+    return response.json();
+  }
+);
+
+// In extraReducers:
+// pending   → status = "loading"
+// fulfilled → status = "succeeded"; items = payload
+// rejected  → status = "failed"; error = action.error.message</code></pre><p>Use the provided AbortSignal for cancellation. Distinguish intentional cancellation from an actual failure when that distinction affects the UI.</p></section>
+<section class="chapter"><p class="label">08 · RTK QUERY</p><h2>SERVER DATA FETCHING AND CACHING</h2><p>RTK Query is included with Redux Toolkit and manages fetching, caching, loading states, request deduplication and invalidation.</p><pre><code>const hospitalApi = createApi({
+  reducerPath: "hospitalApi",
+  baseQuery: fetchBaseQuery({ baseUrl: "/api/" }),
+  tagTypes: ["Patient"],
+  endpoints: builder =&gt; ({
+    getPatients: builder.query({
+      query: () =&gt; "patients",
+      providesTags: ["Patient"]
+    }),
+    createPatient: builder.mutation({
+      query: patient =&gt; ({
+        url: "patients", method: "POST", body: patient
+      }),
+      invalidatesTags: ["Patient"]
+    })
+  })
+});</code></pre><p>Register the API reducer and middleware in the store. A mutation invalidating the Patient tag marks matching cached data as potentially outdated; active subscriptions can refetch it.</p></section>
+<section class="chapter"><p class="label">09 · ZUSTAND</p><h2>LIGHTWEIGHT SHARED CLIENT STATE</h2><pre><code>import { create } from "zustand";
+
+const useHospitalStore = create(set =&gt; ({
+  sidebarOpen: false,
+  selectedDepartment: "all",
+  toggleSidebar: () =&gt; set(state =&gt; ({
+    sidebarOpen: !state.sidebarOpen
+  })),
+  setDepartment: department =&gt; set({
+    selectedDepartment: department
+  })
+}));
+
+function SidebarButton() {
+  const open = useHospitalStore(state =&gt; state.sidebarOpen);
+  const toggle = useHospitalStore(state =&gt; state.toggleSidebar);
+  return &lt;button onClick={toggle}&gt;{open ? "Close" : "Open"}&lt;/button&gt;;
+}</code></pre><p>Zustand offers a small API and selector-based subscriptions. It is a good option for many client-owned shared values, but it does not replace server authorization or automatically solve server-data freshness.</p></section>
+<section class="chapter"><p class="label">10 · TANSTACK QUERY</p><h2>ANOTHER SERVER-STATE OPTION</h2><pre><code>const query = useQuery({
+  queryKey: ["patients", { department, page }],
+  queryFn: async () =&gt; {
+    const response = await fetch(
+      "/api/patients?department=" + department + "&amp;page=" + page
+    );
+    if (!response.ok) throw new Error("Request failed");
+    return response.json();
+  }
+});</code></pre><p>The query key identifies the cached result. Include every variable that changes the response, such as department, page and date range. TanStack Query can be used without Redux; avoid adding overlapping libraries without a clear reason.</p></section>
+<section class="chapter"><p class="label">11 · CHOOSE STATE OWNERSHIP</p><h2>CLIENT STATE IS NOT SERVER STATE</h2><div class="table-wrap"><table><thead><tr><th>Data</th><th>Good starting owner</th></tr></thead><tbody><tr><td>Sidebar and theme</td><td>Context or Zustand</td></tr><tr><td>Temporary form values</td><td>Local state / form library</td></tr><tr><td>Patient records</td><td>Backend + RTK Query / TanStack Query</td></tr><tr><td>Appointments and invoices</td><td>Backend + server-state cache</td></tr><tr><td>Search and pagination</td><td>URL parameters</td></tr><tr><td>Complex client workflow</td><td>Redux Toolkit where justified</td></tr></tbody></table></div><p>Choose one coherent combination. For example, Redux Toolkit plus RTK Query is a unified choice; Zustand plus TanStack Query is another. You do not need every library at once.</p></section>
+<section class="chapter"><p class="label">12 · NORMALIZATION</p><h2>STORE EACH ENTITY ONCE</h2><p>Duplicating a selected patient object beside the patient list creates two copies that can drift apart. Normalize entities by stable ID and store the selected ID separately.</p><pre><code>const state = {
+  patients: {
+    ids: ["p1", "p2"],
+    entities: {
+      p1: { id: "p1", name: "Alex", department: "Cardiology" },
+      p2: { id: "p2", name: "Sam", department: "Neurology" }
+    }
+  },
+  selectedPatientId: "p1"
+};</code></pre><p>Redux Toolkit's <code>createEntityAdapter()</code> provides helpers such as <code>addOne</code>, <code>updateOne</code>, <code>removeOne</code> and selectors for normalized collections.</p></section>
+<section class="chapter"><p class="label">13 · OPTIMISTIC UPDATES</p><h2>MAKE SAFE INTERACTIONS FEEL FAST</h2><p>An optimistic update changes the displayed cache before the server confirms the mutation. If the request fails, restore the previous snapshot or reconcile with the server response.</p><ol><li>Cancel relevant in-flight queries.</li><li>Snapshot the previous cached value.</li><li>Apply the temporary update.</li><li>Roll back on failure.</li><li>Invalidate or reconcile when the request settles.</li></ol><p>Use this for low-risk interactions where rollback is understandable. Never treat an optimistic UI change as proof that a payment settled or a clinical record was accepted; the server remains authoritative.</p></section>
+<section class="chapter"><p class="label">14 · CONCURRENT UPDATES</p><h2>PREVENT SILENT OVERWRITES</h2><p>Two administrators may edit the same record at once. Version-based optimistic concurrency control lets the server reject a stale write.</p><pre><code>UPDATE patients
+SET name = $1, version = version + 1
+WHERE id = $2 AND version = $3
+RETURNING *;</code></pre><p>If no row is returned, the record may have changed since it was read. The client should fetch the latest version and offer a safe refresh or reconciliation path. HTTP ETags with <code>If-Match</code> provide a related conditional-request pattern.</p></section>
+<section class="chapter"><p class="label">15 · CACHE FUNDAMENTALS</p><h2>REUSE DATA WITHOUT HIDING CHANGES</h2><ul><li><b>Cache key:</b> identifies a particular result.</li><li><b>Hit:</b> requested data is present in cache.</li><li><b>Miss:</b> data must be fetched or computed.</li><li><b>TTL:</b> time-to-live policy.</li><li><b>Invalidation:</b> marks a result as potentially outdated.</li><li><b>Stale data:</b> cached data may no longer match the server.</li></ul><p>A high hit ratio is not automatically good. Appointment availability and access permissions need correctness and freshness policies, not merely long cache lifetimes.</p></section>
+<section class="chapter"><p class="label">16 · PERSISTENCE</p><h2>DECIDE WHAT SURVIVES REFRESH</h2><p>Theme and non-sensitive display preferences can often be persisted. Patient medical records, identity documents and session secrets should not be casually copied into localStorage.</p><pre><code>function saveTheme(theme) {
+  localStorage.setItem("theme", theme);
+}
+function getTheme() {
+  return localStorage.getItem("theme") || "light";
+}</code></pre><p>Use secure server-side session handling and appropriate access controls. Clear user-specific caches when logging out or switching accounts.</p></section>
+<section class="chapter"><p class="label">17 · URL STATE</p><h2>MAKE FILTERS BOOKMARKABLE</h2><pre><code>// Example: /dashboard?department=cardiology&amp;period=30d&amp;page=2
+const params = new URLSearchParams(window.location.search);
+const department = params.get("department") || "all";
+const period = params.get("period") || "7d";
+const page = Number(params.get("page") || 1);</code></pre><p>Use your router's search-parameter APIs to keep navigation and browser history synchronized. Do not place private patient details or sensitive identifiers in shareable URLs.</p></section>
+<section class="chapter"><p class="label">18 · PERFORMANCE</p><h2>SUBSCRIBE NARROWLY AND PROFILE</h2><ul><li>Split unrelated state into appropriate owners.</li><li>Select only the fields a component needs.</li><li>Normalize large entity collections.</li><li>Memoize expensive derived selectors.</li><li>Keep temporary form state local.</li><li>Virtualize very long lists.</li><li>Profile before optimizing.</li></ul><pre><code>const selectPatients = state =&gt; state.patients.items;
+const selectCardiology = createSelector(
+  [selectPatients],
+  patients =&gt; patients.filter(
+    patient =&gt; patient.department === "Cardiology"
+  )
+);</code></pre><p>Memoized selectors can reuse a derived result while their input references remain unchanged.</p></section>
+<section class="chapter"><p class="label">19 · MATHEMATICS</p><h2>MODEL COMPLEXITY AND FRESHNESS</h2><p><b>State-space combinations:</b> multiply the number of possible values in independent dimensions. Four sidebar states × three themes × five tabs × ten filter combinations = 600 theoretical combinations.</p><p><b>Cache hit ratio:</b> hits ÷ total requests × 100. With 4,250 hits from 5,000 requests, the hit ratio is 85%.</p><p><b>Request reduction:</b> 50 identical overlapping requests deduplicated to one is a 98% reduction.</p><p><b>Probability of at least one change:</b> for 100 independent records each with 2% change probability, use 1 − (1 − 0.02)<sup>100</sup> ≈ 86.74%. Independence is a simplifying assumption.</p><p><b>Memory estimate:</b> 10,000 serialized records × 2 KB ≈ 20 MB decimal, before JavaScript object overhead.</p></section>
+<section class="chapter"><p class="label">20 · INTERACTIVE LAB</p><h2>CACHE AND SYNCHRONIZATION CALCULATOR</h2><div class="lab-grid"><label>Total requests<input id="totalRequests" type="number" min="1" max="10000000" value="1000"></label><label>Cache hit ratio (%)<input id="hitRatio" type="number" min="0" max="100" value="80"></label><label>Components requesting same data<input id="componentRequests" type="number" min="1" max="100000" value="25"></label></div><div class="metric-grid"><div class="metric"><span>Cache hits</span><strong id="cacheHits">800</strong></div><div class="metric"><span>Cache misses</span><strong id="cacheMisses">200</strong></div><div class="metric"><span>Potential request reduction</span><strong id="requestReduction">96.0%</strong></div><div class="metric"><span>Deduplicated requests</span><strong id="dedupedRequests">1</strong></div></div><p class="note">The cache and deduplication scenarios are separate. These are illustrative calculations; real behavior depends on cache keys, timing, freshness and invalidation.</p></section>
+<section class="chapter"><p class="label">21 · HOSPITAL STATE ARCHITECTURE</p><h2>ORGANIZE BY FEATURE AND OWNERSHIP</h2><pre><code>src/
+├── app/
+│   ├── store.js
+│   └── providers.jsx
+├── features/
+│   ├── patients/
+│   │   ├── patientsSlice.js
+│   │   ├── patientsApi.js
+│   │   └── PatientsPage.jsx
+│   ├── appointments/appointmentsApi.js
+│   ├── billing/billingApi.js
+│   └── dashboard/dashboardApi.js
+└── shared/
+    ├── components/
+    ├── hooks/
+    └── utilities/</code></pre><p>Choose Redux Toolkit plus RTK Query for a Redux-centered architecture, or Zustand plus TanStack Query for lightweight client state and dedicated server state. Keep filters in the URL and transient form values local.</p></section>
+<section class="chapter"><p class="label">22 · SECURITY</p><h2>THE FRONTEND IS NOT AN AUTHORITY</h2><ol><li>Never trust a role or permission stored in client state.</li><li>Authorize every protected request on the backend.</li><li>Do not persist confidential patient records in browser storage.</li><li>Clear user-specific query caches on logout and account changes.</li><li>Avoid exposing sensitive records in production DevTools.</li><li>Validate mutation inputs and server responses.</li><li>Handle expired sessions and stale permissions.</li><li>Audit sensitive record changes.</li></ol><p>Prevent cross-user cache leakage: data fetched for one signed-in account must not remain visible to another account on the same device.</p></section>
+<section class="chapter"><p class="label">23 · TESTING</p><h2>TEST TRANSITIONS AND SYNCHRONIZATION</h2><pre><code>it("adds a patient", () =&gt; {
+  const initial = { items: [], selectedPatientId: null };
+  const next = patientReducer(initial, addPatient({
+    id: "p1", name: "Alex"
+  }));
+  expect(next.items).toHaveLength(1);
+  expect(next.items[0].name).toBe("Alex");
+});</code></pre><p>Test initial state, reducers, selectors, loading and error states, cache invalidation, logout cleanup, concurrent writes, URL persistence and cross-user isolation. Include empty data, slow networks and cancellation cases.</p></section>
+<section class="chapter"><p class="label">24 · PROJECT ASSIGNMENT</p><h2>BUILD A RELIABLE HOSPITAL STATE LAYER</h2><p>Build a fictional-data hospital application with clear state ownership and a documented synchronization strategy.</p><div class="task-list" id="projectTasks"><label><input type="checkbox"> Global client state for theme, sidebar and notification preferences</label><label><input type="checkbox"> Server-state queries for patients, doctors, appointments and invoices</label><label><input type="checkbox"> URL state for search, filters, date range and pagination</label><label><input type="checkbox"> Normalized entities or stable identifiers where useful</label><label><input type="checkbox"> Loading, empty, error and cancellation states</label><label><input type="checkbox"> Safe optimistic update with rollback and cache invalidation</label><label><input type="checkbox"> Version-based concurrency protection on the backend</label><label><input type="checkbox"> Logout cache cleanup and role enforcement on the server</label><label><input type="checkbox"> Unit and integration tests for state transitions</label></div><div class="task-footer"><span id="projectCount">0 / 9 completed</span><button type="button" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+<section class="chapter"><p class="label">25 · KNOWLEDGE CHECK</p><h2>LESSON 083 QUIZ</h2><p id="quizProgress" class="note">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="b"><b>1. What is React state?</b><label><input type="radio" name="q1" value="a"> Only CSS</label><label><input type="radio" name="q1" value="b"> Information that can change during application execution</label><label><input type="radio" name="q1" value="c"> Only HTML markup</label><label><input type="radio" name="q1" value="d"> A database index</label></div>
+<div class="question" data-answer="a"><b>2. What is prop drilling?</b><label><input type="radio" name="q2" value="a"> Passing props through multiple intermediate components</label><label><input type="radio" name="q2" value="b"> Database replication</label><label><input type="radio" name="q2" value="c"> CSS nesting</label><label><input type="radio" name="q2" value="d"> Image compression</label></div>
+<div class="question" data-answer="b"><b>3. What does a Redux reducer do?</b><label><input type="radio" name="q3" value="a"> Draws charts</label><label><input type="radio" name="q3" value="b"> Calculates next state from current state and an action</label><label><input type="radio" name="q3" value="c"> Sends emails</label><label><input type="radio" name="q3" value="d"> Creates CSS</label></div>
+<div class="question" data-answer="b"><b>4. What is RTK Query mainly designed for?</b><label><input type="radio" name="q4" value="a"> CSS animation</label><label><input type="radio" name="q4" value="b"> Server data fetching and caching</label><label><input type="radio" name="q4" value="c"> Image editing</label><label><input type="radio" name="q4" value="d"> Password hashing</label></div>
+<div class="question" data-answer="b"><b>5. What does a cache hit mean?</b><label><input type="radio" name="q5" value="a"> Data was not found</label><label><input type="radio" name="q5" value="b"> Requested data was found in cache</label><label><input type="radio" name="q5" value="c"> The server crashed</label><label><input type="radio" name="q5" value="d"> A user logged out</label></div>
+<div class="question" data-answer="b"><b>6. What is state normalization?</b><label><input type="radio" name="q6" value="a"> Duplicating every record</label><label><input type="radio" name="q6" value="b"> Storing entities by stable identifiers</label><label><input type="radio" name="q6" value="c"> Encrypting CSS</label><label><input type="radio" name="q6" value="d"> Removing all IDs</label></div>
+<div class="question" data-answer="b"><b>7. What is an optimistic update?</b><label><input type="radio" name="q7" value="a"> Waiting for a response before changing UI</label><label><input type="radio" name="q7" value="b"> Updating UI before server confirmation, with reconciliation or rollback</label><label><input type="radio" name="q7" value="c"> Disabling all requests</label><label><input type="radio" name="q7" value="d"> Deleting cache permanently</label></div>
+<div class="question" data-answer="a"><b>8. Which approach can detect that a record changed since it was read?</b><label><input type="radio" name="q8" value="a"> Version-based concurrency control</label><label><input type="radio" name="q8" value="b"> CSS Grid</label><label><input type="radio" name="q8" value="c"> Font loading</label><label><input type="radio" name="q8" value="d"> Debouncing</label></div>
+<div class="question" data-answer="b"><b>9. What does cache invalidation do?</b><label><input type="radio" name="q9" value="a"> Makes data permanently correct</label><label><input type="radio" name="q9" value="b"> Marks cached data as potentially outdated</label><label><input type="radio" name="q9" value="c"> Deletes all application code</label><label><input type="radio" name="q9" value="d"> Changes user permissions</label></div>
+<div class="question" data-answer="b"><b>10. Should the backend trust a role stored in frontend state?</b><label><input type="radio" name="q10" value="a"> Yes</label><label><input type="radio" name="q10" value="b"> No</label></div>
+<button class="submit-quiz" type="submit">Check answers</button><p id="quizResult" class="quiz-result" role="status" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">26 · WHAT YOU LEARNED</p><h2>KEEP ONE CLEAR SOURCE OF TRUTH</h2><p>You learned local, global, server and URL state; Context; Redux Toolkit; async thunks; RTK Query; Zustand; TanStack Query; normalization; optimistic updates; concurrency control; caching; persistence; security; performance and testing.</p><p><b>Core principle:</b> Give each kind of data a clear owner and define how changes move between frontend and backend.</p></section>
+<nav class="lesson-navigation"><a href="lesson-082.html">← Previous: Lesson 082</a><span>Next: Lesson 084 — Coming next</span><a href="../campus.html">Back to Campus</a></nav>
+</main></body></html>
