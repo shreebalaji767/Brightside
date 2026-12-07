@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 063: Learn CI/CD, GitHub Actions, automated testing, Docker image publishing, Terraform, GitOps, secure deployment pipelines and production release engineering.">
+<title>Lesson 063 — Advanced CI/CD &amp; DevOps Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-063.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-063.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-062.html">Lesson 062</a><a href="#project">CI/CD project</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 063 · ADVANCED CI/CD &amp; DEVOPS ENGINEERING</p><h1>Ship reliable software <em>automatically.</em></h1><p class="subtitle">Build a repeatable delivery pipeline for a TypeScript hospital application. Learn GitHub Actions, automated quality gates, secure Docker publishing, staging, production approvals, Terraform, GitOps and release observability — from the first commit to safe production operation.</p><div class="lesson-meta"><span>Zero → Advanced</span><span>GitHub Actions + Docker + Terraform + GitOps</span></div></section>
+
+<section class="chapter"><p class="label">PART 01</p><h2>WHAT IS DEVOPS?</h2><p>DevOps combines development, operations, collaboration and automation to make software delivery reliable, repeatable, secure and fast. Imagine a hospital platform with patient registration, appointments, billing, pharmacy, laboratory reports, authentication, APIs and a database. A code change must be checked before it can affect real users.</p><div class="architecture"><div class="arch-node"><strong>PLAN → CODE → BUILD → TEST</strong><br>Design a change, write code, compile and verify it</div><b>↓</b><div class="arch-node"><strong>RELEASE → DEPLOY → OPERATE</strong><br>Approve, deliver, monitor and improve</div></div><p>DevOps is not one tool or a job title. It is a set of engineering practices that connects software creation with reliable operation.</p></section>
+
+<section class="chapter"><p class="label">PART 02</p><h2>CI VS CONTINUOUS DELIVERY VS CONTINUOUS DEPLOYMENT</h2><table><thead><tr><th>Practice</th><th>What happens</th><th>Production release</th></tr></thead><tbody><tr><td>Continuous Integration (CI)</td><td>Changes are frequently integrated and automatically built and tested</td><td>Not implied</td></tr><tr><td>Continuous Delivery</td><td>Changes are tested and kept in a deployable, release-ready state</td><td>Can require human approval</td></tr><tr><td>Continuous Deployment</td><td>Every qualifying change automatically passes through release gates</td><td>Automatically deployed</td></tr></tbody></table><p>Example: a developer fixes duplicate appointment bookings. CI verifies the change. Continuous Delivery prepares a production-ready release. Continuous Deployment can publish it automatically once every required gate passes.</p></section>
+
+<section class="chapter"><p class="label">PART 03</p><h2>GIT WORKFLOWS AND PULL REQUESTS</h2><p>Keep the stable <code>main</code> branch protected. Develop features in short-lived branches and use pull requests (PRs) for review.</p><pre><code>main
+ ├── feature/patient-registration
+ │    ├── commit 1
+ │    └── pull request → review → merge
+ └── feature/appointment-booking
+      └── pull request → checks → merge</code></pre><pre><code>git switch main
+git pull origin main
+git switch -c feature/patient-registration
+
+# Make changes, then:
+git add .
+git commit -m "feat: add patient registration"
+git push -u origin feature/patient-registration</code></pre><p>Branch protection can require pull-request approval, passing status checks, resolved conversations and restricted direct pushes. These rules reduce the chance of unreviewed or broken code reaching a release branch.</p><h3>Conventional commit prefixes</h3><table><thead><tr><th>Prefix</th><th>Meaning</th></tr></thead><tbody><tr><td><code>feat:</code></td><td>New feature</td></tr><tr><td><code>fix:</code></td><td>Bug fix</td></tr><tr><td><code>docs:</code></td><td>Documentation</td></tr><tr><td><code>refactor:</code></td><td>Code restructuring</td></tr><tr><td><code>test:</code></td><td>Test changes</td></tr><tr><td><code>chore:</code></td><td>Maintenance</td></tr><tr><td><code>perf:</code></td><td>Performance improvement</td></tr></tbody></table></section>
+
+<section class="chapter"><p class="label">PART 04</p><h2>SEMANTIC VERSIONING</h2><p>A release version commonly follows <code>MAJOR.MINOR.PATCH</code>.</p><div class="formula">2.4.7 = MAJOR 2 · MINOR 4 · PATCH 7</div><ul><li><strong>MAJOR:</strong> incompatible or breaking changes, such as <code>1.0.0 → 2.0.0</code>.</li><li><strong>MINOR:</strong> backward-compatible functionality, such as <code>1.4.0 → 1.5.0</code>.</li><li><strong>PATCH:</strong> backward-compatible fixes, such as <code>1.4.1 → 1.4.2</code>.</li></ul><p>Example hospital releases: <code>1.0.0</code> first production release; <code>1.1.0</code> pharmacy module; <code>1.1.1</code> invoice fix; <code>2.0.0</code> breaking API redesign.</p><pre><code>git tag v1.1.0
+git push origin v1.1.0</code></pre><p>A Git tag marks a specific commit. Treat release tags as controlled references and protect them from unauthorized changes.</p></section>
+
+<section class="chapter"><p class="label">PART 05</p><h2>GITHUB ACTIONS: YOUR AUTOMATION RUNNER</h2><p>GitHub Actions executes workflows in response to repository events such as pushes, pull requests, release tags, schedules or manual dispatches. Workflow definitions are YAML files inside <code>.github/workflows/</code>.</p><pre><code>.github/
+  workflows/
+    ci.yml</code></pre><pre><code>name: Hospital Application CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: Build application
+        run: npm run build</code></pre><p>Understand the structure:</p><ul><li><code>name</code> labels the workflow.</li><li><code>on</code> declares triggering events.</li><li><code>jobs</code> groups work units.</li><li><code>runs-on</code> chooses the runner environment.</li><li><code>steps</code> run shell commands or reusable actions.</li></ul><div class="callout"><strong>Supply-chain security:</strong> version tags such as <code>@v4</code> are convenient teaching examples. For hardened workflows, verify and pin third-party actions to full commit SHAs, review updates and restrict permissions. Never copy an unverified SHA.</div></section>
+
+<section class="chapter"><p class="label">PART 06</p><h2>WHY CI USES NPM CI</h2><p><code>npm ci</code> installs dependencies from the lockfile, requires it to match <code>package.json</code>, performs a clean installation and does not rewrite the lockfile. It is well suited to reproducible CI runs.</p><table><thead><tr><th><code>npm install</code></th><th><code>npm ci</code></th></tr></thead><tbody><tr><td>Normal development install</td><td>Clean CI-oriented install</td></tr><tr><td>May update package lock</td><td>Does not update lockfile</td></tr><tr><td>Can resolve dependency changes</td><td>Uses lockfile-resolved versions</td></tr><tr><td>Can install incrementally</td><td>Removes existing node_modules first</td></tr></tbody></table><pre><code>{
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc"
+  }
+}</code></pre><p>A pipeline might run <code>npm ci</code>, <code>npm run lint</code>, <code>npm run typecheck</code>, <code>npm test</code> and <code>npm run build</code>. The scripts must actually exist in your project.</p></section>
+
+<section class="chapter"><p class="label">PART 07</p><h2>BUILD A HOSPITAL CI PIPELINE WITH POSTGRESQL</h2><p>A realistic backend pipeline can verify dependencies, Prisma generation, schema validity, migrations, lint, TypeScript, unit tests, integration tests and the production build.</p><pre><code>name: Hospital CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hospital
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: hospital_test
+        ports:
+          - 5432:5432
+        options: &gt;-
+          --health-cmd "pg_isready -U hospital -d hospital_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://hospital:test_password@localhost:5432/hospital_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma validate
+      - name: Apply migrations to isolated test database
+        run: npx prisma migrate deploy
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run build</code></pre><p>The PostgreSQL service is temporary and exists for the job. <code>prisma migrate status</code> reports migration state; it does not apply pending migrations. Use <code>prisma migrate deploy</code> against an isolated test database before integration tests when that is the intended setup. Never point this pipeline at production.</p></section>
+
+<section class="chapter"><p class="label">PART 08</p><h2>TESTING GATES: REJECT INVALID CHANGES</h2><p>CI should test behavior, not merely whether code compiles. Consider a simplified patient-input validation function:</p><pre><code>type PatientInput = { name: string; age: number };
+
+function validatePatient(input: PatientInput): boolean {
+  return input.name.trim().length &gt; 0 &amp;&amp;
+    input.age &gt;= 0 &amp;&amp; input.age &lt;= 120;
+}</code></pre><pre><code>import { describe, it, expect } from "vitest";
+
+describe("validatePatient", () =&gt; {
+  it("accepts valid input", () =&gt; {
+    expect(validatePatient({ name: "Test Patient", age: 35 })).toBe(true);
+  });
+  it("rejects an empty name", () =&gt; {
+    expect(validatePatient({ name: "", age: 35 })).toBe(false);
+  });
+  it("rejects an out-of-range age", () =&gt; {
+    expect(validatePatient({ name: "Test Patient", age: 150 })).toBe(false);
+  });
+});</code></pre><p>This is a teaching example, not a complete clinical or identity-validation policy. Add tests for boundaries, malformed input, authorization, duplicate records, concurrency and database constraints.</p></section>
+
+<section class="chapter"><p class="label">PART 09</p><h2>ADVANCED GITHUB ACTIONS FEATURES</h2><h3>Matrix builds</h3><p>Test more than one supported Node.js version using a matrix.</p><pre><code>strategy:
+  matrix:
+    node-version: [20, 22]
+steps:
+  - uses: actions/setup-node@v4
+    with:
+      node-version: ${{ matrix.node-version }}
+  - run: npm ci
+  - run: npm test</code></pre><h3>Artifacts</h3><p>Keep test reports or coverage after the runner finishes. Example:</p><pre><code>- name: Upload coverage
+  uses: actions/upload-artifact@v4
+  with:
+    name: test-coverage
+    path: coverage/</code></pre><p>Never upload secrets, private keys, production database dumps or sensitive patient data as artifacts.</p><h3>Dependency caching</h3><p><code>actions/setup-node</code> can cache npm's download cache. It improves speed but does not replace <code>npm ci</code> or the lockfile.</p><h3>Concurrency</h3><pre><code>concurrency:
+  group: hospital-ci-${{ github.ref }}
+  cancel-in-progress: true</code></pre><p>This can cancel older CI runs for the same ref. Use a different policy for production deployments that must finish or coordinate safely.</p></section>
+
+<section class="chapter"><p class="label">PART 10</p><h2>SECURE YOUR CI/CD PIPELINE</h2><p>A workflow can access source code, registries, cloud infrastructure and deployment credentials. A compromised pipeline can become a path into production.</p><h3>Least privilege</h3><pre><code>permissions:
+  contents: read</code></pre><p>Grant additional rights only to the specific job that needs them. For publishing to GHCR, a job may need <code>packages: write</code>.</p><h3>Secrets</h3><pre><code>env:
+  DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}</code></pre><p>Store secrets in repository or environment settings. Never hardcode credentials, commit <code>.env</code>, print secrets to logs or expose production credentials to untrusted pull-request code.</p><h3>Pin actions</h3><p>Use a verified full 40-character commit SHA for third-party actions in hardened workflows. Review the source and update pins deliberately.</p><h3>OIDC</h3><p>OpenID Connect can let a workflow request short-lived cloud credentials instead of storing a long-lived cloud key. A job commonly requests <code>id-token: write</code>; the cloud trust policy must restrict repository, branch, environment and identity claims.</p><h3>Security scanning</h3><ul><li>Dependency vulnerability scanning.</li><li>CodeQL or equivalent static analysis.</li><li>Secret scanning.</li><li>Container image scanning.</li><li>Software Bill of Materials (SBOM).</li><li>Artifact provenance and attestations.</li></ul><p>An SBOM records software components and dependencies, helping teams assess whether a newly disclosed vulnerability affects a release.</p></section>
+
+<section class="chapter"><p class="label">PART 11</p><h2>BUILD AND PUBLISH DOCKER IMAGES</h2><p>After CI passes, package the application into a container image. A multi-stage Dockerfile separates compilation from the production runtime.</p><pre><code>FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npx prisma generate
+RUN npm run build
+
+FROM node:22-alpine AS production
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
+USER node
+EXPOSE 3000
+CMD ["node", "dist/server.js"]</code></pre><p>This is illustrative. Prisma runtime packaging depends on the Prisma version, generator, schema and driver. Verify generated runtime assets, native libraries and migration strategy for your actual application.</p><pre><code>docker build -t hospital-api:1.0.0 .
+docker run -p 3000:3000 hospital-api:1.0.0
+docker tag hospital-api:1.0.0 ghcr.io/example/hospital-api:1.0.0
+docker push ghcr.io/example/hospital-api:1.0.0</code></pre><p>A registry stores and distributes images. Version tags help humans, but tags can be moved. Record and deploy the image digest when you require an immutable artifact reference.</p></section>
+
+<section class="chapter"><p class="label">PART 12</p><h2>AUTOMATE IMAGE PUBLISHING WITH GITHUB ACTIONS</h2><p>This simplified workflow illustrates publishing a tagged release to GitHub Container Registry (GHCR). Production pipelines should use verified pinned actions, scan the image, record its digest and verify provenance.</p><pre><code>name: Build and Publish Hospital API
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+      - name: Build image
+        run: docker build -t ghcr.io/${{ github.repository }}:${GITHUB_REF_NAME} .
+      - name: Push image
+        run: docker push ghcr.io/${{ github.repository }}:${GITHUB_REF_NAME}</code></pre><div class="architecture"><div class="arch-node">Release tag created</div><b>↓</b><div class="arch-node">CI and security checks</div><b>↓</b><div class="arch-node">Build and scan image</div><b>↓</b><div class="arch-node">Publish immutable artifact</div><b>↓</b><div class="arch-node">Deploy approved digest</div></div></section>
+
+<section class="chapter"><p class="label">PART 13</p><h2>DEVELOPMENT, STAGING AND PRODUCTION</h2><table><thead><tr><th>Environment</th><th>Purpose</th><th>Data</th></tr></thead><tbody><tr><td>Development</td><td>Build and test features locally</td><td>Synthetic test data</td></tr><tr><td>Staging</td><td>Production-like release verification and acceptance tests</td><td>Synthetic or properly de-identified data</td></tr><tr><td>Production</td><td>Real service for authorized hospital staff</td><td>Protected operational records</td></tr></tbody></table><p>GitHub environments can scope deployment secrets and protection rules.</p><pre><code>jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - run: echo "Replace with a real staging deployment command"
+
+  deploy-production:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - run: echo "Replace with a real production deployment command"</code></pre><p>The echo statements are placeholders, not deployment actions. Configure production reviewers and branch restrictions in the environment settings. Never casually copy live patient records into development or staging.</p></section>
+
+<section class="chapter"><p class="label">PART 14</p><h2>DEPLOYMENT STRATEGIES</h2><h3>Rolling deployment</h3><p>Replace old instances gradually. Old and new versions may run at the same time, so APIs and database changes must remain compatible during the rollout.</p><pre><code>Start:  v1  v1  v1  v1
+Step 1: v2  v1  v1  v1
+Step 2: v2  v2  v1  v1
+Done:   v2  v2  v2  v2</code></pre><h3>Blue-green deployment</h3><p>Keep two environments. Blue serves the current release; Green receives the candidate release. Validate Green, then switch traffic. Traffic can sometimes be switched back, but that does not undo database changes.</p><h3>Canary deployment</h3><p>Send a small percentage of traffic to the new version. Observe errors and latency before increasing the percentage. Stop or roll back when guardrails fail.</p><div class="formula">20,000 requests × 5% = 1,000 canary requests</div><p>If 30 of those 1,000 requests fail, the canary error rate is <strong>3%</strong>. If the policy threshold is 1%, the rollout should not progress automatically. Consider sample size, baseline, latency, confidence and user impact—not just one percentage.</p></section>
+
+<section class="chapter"><p class="label">PART 15</p><h2>DATABASE MIGRATIONS: EXPAND AND CONTRACT</h2><p>Database schema changes must work while old and new application versions can coexist.</p><ol><li><strong>Expand:</strong> add a backward-compatible column or table. Do not immediately remove old fields.</li><li><strong>Migrate:</strong> deploy code that can work with both structures and backfill data safely if needed.</li><li><strong>Switch:</strong> move reads and writes to the new structure and verify old application versions are retired.</li><li><strong>Contract:</strong> remove obsolete schema only after compatibility and recovery checks.</li></ol><pre><code>-- Expand
+ALTER TABLE patients ADD COLUMN preferred_name TEXT;
+
+-- Contract only after old code is retired and data is verified
+ALTER TABLE patients DROP COLUMN old_name;</code></pre><div class="callout"><strong>Critical:</strong> application rollback does not automatically reverse a database migration. Plan backups, restore tests, compatibility, migration ownership and recovery before production changes. Avoid destructive schema changes in the same step that first deploys code depending on them.</div></section>
+
+<section class="chapter"><p class="label">PART 16</p><h2>INFRASTRUCTURE AS CODE AND TERRAFORM</h2><p>Infrastructure as Code (IaC) defines servers, networks, databases, storage, clusters and permissions in version-controlled configuration rather than relying only on manual dashboard steps.</p><p>Terraform uses HashiCorp Configuration Language (HCL). This intentionally small example uses the local provider to write a file; it does not provision cloud infrastructure.</p><pre><code>terraform {
+  required_version = ">= 1.6.0"
+}
+
+variable "environment" {
+  type    = string
+  default = "staging"
+}
+
+resource "local_file" "deployment_info" {
+  filename = "${path.module}/deployment.txt"
+  content  = "Application: hospital-api\nEnvironment: ${var.environment}\n"
+}
+
+output "deployment_file" {
+  value = local_file.deployment_info.filename
+}</code></pre><pre><code>terraform init
+terraform fmt
+terraform validate
+terraform plan
+terraform apply
+terraform destroy</code></pre><p><code>plan</code> previews proposed changes; <code>apply</code> performs them. <code>destroy</code> removes managed resources and must be used carefully.</p></section>
+
+<section class="chapter"><p class="label">PART 17</p><h2>TERRAFORM STATE AND DRIFT</h2><p>Terraform state maps declared resources to real infrastructure. State can contain sensitive values, so secure it as carefully as credentials.</p><ul><li>Use secure remote state storage.</li><li>Enable encryption at rest and access controls.</li><li>Use state locking where the backend supports it.</li><li>Enable versioning and recovery procedures.</li><li>Do not commit state files or casually share them.</li></ul><p><strong>Drift</strong> occurs when real infrastructure changes outside the declared configuration. A Terraform plan can help detect differences. Review the proposed actions before applying them; do not blindly overwrite intentional emergency changes.</p></section>
+
+<section class="chapter"><p class="label">PART 18</p><h2>GITOPS: GIT AS THE DESIRED-STATE SOURCE</h2><p>GitOps stores the intended application and infrastructure configuration in Git. A controller such as Argo CD or Flux observes the repository and reconciles the Kubernetes cluster toward the declared state.</p><pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hospital-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hospital-api
+  template:
+    metadata:
+      labels:
+        app: hospital-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/hospital-api:1.0.0</code></pre><p>The repository describes the desired state; the controller detects differences and reconciles them. Protect the repository, review changes, pin image digests and control who can approve production configuration.</p></section>
+
+<section class="chapter"><p class="label">PART 19</p><h2>OBSERVABILITY AND RELEASE SMOKE TESTS</h2><p>A deployment can succeed while the application is unhealthy. Monitor behavior after release.</p><table><thead><tr><th>Pillar</th><th>Question</th><th>Example</th></tr></thead><tbody><tr><td>Logs</td><td>What happened?</td><td>Structured error event</td></tr><tr><td>Metrics</td><td>How often or how much?</td><td>HTTP request rate and latency</td></tr><tr><td>Traces</td><td>Where did a request spend time?</td><td>API → database → message queue</td></tr></tbody></table><pre><code>http_requests_total
+http_request_duration_seconds
+database_connections_active
+appointment_booking_failures_total</code></pre><p>Use structured logging and redaction. Never log patient names, clinical details, passwords, tokens or other sensitive information.</p><h3>Health and readiness</h3><pre><code>app.get("/health", (_req, res) =&gt; {
+  res.status(200).json({ status: "healthy" });
+});</code></pre><p>This proves only that the process can respond. A readiness endpoint should verify critical dependencies needed to serve requests. A liveness check should answer whether the process itself should be restarted.</p><h3>Smoke tests</h3><pre><code>curl --fail https://staging.example.com/health</code></pre><p>After staging deployment, test critical routes with synthetic records: API response, database readiness, authentication behavior and appointment availability. A successful health endpoint alone is not proof that every workflow works.</p></section>
+
+<section class="chapter"><p class="label">PART 20</p><h2>DORA METRICS</h2><p>DORA metrics help teams understand software delivery performance. They are improvement signals, not targets to game.</p><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>Deployment frequency</td><td>How often changes reach production</td></tr><tr><td>Lead time for changes</td><td>Time from a change being committed to reaching production</td></tr><tr><td>Change failure rate</td><td>Share of deployments that cause failures or require remediation</td></tr><tr><td>Failed deployment recovery time</td><td>Time to restore service after a failed change</td></tr></tbody></table><h3>Calculate change failure rate</h3><div class="formula">4 failed deployments ÷ 40 deployments × 100 = 10%</div><h3>Deployment frequency</h3><div class="formula">20 deployments ÷ 10 working days = 2 per day</div><h3>Lead time and recovery</h3><p>A change committed Monday at 10 AM and released Tuesday at 10 AM has 24 hours of lead time. If a service issue starts at 2 PM and service is restored at 2:30 PM, recovery time is 30 minutes.</p></section>
+
+<section class="chapter" id="reliability"><p class="label">PART 21</p><h2>RELIABILITY MATHEMATICS</h2><h3>Availability</h3><p>Availability is the proportion of time a service is operational.</p><div class="formula">Availability = uptime ÷ total time × 100%</div><p>For 30 days: <code>30 × 24 × 60 = 43,200</code> minutes. If downtime is 30 minutes, uptime is 43,170 minutes.</p><div class="formula">43,170 ÷ 43,200 × 100 ≈ 99.93%</div><h3>Error budget</h3><p>For a 99.9% availability SLO over 30 days:</p><div class="formula">43,200 × (1 − 0.999) = 43.2 minutes</div><p>If 35 minutes have already been used, 8.2 minutes remain in this period. Use error-budget policy to inform release risk decisions.</p><h3>Interactive canary calculator</h3><div class="calculator"><p>Estimate the canary request count and observed error rate.</p><div class="calculator-grid"><label>Total incoming requests<input id="totalRequests" type="number" min="0" value="12000"></label><label>Canary traffic (%)<input id="canaryPercent" type="number" min="0" max="100" value="10"></label><label>Canary errors<input id="canaryErrors" type="number" min="0" value="12"></label></div><div class="result-panel"><span>Canary request count</span><strong id="canaryCount">1,200</strong><small id="canaryRate">Observed error rate: 1.00%</small></div><p class="calc-note" id="canaryOld">Remaining traffic: 10,800 requests. Validate the error count does not exceed canary requests.</p></div><p>Calculated rates are descriptive, not an automatic release decision. Consider baseline errors, sample size, latency, user impact and confidence.</p></section>
+
+<section class="chapter" id="project"><p class="label">PART 22</p><h2>PRACTICAL PROJECT: BUILD YOUR HOSPITAL CI/CD PIPELINE</h2><p>Track your implementation. Use an isolated test database and synthetic records only.</p><div class="project-progress"><div><strong id="projectCount">0 / 16 completed</strong><div class="progress-track"><span id="projectBar"></span></div></div><button type="button" class="reset-homework" id="resetProject">Reset checklist</button></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project><span>Create a protected main branch and feature-branch workflow</span></label><label class="homework-item"><input type="checkbox" data-project><span>Add a pull-request CI workflow</span></label><label class="homework-item"><input type="checkbox" data-project><span>Run npm ci, lint, typecheck and build</span></label><label class="homework-item"><input type="checkbox" data-project><span>Run unit and integration tests</span></label><label class="homework-item"><input type="checkbox" data-project><span>Start temporary PostgreSQL and apply test migrations</span></label><label class="homework-item"><input type="checkbox" data-project><span>Upload coverage and test reports safely</span></label><label class="homework-item"><input type="checkbox" data-project><span>Apply least-privilege permissions and secret protection</span></label><label class="homework-item"><input type="checkbox" data-project><span>Add dependency, code and secret scanning</span></label><label class="homework-item"><input type="checkbox" data-project><span>Build and scan a Docker image on a release tag</span></label><label class="homework-item"><input type="checkbox" data-project><span>Publish an image and record its digest</span></label><label class="homework-item"><input type="checkbox" data-project><span>Deploy the approved artifact to staging</span></label><label class="homework-item"><input type="checkbox" data-project><span>Run post-deployment smoke tests</span></label><label class="homework-item"><input type="checkbox" data-project><span>Configure production environment approval</span></label><label class="homework-item"><input type="checkbox" data-project><span>Document expand-and-contract database migrations</span></label><label class="homework-item"><input type="checkbox" data-project><span>Define Terraform state security and review process</span></label><label class="homework-item"><input type="checkbox" data-project><span>Write and test rollback and recovery procedures</span></label></div></section>
+
+<section class="chapter"><p class="label">PART 23</p><h2>COMMON DEVOPS MISTAKES</h2><table><thead><tr><th>Mistake</th><th>Better approach</th></tr></thead><tbody><tr><td>Deploying without tests</td><td>Require CI quality gates</td></tr><tr><td>Credentials in source code</td><td>Use protected secrets or OIDC</td></tr><tr><td>Mutable image tags only</td><td>Record and deploy image digests</td></tr><tr><td>Blind production migrations</td><td>Plan, verify, back up and use compatible changes</td></tr><tr><td>Direct production deploys</td><td>Use staging and approval gates</td></tr><tr><td>Excessive workflow permissions</td><td>Apply least privilege</td></tr><tr><td>No health checks</td><td>Monitor and gate rollout health</td></tr><tr><td>Real patient data in tests</td><td>Use synthetic or properly de-identified data</td></tr><tr><td>No recovery plan</td><td>Test rollback and restoration procedures</td></tr></tbody></table></section>
+
+<section class="chapter"><p class="label">PART 24</p><h2>HOMEWORK</h2><ol><li>Explain the difference between CI, Continuous Delivery and Continuous Deployment.</li><li>Why is <code>npm ci</code> suitable for reproducible CI installs?</li><li>What is a GitHub Actions runner?</li><li>What is a service container, and why use PostgreSQL in CI?</li><li>Explain the purpose of branch protection and pull-request checks.</li><li>What are matrix builds, artifacts and concurrency controls?</li><li>What does least privilege mean in a workflow?</li><li>How does OIDC reduce reliance on long-lived cloud keys?</li><li>What is an SBOM?</li><li>Why should a release record an image digest?</li><li>Compare rolling, blue-green and canary deployments.</li><li>Explain expand-and-contract database migrations.</li><li>What is Terraform state, and why must it be protected?</li><li>What does GitOps mean by desired-state reconciliation?</li><li>Explain logs, metrics and traces.</li><li>Calculate a 99.9% 30-day availability error budget.</li></ol></section>
+
+<section class="chapter" id="exam"><p class="label">PART 25</p><h2>INTERACTIVE QUIZ — LESSON 063</h2><p>10 questions · Pass mark: 7/10</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="a"><strong>1. What is the primary purpose of Continuous Integration?</strong><label><input type="radio" name="q1" value="a"> Automatically verify integrated code changes</label><label><input type="radio" name="q1" value="b"> Manually deploy every release</label><label><input type="radio" name="q1" value="c"> Replace Git</label></div>
+<div class="question" data-answer="b"><strong>2. Which command is commonly preferred for reproducible npm CI installs?</strong><label><input type="radio" name="q2" value="a"> npm update</label><label><input type="radio" name="q2" value="b"> npm ci</label><label><input type="radio" name="q2" value="c"> npm uninstall</label></div>
+<div class="question" data-answer="b"><strong>3. What does a GitHub Actions runner do?</strong><label><input type="radio" name="q3" value="a"> Stores patient records</label><label><input type="radio" name="q3" value="b"> Executes workflow jobs</label><label><input type="radio" name="q3" value="c"> Creates Git commits automatically</label></div>
+<div class="question" data-answer="a"><strong>4. What is the purpose of a Docker registry?</strong><label><input type="radio" name="q4" value="a"> Store and distribute container images</label><label><input type="radio" name="q4" value="b"> Run TypeScript type checks</label><label><input type="radio" name="q4" value="c"> Manage Git branches</label></div>
+<div class="question" data-answer="b"><strong>5. What does least privilege mean in CI/CD?</strong><label><input type="radio" name="q5" value="a"> Give every workflow administrator access</label><label><input type="radio" name="q5" value="b"> Grant only the permissions needed</label><label><input type="radio" name="q5" value="c"> Disable all security checks</label></div>
+<div class="question" data-answer="a"><strong>6. What is a canary deployment?</strong><label><input type="radio" name="q6" value="a"> Deploying to a small percentage of traffic first</label><label><input type="radio" name="q6" value="b"> Deleting the old database immediately</label><label><input type="radio" name="q6" value="c"> Running tests only on a developer laptop</label></div>
+<div class="question" data-answer="b"><strong>7. What is Terraform primarily used for?</strong><label><input type="radio" name="q7" value="a"> Frontend styling</label><label><input type="radio" name="q7" value="b"> Infrastructure as Code</label><label><input type="radio" name="q7" value="c"> Password hashing</label></div>
+<div class="question" data-answer="a"><strong>8. What does GitOps use as its source of truth?</strong><label><input type="radio" name="q8" value="a"> A Git repository</label><label><input type="radio" name="q8" value="b"> A developer's memory</label><label><input type="radio" name="q8" value="c"> A manually edited production server</label></div>
+<div class="question" data-answer="a"><strong>9. What is the purpose of an SBOM?</strong><label><input type="radio" name="q9" value="a"> List software components and dependencies</label><label><input type="radio" name="q9" value="b"> Automatically approve production deployments</label><label><input type="radio" name="q9" value="c"> Measure database latency</label></div>
+<div class="question" data-answer="b"><strong>10. Why use expand-and-contract database migrations?</strong><label><input type="radio" name="q10" value="a"> To make every deployment destructive</label><label><input type="radio" name="q10" value="b"> To maintain compatibility while schema changes roll out</label><label><input type="radio" name="q10" value="c"> To remove all database backups</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered · Pass mark: 7/10</p></form></section>
+
+<section class="chapter"><p class="label">LESSON SUMMARY</p><h2>YOU CAN NOW DESIGN A DELIVERY PIPELINE</h2><ol><li>DevOps lifecycle and CI/CD terminology.</li><li>Git branches, pull requests, protection and semantic versioning.</li><li>GitHub Actions workflows, runners, jobs and steps.</li><li>Reproducible npm installs and PostgreSQL integration services.</li><li>Testing gates, artifacts, caching, matrices and concurrency.</li><li>Least privilege, secrets, OIDC, scanning and SBOMs.</li><li>Docker image builds, registries and immutable digests.</li><li>Development, staging and production environments.</li><li>Rolling, blue-green and canary releases.</li><li>Expand-and-contract database migrations.</li><li>Terraform, state security, drift and GitOps.</li><li>Observability, DORA metrics and reliability calculations.</li></ol><p><strong>The big idea:</strong> professional engineering is not just writing code. It is building a repeatable system that verifies, secures, releases and monitors that code.</p></section>
+<section class="chapter"><p class="label">NEXT LESSON</p><h2>LESSON 064 — ADVANCED SOFTWARE TESTING &amp; QUALITY ENGINEERING</h2><p>Unit testing, integration testing, end-to-end testing, Playwright, Vitest, mocking, test doubles, contract testing, load testing, mutation testing and test automation for patient registration, appointments, billing, authentication and the complete hospital application.</p><a class="lesson-link" href="lesson-064.html">Continue to Lesson 064 <span>↗</span></a></section>
+</main>
+<footer class="lesson-footer"><a href="../campus.html#curriculum">← Back to curriculum</a><span>JavaScript University · Lesson 063</span></footer>
+</body></html>
