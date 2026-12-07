@@ -1,0 +1,189 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 070: Express security, JWT, sessions, XSS, CSRF, SSRF, secure uploads, rate limiting and secrets."><title>Lesson 070 — Application & API Security | JavaScript University</title><link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-070.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E"><script src="lesson-070.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-069.html">Lesson 069</a><a href="#project">Project</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap" id="top"><section class="hero"><p class="kicker">LESSON 070 · ADVANCED APPLICATION & API SECURITY</p><h1>Defend every layer <em>of the application.</em></h1><p class="subtitle">Protect Express APIs, identities, browser sessions, uploads and hospital workflows against account takeover, malicious requests and data breaches.</p><div class="lesson-meta"><span>Zero → Advanced</span><span>JavaScript + Express + Security + Mathematics</span></div></section>
+<section class="chapter"><p class="label">PART 01 · THREAT MODEL</p><h2>DATABASE SECURITY IS NOT ENOUGH</h2><p>A perfectly permissioned database cannot protect an insecure login route, stolen token, unsafe upload or broken authorization check. Application security protects every boundary between browser, API, backend services and storage.</p><div class="architecture"><div class="arch-node">Browser · React / HTML / JavaScript</div><div class="arch-node">HTTPS · identity · authorization · validation</div><div class="arch-node">Express API · business rules · safe logging</div><div class="arch-node">PostgreSQL · RLS · private object storage</div></div><p>Identify assets, trust boundaries, attacker capabilities and impact. Security protects confidentiality, integrity, availability and accountability. A valid login does not authorize every action.</p></section>
+<section class="chapter"><p class="label">PART 02 · EXPRESS SECURITY</p><h2>BUILD A DEFENSIVE API BASELINE</h2><pre><code>npm install express helmet cors express-rate-limit zod jose cookie-parser</code></pre><pre><code>import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import rateLimit from "express-rate-limit";
+const app = express();
+app.disable("x-powered-by");
+app.use(helmet());
+app.use(cors({
+  origin: ["https://hospital.example.com"],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE"]
+}));
+app.use(express.json({ limit: "100kb" }));
+app.use("/api", rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 100,
+  standardHeaders: "draft-8", legacyHeaders: false
+}));
+app.get("/health", (_req, res) => res.json({ status: "healthy" }));
+app.listen(3000);</code></pre><table class="lesson-table"><tr><th>Control</th><th>Purpose</th></tr><tr><td>Helmet</td><td>Security-related HTTP headers</td></tr><tr><td>CORS</td><td>Browser cross-origin access rules</td></tr><tr><td>JSON limit</td><td>Bounds parsed request size</td></tr><tr><td>Rate limiter</td><td>Limits repeated requests</td></tr><tr><td>Authentication</td><td>Verifies identity</td></tr><tr><td>Authorization</td><td>Checks permission for each action</td></tr><tr><td>Validation</td><td>Checks data shape and meaning</td></tr></table><p class="callout-note"><strong>Important:</strong> CORS is not authentication. Non-browser clients can call your API directly. Enforce identity and permissions on the server. Terminate HTTPS at a correctly configured trusted boundary.</p></section>
+<section class="chapter"><p class="label">PART 03 · JWT FUNDAMENTALS</p><h2>UNDERSTAND THE TOKEN</h2><p>JWT means JSON Web Token. A signed JWT commonly has three Base64URL-encoded parts: <code>HEADER.PAYLOAD.SIGNATURE</code>. A signature protects integrity; it does not make the payload confidential.</p><pre><code>{ "alg": "RS256", "typ": "JWT" }
+{
+  "sub": "user_102", "role": "doctor",
+  "iss": "hospital-api", "aud": "hospital-web",
+  "exp": 1790000000
+}</code></pre><p>Never put passwords, patient records or confidential information in an ordinary signed JWT. Anyone holding it can generally decode its payload.</p><table class="lesson-table"><tr><th>Claim</th><th>Meaning</th></tr><tr><td>sub</td><td>Subject / user ID</td></tr><tr><td>iss</td><td>Issuer</td></tr><tr><td>aud</td><td>Intended audience</td></tr><tr><td>iat</td><td>Issued-at time</td></tr><tr><td>exp</td><td>Expiration time</td></tr><tr><td>jti</td><td>Token identifier</td></tr></table></section>
+<section class="chapter"><p class="label">PART 04 · TOKEN SIGNING AND VERIFICATION</p><h2>VALIDATE THE TOKEN'S INTENDED USE</h2><pre><code>npm install jose</code></pre><pre><code>import { SignJWT, jwtVerify } from "jose";
+const secret = new TextEncoder().encode(process.env.JWT_SECRET);
+async function createAccessToken(user) {
+  return new SignJWT({ role: user.role })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(String(user.id))
+    .setIssuer("hospital-api")
+    .setAudience("hospital-web")
+    .setIssuedAt()
+    .setExpirationTime("10m")
+    .sign(secret);
+}
+async function verifyAccessToken(token) {
+  const { payload } = await jwtVerify(token, secret, {
+    issuer: "hospital-api",
+    audience: "hospital-web",
+    algorithms: ["HS256"]
+  });
+  return payload;
+}</code></pre><p>Pin allowed algorithms and validate signature, issuer, audience, expiry and token purpose. Keep signing keys in a managed secret store, rotate them and consider asymmetric signing where many services verify tokens.</p><pre><code>async function authenticate(req, res, next) {
+  try {
+    const header = req.headers.authorization;
+    if (!header?.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+    const payload = await verifyAccessToken(header.slice(7));
+    req.user = { id: payload.sub, role: payload.role };
+    return next();
+  } catch {
+    return res.status(401).json({ error: "Invalid or expired token" });
+  }
+}</code></pre><p>Never return raw cryptographic errors or secrets to the browser.</p></section>
+<section class="chapter"><p class="label">PART 05 · ACCESS AND REFRESH TOKENS</p><h2>LIMIT TOKEN LIFETIME AND REUSE</h2><p>Short-lived access tokens reduce the exposure window if stolen. Refresh tokens need server-side tracking, rotation and revocation.</p><div class="architecture"><div class="arch-node">Refresh token A</div><div class="arch-node">Validate session + token family</div><div class="arch-node">Issue refresh token B</div><div class="arch-node">Revoke token A atomically</div></div><p>Store refresh tokens as hashes, track family, expiry and revocation, and detect reuse of a revoked token. Reuse may indicate theft; revoke the affected family and require re-authentication. Example lifetimes such as 10 minutes for access and 7 days for refresh are policy choices, not universal defaults.</p><p>For browser apps, keep access tokens in memory where practical. A refresh token may use an <code>HttpOnly</code>, <code>Secure</code>, appropriately configured <code>SameSite</code> cookie. HttpOnly prevents ordinary JavaScript from reading the cookie, but XSS can still act as the user. Cookie authentication also requires CSRF defenses.</p></section>
+<section class="chapter"><p class="label">PART 06 · SESSION SECURITY</p><h2>PREVENT SESSION FIXATION</h2><p>A server-side session stores authentication state on the server; the browser holds an opaque session ID. Use Redis or another production session store, never Express's default MemoryStore in production.</p><pre><code>app.use(session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  store: productionSessionStore,
+  cookie: {
+    httpOnly: true, secure: true, sameSite: "lax",
+    maxAge: 1000 * 60 * 30
+  }
+}));</code></pre><p>Regenerate the session ID after login and privilege changes. Destroy it on logout. Enforce idle and absolute expiry, secure cookie settings and a strong session secret.</p></section>
+<section class="chapter"><p class="label">PART 07 · XSS AND CSP</p><h2>KEEP UNTRUSTED CONTENT AS DATA</h2><p>Cross-Site Scripting (XSS) occurs when attacker-controlled content executes in another user's browser. It may enable unauthorized actions, data exposure visible to that user or interface manipulation.</p><pre><code>// Dangerous when userInput is untrusted HTML
+element.innerHTML = userInput;
+// Treat the value as text
+element.textContent = userInput;</code></pre><p>React escapes ordinary text interpolation:</p><pre><code>function PatientComment({ comment }) {
+  return &lt;p&gt;{comment}&lt;/p&gt;;
+}</code></pre><p>Avoid <code>dangerouslySetInnerHTML</code> for untrusted content. If rich HTML is necessary, sanitize it with a maintained allowlist-based sanitizer. A Content Security Policy can restrict resource origins:</p><pre><code>Content-Security-Policy:
+  default-src 'self';
+  script-src 'self';
+  object-src 'none';
+  base-uri 'self';
+  frame-ancestors 'none';</code></pre><p>Adapt CSP to actual scripts, styles, fonts and APIs. Prefer nonces or hashes for required inline scripts. Test in report-only mode before enforcement; do not broadly enable unsafe inline execution.</p></section>
+<section class="chapter"><p class="label">PART 08 · CSRF</p><h2>PROTECT COOKIE-AUTHENTICATED ACTIONS</h2><p>Cross-Site Request Forgery tricks a browser into sending an unwanted request while it automatically attaches credentials. A forged request might attempt to change a staff role or patient details.</p><pre><code>app.post(
+  "/api/profile/update",
+  authenticateSession,
+  verifyCsrfToken,
+  updateProfile
+);</code></pre><p>Use unpredictable CSRF tokens bound to the session and verify them server-side. Add appropriate SameSite cookies, validate Origin (and Referer where suitable), and never use GET for state-changing actions. Re-authenticate for highly sensitive changes. SameSite helps but is not a universal standalone defense.</p><p>A bearer token held only in JavaScript memory and manually attached to requests has a different CSRF profile, but XSS can still steal or use it. Select controls based on credential transport.</p></section>
+<section class="chapter"><p class="label">PART 09 · SSRF</p><h2>CONTROL WHERE YOUR SERVER CAN CONNECT</h2><p>Server-Side Request Forgery (SSRF) tricks your backend into fetching an unintended destination, potentially reaching internal services, private databases or cloud metadata endpoints.</p><pre><code>// Dangerous: attacker controls the destination
+const response = await fetch(req.body.url);</code></pre><p>For document imports, require HTTPS, use strict host allowlists, validate DNS/IP results, reject loopback/private/link-local IPv4 and IPv6 addresses, revalidate redirects, impose response-size limits and timeouts, and restrict outbound network access. Defend against DNS rebinding.</p><pre><code>const allowedHosts = new Set([
+  "documents.example.com", "reports.example.com"
+]);
+function validateExternalUrl(value) {
+  const url = new URL(value);
+  if (url.protocol !== "https:") throw new Error("HTTPS required");
+  if (url.username || url.password) throw new Error("URL credentials rejected");
+  if (!allowedHosts.has(url.hostname)) throw new Error("Host not allowed");
+  return url;
+}</code></pre><p>This is only hostname validation. Production code must safely validate destination IPs, handle redirects deliberately and enforce network egress controls.</p></section>
+<section class="chapter"><p class="label">PART 10 · FILE UPLOADS</p><h2>VALIDATE CONTENT, NOT JUST EXTENSIONS</h2><p>Medical reports and prescriptions can carry malware, oversized payloads, spoofed MIME types, path traversal or stored XSS. A filename ending in <code>.pdf</code> proves nothing about its content.</p><pre><code>npm install multer</code></pre><pre><code>import multer from "multer";
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 }
+});</code></pre><p>Validate size, extension, declared MIME type and magic-byte signature. Parse expected formats safely and scan for malware where appropriate. Authorize upload access to the specific patient and branch. Memory storage is suitable only for bounded small files; it can increase memory pressure.</p><ul><li>Store documents in private object storage, not a public web directory.</li><li>Generate opaque storage keys on the server; never trust user paths.</li><li>Authorize every download and use short-lived signed URLs when suitable.</li><li>Encrypt documents and audit access.</li><li>Apply file count, size, timeout and decompression limits.</li></ul></section>
+<section class="chapter"><p class="label">PART 11 · RATE LIMITING</p><h2>CONTROL AUTOMATED ABUSE</h2><p>Limits may be applied by IP, account, API key, organization, endpoint and globally. Login routes need stronger controls than ordinary reads.</p><pre><code>const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false
+});
+app.post("/api/auth/login", loginLimiter, loginHandler);</code></pre><p>Production login protection also considers account-based throttling, progressive delays and abuse detection. Configure Express trust proxy only for known proxy hops. If four instances each enforce an in-memory limit of 100, the combined allowance can approach 400. A Redis-backed limiter coordinates state across instances. Add global capacity controls too.</p></section>
+<section class="chapter"><p class="label">PART 12 · RATE-LIMIT MATHEMATICS</p><h2>REQUESTS PER SECOND AND TOKEN BUCKETS</h2><p>A quota of 120 requests/minute gives an average rate of:</p><div class="formula">RPS = 120 ÷ 60 = 2 requests/second</div><p>A fixed-window limit does not cap every individual second at two requests; bursts near boundaries can occur. A token bucket has capacity and refill rate. Capacity 10, refill 2 tokens/second, initial balance 0, after 3 seconds:</p><div class="formula">Tokens = min(10, 0 + 2 × 3) = 6</div><pre><code>class TokenBucket {
+  constructor(capacity, refillRate) {
+    this.capacity = capacity; this.tokens = capacity;
+    this.refillRate = refillRate; this.lastRefill = Date.now();
+  }
+  refill() {
+    const now = Date.now();
+    const elapsed = (now - this.lastRefill) / 1000;
+    this.tokens = Math.min(this.capacity,
+      this.tokens + elapsed * this.refillRate);
+    this.lastRefill = now;
+  }
+  allowRequest() {
+    this.refill();
+    if (this.tokens < 1) return false;
+    this.tokens -= 1; return true;
+  }
+}
+const bucket = new TokenBucket(10, 2);
+console.log(bucket.allowRequest()); // true</code></pre><p>This is a single-process learning example, not a distributed production limiter. Shared atomic state is needed across instances.</p></section>
+<section class="chapter"><p class="label">PART 13 · SECRETS MANAGEMENT</p><h2>KEEP CREDENTIALS OUT OF SOURCE CODE</h2><p>Database passwords, JWT keys, payment API keys, cloud credentials and encryption keys are secrets.</p><pre><code>const databaseUrl = process.env.DATABASE_URL;
+const jwtSecret = process.env.JWT_SECRET;
+if (!databaseUrl || !jwtSecret) {
+  throw new Error("Required configuration missing");
+}</code></pre><p>Use local <code>.env</code> files only for development and ignore <code>.env</code>, <code>.env.local</code> and production variants in Git. Environment variables are a delivery mechanism, not a complete secrets-management system. Use a managed secret store in production, restrict access, rotate credentials and audit usage.</p><p>If a secret leaks: revoke it, issue a replacement, update services, verify the old value no longer works, investigate suspicious use, remove it from repository history where appropriate and add secret scanning.</p></section>
+<section class="chapter"><p class="label">PART 14 · SUPPLY-CHAIN SECURITY</p><h2>KNOW WHAT YOUR APP DEPENDS ON</h2><pre><code>npm audit
+npm outdated
+npm ls</code></pre><p>Direct dependencies can pull hundreds of transitive packages. Review advisories, package ownership, release history and lockfile changes. Do not blindly run <code>npm audit fix --force</code>; it may introduce breaking upgrades.</p><p>A Software Bill of Materials (SBOM) inventories components and versions. A secure delivery pipeline includes code review, automated tests, static analysis, dependency and container scanning, secret scanning, deployment approval where appropriate and runtime monitoring.</p></section>
+<section class="chapter"><p class="label">PART 15 · SAFE ERRORS</p><h2>DIAGNOSE WITHOUT LEAKING INTERNALS</h2><pre><code>app.use((err, req, res, next) => {
+  logger.error({
+    requestId: req.id,
+    errorName: err.name,
+    message: "Internal request failure"
+  });
+  res.status(500).json({
+    error: "An internal server error occurred",
+    requestId: req.id
+  });
+});</code></pre><p>Do not return stack traces, SQL, filesystem paths, tokens or secrets. Keep protected diagnostics server-side and redact sensitive values from logs.</p><table class="lesson-table"><tr><th>Status</th><th>Meaning</th></tr><tr><td>200 / 201</td><td>Success / created</td></tr><tr><td>400</td><td>Bad request</td></tr><tr><td>401</td><td>Missing or invalid authentication</td></tr><tr><td>403</td><td>Authenticated but not permitted</td></tr><tr><td>404</td><td>Not found</td></tr><tr><td>409</td><td>Conflict</td></tr><tr><td>413</td><td>Payload too large</td></tr><tr><td>422</td><td>Validation failed</td></tr><tr><td>429</td><td>Too many requests</td></tr><tr><td>500 / 503</td><td>Internal error / unavailable</td></tr></table></section>
+<section class="chapter"><p class="label">PART 16 · REQUEST VALIDATION</p><h2>JSON IS NOT THE SAME AS VALID DATA</h2><pre><code>import { z } from "zod";
+const patientSchema = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  age: z.number().int().min(0).max(120),
+  phone: z.string().min(8).max(20)
+});
+app.post("/api/patients", authenticate, async (req, res) => {
+  const result = patientSchema.safeParse(req.body);
+  if (!result.success) {
+    return res.status(422).json({
+      error: "Invalid patient information",
+      details: result.error.issues.map(issue => ({
+        field: issue.path.join("."), message: issue.message
+      }))
+    });
+  }
+  const patient = result.data;
+  // Derive branch from trusted server-side identity.
+  // Use parameterized database operations.
+  return res.status(201).json({ message: "Patient data validated" });
+});</code></pre><p>Do not accept a branch ID from an untrusted request body as proof of access. Derive tenant context from authenticated identity and authorization policy. Validate type, length, range, format and business rules.</p></section>
+<section class="chapter"><p class="label">PART 17 · SECURITY MATHEMATICS</p><h2>GUESSING, LOAD AND AVAILABILITY</h2><p>Eight independent lowercase letters produce:</p><div class="formula">26⁸ = 208,827,064,576 combinations</div><p>At 1,000 guesses/second, exhaustive search takes about 6.62 years in this simplified model. Attackers prioritize common and leaked passwords, so use modern password hashing, MFA where appropriate and throttling.</p><p>100 requests/minute for 50,000 users gives:</p><div class="formula">100 × 50,000 ÷ 60 ≈ 83,333 requests/second</div><p>Per-account quotas do not cap aggregate traffic. Add global limits, infrastructure capacity, network protection and abuse detection.</p><p>At 99.9% availability over a 30-day month:</p><div class="formula">30 × 24 × 60 × (1 − 0.999) = 43.2 minutes</div><p>Define and monitor service-level objectives; a small percentage can still mean meaningful downtime.</p></section>
+<section class="chapter"><p class="label">PART 18 · SECURE HOSPITAL API FLOW</p><h2>ENFORCE EVERY CHECK IN ORDER</h2><div class="architecture"><div class="arch-node">01 · HTTPS request arrives</div><div class="arch-node">02 · Rate limit and abuse checks</div><div class="arch-node">03 · Authenticate identity</div><div class="arch-node">04 · Authorize patient:create</div><div class="arch-node">05 · Validate input with Zod</div><div class="arch-node">06 · Derive trusted branch context</div><div class="arch-node">07 · Parameterized transaction + RLS</div><div class="arch-node">08 · Safe audit event</div><div class="arch-node">09 · Return permitted response</div></div><p>Test missing and expired tokens (401), unauthorized roles (403), invalid fields (422), excessive attempts (429), oversized uploads (413), unapproved URLs and invalid CSRF tokens. Use synthetic records.</p></section>
+<section class="chapter" id="calculator"><p class="label">INTERACTIVE CALCULATOR</p><h2>EXPLORE SECURITY CAPACITY</h2><div class="calculator"><label for="limitInput">Allowed requests</label><input id="limitInput" type="number" min="1" value="300"><label for="windowInput">Window length in minutes</label><input id="windowInput" type="number" min="1" value="5"><label for="usersInput">Active users</label><input id="usersInput" type="number" min="1" value="20000"><label for="perUserInput">Requests per user per minute</label><input id="perUserInput" type="number" min="1" value="60"><label for="availabilityInput">Availability target (%)</label><input id="availabilityInput" type="number" min="0.01" max="100" step="0.01" value="99.95"><div class="calc-results"><div><span>Average allowed RPS</span><strong id="rpsResult">—</strong></div><div><span>Aggregate requests/minute</span><strong id="aggregateResult">—</strong></div><div><span>30-day downtime allowance</span><strong id="downtimeResult">—</strong></div></div><p class="calc-note" id="calculatorStatus" aria-live="polite">Averages do not describe burst behavior or guarantee capacity.</p></div></section>
+<section class="chapter" id="project"><p class="label">PRACTICAL PROJECT · 8 TASKS</p><h2>BUILD A SECURE EXPRESS HOSPITAL API</h2><p>Use synthetic patient and staff data only. Track each task.</p><div class="project-progress"><strong id="projectCount">0 / 8 completed</strong><button class="reset-homework" type="button" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project><span>Implement access-token verification with issuer, audience and expiry checks.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Create receptionist, doctor, billing and administrator permissions.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Render user comments safely and configure a tested CSP.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Protect cookie-authenticated actions against CSRF.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Build SSRF-resistant URL validation and network controls.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Validate upload signatures and store documents privately.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Implement shared login throttling and secret rotation.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Test 401, 403, 413, 422 and 429 responses.</span></label></div><p><strong>Math homework:</strong> calculate RPS for 300 requests per 5 minutes; total requests per minute for 20,000 users at 60 each; possible 10-character passwords using 36 characters; and monthly downtime for 99.95% availability.</p></section>
+<section class="chapter" id="exam"><p class="label">FINAL EXAM · 10 QUESTIONS</p><h2>CHECK YOUR UNDERSTANDING</h2><p id="examResult" class="exam-result" aria-live="polite">0/10 answered · Pass mark: 7/10</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What does JWT stand for?</strong><label><input type="radio" name="q1" value="a"> Java Web Transfer</label><label><input type="radio" name="q1" value="b"> JSON Web Token</label><label><input type="radio" name="q1" value="c"> JavaScript Website Tool</label></div>
+<div class="question" data-answer="b"><strong>2. Is a normally signed JWT payload encrypted?</strong><label><input type="radio" name="q2" value="a"> Yes, always</label><label><input type="radio" name="q2" value="b"> No, it is normally readable</label><label><input type="radio" name="q2" value="c"> Only in PostgreSQL</label></div>
+<div class="question" data-answer="a"><strong>3. What does XSS allow an attacker to attempt?</strong><label><input type="radio" name="q3" value="a"> Execute injected script in a user's browser</label><label><input type="radio" name="q3" value="b"> Change PostgreSQL indexes automatically</label><label><input type="radio" name="q3" value="c"> Increase RAM</label></div>
+<div class="question" data-answer="b"><strong>4. What is CSRF?</strong><label><input type="radio" name="q4" value="a"> A database backup format</label><label><input type="radio" name="q4" value="b"> A forged request using browser credentials</label><label><input type="radio" name="q4" value="c"> A password hashing algorithm</label></div>
+<div class="question" data-answer="a"><strong>5. What is SSRF?</strong><label><input type="radio" name="q5" value="a"> Tricking a server into making unintended requests</label><label><input type="radio" name="q5" value="b"> A frontend CSS problem</label><label><input type="radio" name="q5" value="c"> A type of encryption</label></div>
+<div class="question" data-answer="a"><strong>6. Why use Redis for distributed rate limiting?</strong><label><input type="radio" name="q6" value="a"> Coordinate limits across application instances</label><label><input type="radio" name="q6" value="b"> Replace TLS</label><label><input type="radio" name="q6" value="c"> Store passwords as plain text</label></div>
+<div class="question" data-answer="b"><strong>7. Should uploads trust their extension alone?</strong><label><input type="radio" name="q7" value="a"> Yes</label><label><input type="radio" name="q7" value="b"> No</label><label><input type="radio" name="q7" value="c"> Only PDFs</label></div>
+<div class="question" data-answer="a"><strong>8. What does HttpOnly do?</strong><label><input type="radio" name="q8" value="a"> Prevents ordinary JavaScript from reading a cookie</label><label><input type="radio" name="q8" value="b"> Encrypts the database</label><label><input type="radio" name="q8" value="c"> Prevents every CSRF attack</label></div>
+<div class="question" data-answer="b"><strong>9. What is a safe way to handle SQL values?</strong><label><input type="radio" name="q9" value="a"> String concatenation</label><label><input type="radio" name="q9" value="b"> Parameterized queries</label><label><input type="radio" name="q9" value="c"> Disable validation</label></div>
+<div class="question" data-answer="b"><strong>10. What does HTTP 429 mean?</strong><label><input type="radio" name="q10" value="a"> Unauthorized</label><label><input type="radio" name="q10" value="b"> Too many requests</label><label><input type="radio" name="q10" value="c"> Internal server error</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div></form></section>
+<section class="chapter"><p class="label">NEXT · LESSON 071</p><h2>ADVANCED FRONTEND SECURITY & BROWSER ENGINEERING</h2><p>Explore same-origin policy, DOM security, advanced XSS prevention, secure React architecture, browser storage, WebSocket security, CSP reporting, frontend supply-chain protection and secure forms.</p><div class="next-lesson"><a class="next-link" href="lesson-071.html">Continue to Lesson 071 ↗</a><a class="back-link" href="../campus.html#curriculum">Back to curriculum</a></div></section></main></body></html>
