@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 066: Advanced performance engineering with latency, throughput, Big O, V8, Node.js, memory profiling, PostgreSQL, Redis, React, caching, load testing and scalable hospital systems.">
+<title>Lesson 066 — Advanced Performance Engineering &amp; Optimization | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-066.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-066.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-065.html">Lesson 065</a><a href="#project">Project</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 066 · ADVANCED PERFORMANCE ENGINEERING &amp; OPTIMIZATION</p><h1>Make every millisecond <em>count.</em></h1><p class="subtitle">Measure latency, improve algorithms, optimize JavaScript and Node.js, find memory leaks, tune PostgreSQL, design safe Redis caches and scale a responsive hospital management system.</p><div class="lesson-meta"><span>Zero → Advanced</span><span>JavaScript + Node.js + React + PostgreSQL + Redis + k6</span></div></section>
+
+<section class="chapter"><p class="label">PART 01</p><h2>WHAT IS PERFORMANCE ENGINEERING?</h2><p>Imagine a receptionist searches for a patient and waits eight seconds. Appointment screens take six seconds to load while hundreds of staff members use the system. Performance engineering is the disciplined process of measuring, explaining and improving software speed and resource efficiency under real workloads.</p><div class="architecture"><div class="arch-node"><strong>MEASURE</strong><br>Collect latency, throughput, errors and resource use</div><b>↓</b><div class="arch-node"><strong>DIAGNOSE</strong><br>Find the bottleneck with profiles, traces and query plans</div><b>↓</b><div class="arch-node"><strong>OPTIMIZE + VERIFY</strong><br>Change one thing, repeat the workload and compare</div></div><table class="lesson-table"><tr><th>Measurement</th><th>Meaning</th></tr><tr><td>Latency</td><td>Time an operation takes</td></tr><tr><td>Throughput</td><td>Completed operations per unit of time</td></tr><tr><td>Concurrency</td><td>Operations in progress at the same time</td></tr><tr><td>Utilization</td><td>Fraction of a resource currently busy</td></tr><tr><td>Saturation</td><td>Demand that cannot be served immediately; often visible as queues and waits</td></tr></table></section>
+
+<section class="chapter"><p class="label">PART 02</p><h2>LATENCY AND REQUEST BREAKDOWN</h2><p>Latency is elapsed time between starting an operation and receiving its result. An API request may spend time in the network, application code, database, downstream services and response transfer.</p><pre><code>Browser → Network → API middleware → Business logic
+                                  → PostgreSQL
+                                  → Response serialization → Browser</code></pre><p>Example: network 30 ms + server work 20 ms + database 100 ms + response transfer 30 ms = 180 ms total. Real measurements can overlap or include queueing, so use tracing rather than assuming every request follows a perfectly sequential path.</p><pre><code>const started = performance.now();
+
+let total = 0;
+for (let i = 0; i < 1_000_000; i++) total += i;
+
+const elapsed = performance.now() - started;
+console.log({ total, elapsedMs: elapsed });</code></pre><p><code>performance.now()</code> is a high-resolution monotonic clock in browsers and modern Node.js. Measurements vary by machine, runtime, warm-up and system load. Benchmark repeated runs and report distributions, not one lucky result.</p></section>
+
+<section class="chapter"><p class="label">PART 03</p><h2>PERCENTILES: THE SLOW REQUESTS MATTER</h2><p>An average can hide a poor experience for a minority of users. If 99 requests take 100 ms and one takes 5,000 ms, the average is 149 ms, yet one person waited five seconds.</p><table class="lesson-table"><tr><th>Metric</th><th>Interpretation</th></tr><tr><td>p50</td><td>Half of requests complete at or below this latency</td></tr><tr><td>p90</td><td>90% complete at or below this latency</td></tr><tr><td>p95</td><td>95% complete at or below this latency</td></tr><tr><td>p99</td><td>99% complete at or below this latency</td></tr></table><p>Example distribution: p50 80 ms, p90 180 ms, p95 250 ms, p99 900 ms. A p99 of 900 ms means 99% of measured requests completed within 900 ms for that measurement window. Percentiles are not additive across services; use traces to understand component contributions.</p></section>
+
+<section class="chapter"><p class="label">PART 04 · MATHEMATICS</p><h2>THROUGHPUT AND CAPACITY</h2><p>Throughput is completed work divided by elapsed time.</p><div class="formula">Throughput = completed requests ÷ elapsed seconds</div><p>600 requests completed in 60 seconds means 10 requests per second (10 RPS).</p><pre><code>const requests = 2400;
+const seconds = 120;
+const requestsPerSecond = requests / seconds;
+console.log(requestsPerSecond); // 20</code></pre><p>Measure successful and failed requests separately where useful. A server that returns errors quickly should not be considered healthy high throughput.</p></section>
+
+<section class="chapter"><p class="label">PART 05 · MATHEMATICS</p><h2>LITTLE'S LAW</h2><p>Little's Law connects average concurrency, throughput and average time in a stable system:</p><div class="formula">L = λ × W</div><ul><li><strong>L:</strong> average number of operations in the system</li><li><strong>λ:</strong> average throughput (operations per second)</li><li><strong>W:</strong> average time in the system (seconds)</li></ul><p>If the hospital API processes 50 requests/second and average response time is 0.2 seconds, average concurrency is 50 × 0.2 = 10 requests.</p><pre><code>const throughput = 100; // requests / second
+const averageLatencySeconds = 0.5;
+const averageInFlight = throughput * averageLatencySeconds;
+console.log(averageInFlight); // 50</code></pre><p>This relationship assumes a stable system and consistent measurement boundaries. If incoming work exceeds service capacity, queues grow and latency can rise sharply.</p></section>
+
+<section class="chapter"><p class="label">PART 06 · MATHEMATICS</p><h2>UTILIZATION AND AMDAHL'S LAW</h2><p>Utilization = busy capacity ÷ total capacity × 100%. Four busy CPU cores out of eight represent 50% utilization. Near saturation, little spare capacity remains for bursts, retries or uneven traffic. Thresholds depend on workload and service objectives; 75% is not a universal safe limit.</p><p><strong>Amdahl's Law</strong> shows why speeding up one component has limits:</p><div class="formula">Overall speedup = 1 ÷ ((1 − P) + P ÷ S)</div><p>If the optimized database portion is 20% of total runtime and becomes 10 times faster, overall speedup is 1 ÷ (0.8 + 0.02) ≈ 1.22×. The database improved dramatically, but most of the work was elsewhere. Profile the entire operation before choosing what to optimize.</p></section>
+
+<section class="chapter"><p class="label">PART 07</p><h2>BIG O AND ALGORITHM COMPLEXITY</h2><p>Big O describes how resource requirements grow as input size grows. It is a growth model, not a precise runtime prediction.</p><table class="lesson-table"><tr><th>Complexity</th><th>Typical example</th></tr><tr><td>O(1)</td><td>Map lookup, average case</td></tr><tr><td>O(log n)</td><td>Binary search in sorted data</td></tr><tr><td>O(n)</td><td>Linear scan</td></tr><tr><td>O(n log n)</td><td>Efficient comparison sorting</td></tr><tr><td>O(n²)</td><td>Comparing every pair in a collection</td></tr><tr><td>O(2ⁿ)</td><td>Some exhaustive recursive algorithms</td></tr></table><pre><code>function findPatient(patients, id) {
+  for (const patient of patients) {
+    if (patient.id === id) return patient;
+  }
+  return null;
+} // O(n)</code></pre><pre><code>const patientsById = new Map();
+patientsById.set("P101", { id: "P101", name: "Synthetic Patient" });
+const patient = patientsById.get("P101") ?? null; // O(1) average</code></pre><p>A Map uses additional memory and must be kept consistent with the source of truth. Use database indexes for persistent records; an in-memory Map is not a replacement for database integrity.</p></section>
+
+<section class="chapter"><p class="label">PART 08</p><h2>REDUCE NESTED SEARCH WORK</h2><p>Matching every patient against every appointment takes O(n × m) comparisons. Build an index once, then perform lookups.</p><pre><code>const patients = [{ id: 1, name: "Aarav" }, { id: 2, name: "Meera" }];
+const appointments = [
+  { patientId: 1, doctor: "Dr. Rao" },
+  { patientId: 2, doctor: "Dr. Khan" }
+];
+
+const byPatient = new Map();
+for (const appointment of appointments) {
+  byPatient.set(appointment.patientId, appointment);
+}
+for (const patient of patients) {
+  const appointment = byPatient.get(patient.id);
+  if (appointment) console.log(patient.name, appointment.doctor);
+}</code></pre><p>Building the map and scanning both lists takes O(n + m) average time, with O(m) extra memory. This is useful for joining already-loaded collections. For large persistent datasets, let PostgreSQL perform relational joins where appropriate.</p></section>
+
+<section class="chapter"><p class="label">PART 09</p><h2>V8, JIT AND OBJECT SHAPES</h2><p>V8 powers Chrome and Node.js. It parses JavaScript, executes bytecode through Ignition and may optimize hot code with TurboFan using runtime feedback. Optimization decisions are engine details; write clear code and measure before trying to influence them.</p><p>Consistent object shapes can help property access optimization. Prefer predictable constructors when they improve clarity:</p><pre><code>function createPatient(id, name, age) {
+  return { id, name, age };
+}
+const first = createPatient("P101", "Aarav", 30);
+const second = createPatient("P102", "Meera", 27);</code></pre><p>Do not reorder properties or contort domain models solely to chase speculative micro-optimizations. Real bottlenecks are often database waits, excessive network transfer, repeated work or rendering.</p></section>
+
+<section class="chapter"><p class="label">PART 10</p><h2>EVENT LOOP AND BLOCKING WORK</h2><p>JavaScript callbacks on a Node.js event-loop thread run one at a time. Promise callbacks are microtasks; timers are scheduled for later event-loop processing.</p><pre><code>console.log("Start");
+setTimeout(() => console.log("Timer"), 0);
+Promise.resolve().then(() => console.log("Promise"));
+console.log("End");
+
+// Start, End, Promise, Timer</code></pre><p>A long synchronous CPU loop blocks the thread and delays unrelated callbacks:</p><pre><code>const started = Date.now();
+while (Date.now() - started &lt; 2000) {
+  // Deliberately blocks this JavaScript thread
+}</code></pre><p>Do not run this kind of work in a live request handler. Move expensive computation to a worker pool or background job, and keep request handlers bounded.</p></section>
+
+<section class="chapter"><p class="label">PART 11</p><h2>WORKER THREADS FOR CPU-BOUND TASKS</h2><p>Node.js worker threads execute JavaScript in separate threads and can help with CPU-intensive work such as large calculations or report transformations. They add startup, communication and memory overhead; use a bounded pool rather than creating a worker for every small task.</p><pre><code>// main.js
+import { Worker } from "node:worker_threads";
+const worker = new Worker(new URL("./worker.js", import.meta.url));
+worker.once("message", result => console.log("Result:", result));
+worker.once("error", error => console.error("Worker failed:", error));
+worker.once("exit", code => {
+  if (code !== 0) console.error("Worker exited:", code);
+});</code></pre><pre><code>// worker.js
+import { parentPort } from "node:worker_threads";
+let total = 0;
+for (let i = 0; i &lt; 100_000_000; i++) total += i;
+parentPort?.postMessage(total);</code></pre><p>For I/O-bound tasks, asynchronous APIs and connection pooling are usually more appropriate than worker threads.</p></section>
+
+<section class="chapter"><p class="label">PART 12</p><h2>MEMORY LEAKS AND GARBAGE COLLECTION</h2><p>A memory leak occurs when an application retains objects it no longer needs. Common causes include unbounded arrays or caches, forgotten event listeners, uncleared timers and closures that retain large objects.</p><pre><code>const searchHistory = [];
+const MAX_HISTORY = 1000;
+
+function recordSearch(query) {
+  searchHistory.push({ query, at: Date.now() });
+  if (searchHistory.length > MAX_HISTORY) searchHistory.shift();
+}</code></pre><p>Node.js exposes process memory measurements:</p><pre><code>const memory = process.memoryUsage();
+console.log({
+  rss: memory.rss,
+  heapTotal: memory.heapTotal,
+  heapUsed: memory.heapUsed,
+  external: memory.external,
+  arrayBuffers: memory.arrayBuffers
+});</code></pre><p>RSS is resident process memory; heapUsed is V8 heap in use; external and arrayBuffers track memory associated with native objects and buffers. A temporary rise is not automatically a leak. Compare snapshots under a repeatable workload and inspect retained references.</p><p>Useful tools include Chrome DevTools, Node inspector (<code>--inspect</code>), heap snapshots, allocation profiling and heap profiling. Avoid collecting real patient data in diagnostic snapshots; secure and sanitize profiling artifacts.</p></section>
+
+<section class="chapter"><p class="label">PART 13</p><h2>CPU-BOUND VS I/O-BOUND WORK</h2><p><strong>CPU-bound:</strong> time is spent calculating (large report transformations, image processing, cryptography). <strong>I/O-bound:</strong> time is spent waiting for a database, file system, network or external API.</p><pre><code>import { readFile } from "node:fs/promises";
+
+async function readReport() {
+  return readFile("report.txt", "utf8");
+}</code></pre><p>Asynchronous I/O allows the event loop to process other work while the operating system handles the operation. It does not make CPU-heavy JavaScript automatically parallel. Identify the workload type before choosing a solution.</p></section>
+
+<section class="chapter"><p class="label">PART 14</p><h2>STREAMS AND BACKPRESSURE</h2><p>Loading millions of rows into one array and building one giant CSV string can exhaust memory. Streams process data incrementally. Backpressure prevents a fast producer from overwhelming a slower consumer.</p><pre><code>import { createReadStream } from "node:fs";
+
+const source = createReadStream("large-export.csv");
+for await (const chunk of source) {
+  console.log("Processed bytes:", chunk.length);
+}</code></pre><p>For production pipelines, use <code>stream.pipeline()</code> or async iteration with correct error handling. Respect writable-stream backpressure and set sensible high-water marks. Do not export identifiable health data to untrusted destinations.</p></section>
+
+<section class="chapter"><p class="label">PART 15</p><h2>DATABASE PERFORMANCE AND N+1 QUERIES</h2><p>If one query loads 100 patients and then a loop issues one appointment query per patient, the application makes 101 queries. This is the N+1 problem.</p><pre><code>// Avoid: one query per patient
+const patients = await prisma.patient.findMany();
+for (const patient of patients) {
+  const appointments = await prisma.appointment.findMany({
+    where: { patientId: patient.id }
+  });
+}</code></pre><pre><code>// When the relation and response size make this appropriate
+const patients = await prisma.patient.findMany({
+  include: { appointments: true }
+});</code></pre><p>Another option is one batched appointment query with an <code>IN</code> filter, followed by grouping in memory. Inspect generated SQL and response size; including every relation can itself become expensive.</p></section>
+
+<section class="chapter"><p class="label">PART 16</p><h2>POSTGRESQL INDEXES AND QUERY PLANS</h2><p>An index can reduce rows PostgreSQL must inspect for selective queries. It also consumes storage and adds write overhead, so indexes should match measured query patterns.</p><pre><code>CREATE INDEX idx_patients_patient_id
+ON patients(patient_id);
+
+CREATE INDEX idx_appointments_doctor_date
+ON appointments(doctor_id, appointment_date);
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT patient_id, full_name
+FROM patients
+WHERE patient_id = 'P10025';</code></pre><p>Composite index column order matters. Compare estimated and actual rows, scan type, buffers, sort operations and execution time. <code>EXPLAIN ANALYZE</code> executes the statement; use caution with expensive or data-modifying statements.</p><p>Select only fields needed by the screen instead of returning every column. Avoid adding an index simply because a query feels slow; inspect the plan, selectivity, table size and write workload.</p></section>
+
+<section class="chapter"><p class="label">PART 17</p><h2>PAGINATION AND CURSOR DESIGN</h2><p>Do not send hundreds of thousands of patient records to a browser. Offset pagination is easy to understand:</p><pre><code>SELECT patient_id, full_name
+FROM patients
+ORDER BY patient_id
+LIMIT 20 OFFSET 40;</code></pre><p>Deep offsets may require PostgreSQL to walk past many rows. Cursor pagination can perform better for large, changing datasets when the cursor is stable and uniquely ordered.</p><pre><code>const page = await prisma.patient.findMany({
+  take: 20,
+  ...(cursor ? { skip: 1, cursor: { patientId: cursor } } : {}),
+  orderBy: { patientId: "asc" },
+  select: { patientId: true, fullName: true }
+});</code></pre><p>Use a unique tie-breaker if sorting by a non-unique field, and define how concurrent inserts or deletes affect the user's view.</p></section>
+
+<section class="chapter"><p class="label">PART 18</p><h2>CACHING AND REDIS CACHE-ASIDE</h2><p>Caching keeps reusable data closer to the application. In cache-aside, read the cache first; on a miss, query the source of truth and populate the cache with a bounded time-to-live.</p><pre><code>async function getDepartments(redis, prisma) {
+  const key = "departments:v1";
+  const cached = await redis.get(key);
+  if (cached !== null) return JSON.parse(cached);
+
+  const rows = await prisma.department.findMany({
+    select: { id: true, name: true }
+  });
+  await redis.set(key, JSON.stringify(rows), { EX: 300 });
+  return rows;
+}</code></pre><p>After a successful department update, invalidate the corresponding key. Cache invalidation is a consistency design decision: consider races between updates and reads, TTLs, versioned keys and failure handling.</p><div class="callout"><strong>Privacy and authorization:</strong> Never put patient-specific responses into a shared cache key that ignores tenant, user permissions or access scope. Sensitive health data requires strict isolation, access control, retention and deletion rules. Do not cache authorization decisions beyond their safe validity window.</div></section>
+
+<section class="chapter"><p class="label">PART 19</p><h2>CACHE HIT RATE AND CACHE STAMPEDE</h2><div class="formula">Hit rate = cache hits ÷ total cache requests × 100%</div><p>900 hits among 1,000 requests gives a 90% hit rate. A high hit rate is not automatically good if cached values are stale or the workload is inappropriate to cache.</p><p>A cache stampede occurs when a popular entry expires and many simultaneous requests all miss and query the database. Defenses include request coalescing (single-flight), TTL jitter, background refresh, stale-while-revalidate and carefully designed distributed coordination. Always define behavior when Redis is unavailable.</p></section>
+
+<section class="chapter"><p class="label">PART 20</p><h2>REACT PERFORMANCE AND CORE WEB VITALS</h2><p>Backend speed is only part of user experience. Core Web Vitals assess loading, interactivity and visual stability:</p><table class="lesson-table"><tr><th>Metric</th><th>Measures</th><th>Good target</th></tr><tr><td>LCP</td><td>Largest Contentful Paint</td><td>≤ 2.5 seconds</td></tr><tr><td>INP</td><td>Interaction to Next Paint</td><td>≤ 200 ms</td></tr><tr><td>CLS</td><td>Cumulative Layout Shift</td><td>≤ 0.1</td></tr></table><p>These thresholds are evaluated at the 75th percentile of page visits. Reserve space for late-loading content to prevent layout shifts. Profile real devices and realistic network conditions.</p></section>
+
+<section class="chapter"><p class="label">PART 21</p><h2>CODE SPLITTING, LAZY LOADING AND SEARCH</h2><p>Large dashboards should not necessarily download every feature on the first visit. React lazy loading can split route-level code:</p><pre><code>import { lazy, Suspense } from "react";
+
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+
+function ReportsRoute() {
+  return (
+    &lt;Suspense fallback={&lt;p&gt;Loading reports…&lt;/p&gt;}&gt;
+      &lt;ReportsPage /&gt;
+    &lt;/Suspense&gt;
+  );
+}</code></pre><p>Other techniques include tree shaking, bundle analysis, list virtualization, avoiding unnecessary re-renders, caching static assets and reducing duplicate requests.</p><p>Debounce search input so a request is not sent for every keystroke. Keep the debounced callback stable in React and cancel pending timers on cleanup. Also consider request cancellation and stale-response handling.</p></section>
+
+<section class="chapter"><p class="label">PART 22</p><h2>API PAYLOADS AND NETWORK EFFICIENCY</h2><p>Return only fields required by the current screen. Pagination, compression, keep-alive connections, connection pooling, batching and fewer duplicate requests can reduce transfer and overhead. Compression consumes CPU, so measure its trade-off for your response sizes and traffic.</p><pre><code>const patients = await prisma.patient.findMany({
+  take: 20,
+  select: {
+    patientId: true,
+    fullName: true,
+    age: true
+  }
+});</code></pre><p>Do not include medical history or other sensitive fields in a receptionist's list response unless the workflow and permissions require them. Data minimization is both a performance and privacy practice.</p></section>
+
+<section class="chapter"><p class="label">PART 23</p><h2>VERTICAL AND HORIZONTAL SCALING</h2><p><strong>Vertical scaling</strong> increases resources on one machine (for example, more CPU or RAM). <strong>Horizontal scaling</strong> adds instances and distributes requests through a load balancer.</p><div class="architecture"><div class="arch-node">Load balancer</div><b>↓</b><div class="arch-row"><div class="arch-node">API instance 1</div><div class="arch-node">API instance 2</div><div class="arch-node">API instance 3</div></div><b>↓</b><div class="arch-node">Shared PostgreSQL + Redis + durable storage</div></div><p>Instances should be stateless or use shared session storage. Adding API servers cannot fix an overloaded shared database; it may increase database pressure. Scale the bottleneck and preserve headroom for failures and traffic spikes.</p></section>
+
+<section class="chapter"><p class="label">PART 24</p><h2>LOAD TESTING WITH K6</h2><p>Use a dedicated test environment and synthetic data. Never run an aggressive load test against a live hospital service without explicit authorization and a safety plan.</p><pre><code>import http from "k6/http";
+import { check, sleep } from "k6";
+
+export const options = {
+  vus: 20,
+  duration: "30s"
+};
+
+export default function () {
+  const response = http.get(
+    "http://localhost:3000/api/departments"
+  );
+  check(response, {
+    "status is 200": r => r.status === 200,
+    "under 500ms": r => r.timings.duration &lt; 500
+  });
+  sleep(1);
+}</code></pre><pre><code>k6 run performance-test.js</code></pre><table class="lesson-table"><tr><th>Test</th><th>Purpose</th></tr><tr><td>Load</td><td>Expected workload</td></tr><tr><td>Stress</td><td>Find limits and failure behavior</td></tr><tr><td>Spike</td><td>Sudden traffic increase</td></tr><tr><td>Soak</td><td>Long-running stability and leaks</td></tr><tr><td>Capacity</td><td>Sustainable workload at agreed objectives</td></tr></table><p>Record p50/p95/p99, throughput, error rate, CPU, memory, event-loop delay, database pool use and queue depth. Define pass/fail thresholds before running the test.</p></section>
+
+<section class="chapter"><p class="label">PART 25</p><h2>DIAGNOSE A SLOW PATIENT SEARCH</h2><p>Suppose patient search takes 2.5 seconds. Instrument the endpoint first:</p><pre><code>app.get("/api/patients", async (req, res, next) => {
+  const started = performance.now();
+  try {
+    const patients = await prisma.patient.findMany({
+      take: 20,
+      select: {
+        patientId: true,
+        fullName: true,
+        phoneNumber: true
+      }
+    });
+    const durationMs = performance.now() - started;
+    logger.info({ event: "patient_search_completed", durationMs });
+    res.json(patients);
+  } catch (error) {
+    next(error);
+  }
+});</code></pre><p>Then inspect SQL plans, indexes, N+1 queries, pagination, pool saturation, external calls, serialization and event-loop delay. The sample measures the full handler's database and response preparation path, not the browser's end-to-end time. Use distributed traces and browser performance tools for the complete journey.</p><table class="lesson-table"><tr><th>Symptom</th><th>Investigation</th></tr><tr><td>Slow selective lookup</td><td>EXPLAIN ANALYZE, index selectivity and buffers</td></tr><tr><td>Many DB calls</td><td>Trace spans and query count; batch N+1 patterns</td></tr><tr><td>Long queue wait</td><td>Connection pool and saturation metrics</td></tr><tr><td>High CPU / event-loop delay</td><td>CPU profile and synchronous work</td></tr><tr><td>Memory climbs over time</td><td>Heap snapshots and retained-object analysis</td></tr><tr><td>Slow initial page</td><td>Bundle analysis, LCP and network waterfall</td></tr></table></section>
+
+<section class="chapter"><p class="label">PART 26 · MATHEMATICS LAB</p><h2>PERFORMANCE CALCULATOR</h2><p>Change the values to calculate throughput, average concurrency and response-time reduction. This is a simple model; it does not predict real infrastructure capacity.</p><div class="calculator">
+<label for="requestsInput">Completed requests</label><input id="requestsInput" type="number" min="0" value="3600">
+<label for="secondsInput">Elapsed seconds</label><input id="secondsInput" type="number" min="0.001" step="0.1" value="120">
+<label for="latencyInput">Average latency (seconds)</label><input id="latencyInput" type="number" min="0" step="0.01" value="0.25">
+<label for="oldTimeInput">Original response time (ms)</label><input id="oldTimeInput" type="number" min="0" value="2000">
+<label for="newTimeInput">Optimized response time (ms)</label><input id="newTimeInput" type="number" min="0" value="500">
+<div class="calc-results"><div><span>Throughput</span><strong id="throughputResult">30 RPS</strong></div><div><span>Average concurrency</span><strong id="concurrencyResult">7.5</strong></div><div><span>Response reduction</span><strong id="reductionResult">75%</strong></div></div><p class="calc-note" id="calculatorStatus" aria-live="polite">Calculated from the current inputs.</p></div></section>
+
+<section class="chapter" id="project"><p class="label">PRACTICAL PROJECT</p><h2>OPTIMIZE THE HOSPITAL MANAGEMENT SYSTEM</h2><p>Use synthetic records and a controlled environment. Track each engineering task:</p><div class="project-progress"><strong id="projectCount">0 / 14 completed</strong><div class="progress-track"><span id="projectBar"></span></div></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-project><span>Measure patient-search p50, p95 and p99 latency</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Inspect PostgreSQL query plans and add justified indexes</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Implement stable patient pagination</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Remove N+1 database query patterns</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Reduce API response fields to the minimum needed</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Add safe department caching with invalidation</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Debounce patient search and handle stale requests</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Lazy-load reports and inspect frontend bundle size</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Record Node.js memory and event-loop delay</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Profile CPU-heavy work and evaluate worker pools</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Use streams for large exports with backpressure</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Load-test appointment workflows with synthetic data</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Measure database connection-pool saturation</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Compare before-and-after results against objectives</span></label>
+</div><button class="reset-homework" id="resetProject" type="button">Reset project checklist</button><p>Never benchmark with real patient details or run stress tests against production without authorization.</p></section>
+
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>LESSON 066 — FINAL EXAM</h2><p>Answer all 10 questions. A score of 7/10 passes and records this lesson in your learning progress.</p><form class="exam-form" id="examForm">
+<fieldset class="question" data-answer="1"><legend><strong>1. What does latency measure?</strong></legend><label><input type="radio" name="q0" value="0"> Requests per second</label><label><input type="radio" name="q0" value="1"> Time taken for an operation</label><label><input type="radio" name="q0" value="2"> Database size</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>2. What does p95 mean?</strong></legend><label><input type="radio" name="q1" value="0"> 95 requests per second</label><label><input type="radio" name="q1" value="1"> 95% of requests finish within this time</label><label><input type="radio" name="q1" value="2"> The slowest request</label></fieldset>
+<fieldset class="question" data-answer="2"><legend><strong>3. Typical average-case Map lookup complexity is:</strong></legend><label><input type="radio" name="q2" value="0"> O(n²)</label><label><input type="radio" name="q2" value="1"> O(n)</label><label><input type="radio" name="q2" value="2"> O(1)</label></fieldset>
+<fieldset class="question" data-answer="0"><legend><strong>4. What does Little's Law express?</strong></legend><label><input type="radio" name="q3" value="0"> L = λW</label><label><input type="radio" name="q3" value="1"> E = mc²</label><label><input type="radio" name="q3" value="2"> P = IV</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>5. What can block Node.js event-loop execution?</strong></legend><label><input type="radio" name="q4" value="0"> An asynchronous database query</label><label><input type="radio" name="q4" value="1"> A long synchronous CPU loop</label><label><input type="radio" name="q4" value="2"> A resolved Promise</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>6. What is the N+1 query problem?</strong></legend><label><input type="radio" name="q5" value="0"> One query for every database</label><label><input type="radio" name="q5" value="1"> One initial query followed by many additional queries</label><label><input type="radio" name="q5" value="2"> A database with eleven tables</label></fieldset>
+<fieldset class="question" data-answer="0"><legend><strong>7. What does a cache hit mean?</strong></legend><label><input type="radio" name="q6" value="0"> Requested data was found in cache</label><label><input type="radio" name="q6" value="1"> The database crashed</label><label><input type="radio" name="q6" value="2"> The server restarted</label></fieldset>
+<fieldset class="question" data-answer="2"><legend><strong>8. Which Core Web Vital measures layout movement?</strong></legend><label><input type="radio" name="q7" value="0"> LCP</label><label><input type="radio" name="q7" value="1"> INP</label><label><input type="radio" name="q7" value="2"> CLS</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>9. What is horizontal scaling?</strong></legend><label><input type="radio" name="q8" value="0"> Increasing one server's RAM</label><label><input type="radio" name="q8" value="1"> Adding more server instances</label><label><input type="radio" name="q8" value="2"> Deleting database indexes</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>10. Why measure before optimizing?</strong></legend><label><input type="radio" name="q9" value="0"> To make code longer</label><label><input type="radio" name="q9" value="1"> To find actual bottlenecks and verify improvements</label><label><input type="radio" name="q9" value="2"> To avoid testing</label></fieldset>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div></form><p id="examResult" role="status" aria-live="polite">0/10 answered · Pass mark: 7/10</p></section>
+
+<section class="chapter"><p class="label">HOMEWORK</p><h2>APPLY THE MATHEMATICS</h2><ol><li>An API completes 3,600 requests in 120 seconds. Calculate RPS.</li><li>Throughput is 200 requests/second and average latency is 0.25 seconds. Calculate average concurrency using Little's Law.</li><li>Every patient is compared with every appointment, and both collections contain n records. State the time complexity.</li><li>There are 15,000 cache hits from 20,000 requests. Calculate hit rate.</li><li>A report improves from 12 seconds to 3 seconds. Calculate speedup and percentage reduction.</li><li>Write a JavaScript function that returns throughput from request count and elapsed seconds, validating invalid inputs.</li><li>A patient search API takes four seconds. List five possible causes and explain how you would measure each.</li></ol></section>
+
+<section class="chapter"><p class="label">FINAL TAKEAWAYS</p><h2>MEASURE FIRST. OPTIMIZE THE BOTTLENECK.</h2><ol><li>Latency, throughput, concurrency, utilization and saturation.</li><li>Percentiles, Little's Law, utilization and Amdahl's Law.</li><li>Big O, maps and algorithmic trade-offs.</li><li>V8, JIT, event-loop behavior and worker threads.</li><li>Memory leaks, profiling, streams and backpressure.</li><li>N+1 queries, PostgreSQL indexes, query plans and pagination.</li><li>Redis cache-aside, invalidation, hit rates and stampedes.</li><li>React code splitting, Core Web Vitals and API payload design.</li><li>Load testing, horizontal scaling and capacity planning.</li></ol><div class="callout"><strong>Engineering principle:</strong> Measure first. Find the bottleneck. Change one thing. Measure again. Never confuse clever-looking code with faster software.</div><p><strong>Next lesson — 067: Advanced System Design &amp; High-Scale Software Architecture.</strong> Distributed systems, replication, sharding, consistency models, CAP theorem, fault tolerance and multi-region design.</p></section>
+<section class="chapter"><p class="label">CONTINUE LEARNING</p><h2>READY FOR LESSON 067?</h2><p><a class="lesson-link" href="lesson-067.html">Next lesson: Advanced System Design &amp; High-Scale Software Architecture ↗</a></p><p><a href="../campus.html#curriculum">Return to the curriculum</a></p></section>
+</main><footer class="lesson-footer"><a href="../index.html">JavaScript University</a> · Learn it. Build it. Optimize it.</footer></body></html>
