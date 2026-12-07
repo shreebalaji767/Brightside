@@ -380,3 +380,32 @@ body.landing-page button:focus-visible{
   outline:3px solid #76580c!important;
   outline-offset:4px!important;
 }
+
+
+/* Extra-pale pastel yellow override: intentionally not mustard or deep gold. */
+html:has(body.landing-page),
+body.landing-page{
+  background:#fff9df!important;
+  background-image:linear-gradient(135deg,#fffdf1 0%,#fff8d9 52%,#fff3c5 100%)!important;
+  background-attachment:fixed!important;
+}
+body.landing-page .landing-topbar{
+  background:#fff9df!important;
+  border-bottom:1px solid rgba(151,126,54,.10)!important;
+  box-shadow:0 3px 14px rgba(130,108,44,.035)!important;
+}
+body.landing-page main#top,
+body.landing-page .hero-minimal{
+  background:linear-gradient(145deg,rgba(255,253,241,.22),rgba(255,247,211,.16))!important;
+}
+body.landing-page .hero-minimal h1,
+body.landing-page .hero-minimal h1 em{color:#302a18!important}
+body.landing-page .hero-minimal .hero-lead{color:#625a43!important}
+body.landing-page .hero-minimal .hero-actions .btn-primary{
+  background:#fff3bf!important;
+  color:#382f19!important;
+  border:1px solid rgba(151,126,54,.16)!important;
+  box-shadow:0 5px 16px rgba(130,108,44,.055),inset 0 1px rgba(255,255,255,.95)!important;
+}
+body.landing-page .hero-minimal .hero-actions .btn-primary span{color:#382f19!important}
+body.landing-page .hero-minimal .hero-actions .btn-primary:hover{background:#ffefad!important}
