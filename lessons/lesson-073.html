@@ -34,8 +34,8 @@ function PatientList({ search, page }) {
     queryFn: ({ signal }) => getPatients({ signal, search, page })
   });
 
-  if (query.isPending) return <p>Loading patients…</p>;
-  if (query.isError) return <p role="alert">{query.error.message}</p>;
+  if (query.isPending) return &lt;p&gt;Loading patients…&lt;/p&gt;;
+  if (query.isError) return &lt;p role="alert"&gt;{query.error.message}&lt;/p&gt;;
 
   return query.data.items.map(patient =>
     <p key={patient.id}>{patient.name}</p>
