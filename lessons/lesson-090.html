@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 090: build safe AI agents with tool orchestration, state machines, planning, memory, human approval, retries, idempotency and durable workflows.">
+<title>Lesson 090 — Advanced AI Agents &amp; Autonomous Workflow Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-090.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-090.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-089.html" class="back-link">← Lesson 089</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 090</p><h1>Advanced AI Agents & Autonomous Workflow Engineering: Agent Loops, Tool Orchestration, State Management, Planning, Memory, Multi-Agent Systems, Human Approval, Retries & Durable Execution</h1><p>Design agents that coordinate tools and workflows while remaining observable, recoverable and firmly under application control.</p><div class="lesson-meta"><span>JavaScript</span><span>Node.js</span><span>AI Agents</span><span>PostgreSQL</span><span>Distributed Systems</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · WHAT IS AN AI AGENT?</p><h2>FROM ANSWERING QUESTIONS TO COMPLETING TASKS</h2><p>An AI agent is an application pattern in which a model helps choose actions toward an objective. The surrounding software supplies tools, state, permissions and execution rules. An agent may plan, call an approved tool, inspect its result and decide what to do next.</p><div class="diagram">USER OBJECTIVE → MODEL DECISION → POLICY CHECK → APPROVED TOOL → RESULT → UPDATED STATE → NEXT DECISION OR FINISH</div><p>A chatbot can explain how to prepare a report. An agent can coordinate retrieval, deterministic calculations, validation and report drafting. The model does not automatically gain database access, and it does not bypass the backend.</p><div class="callout"><b>Core principle</b><p>The model proposes. Your application authorizes, executes, validates and records.</p></div></section>
+<section class="chapter"><p class="label">02 · CORE COMPONENTS</p><h2>FIVE PARTS OF A CONTROLLED AGENT</h2><ul><li><b>Model:</b> interprets the objective and proposes a next step.</li><li><b>Tools:</b> narrow, documented operations such as read-report-data or draft-summary.</li><li><b>State:</b> objective, progress, results, errors and approval status.</li><li><b>Control loop:</b> coordinates model calls, tool calls, limits and termination.</li><li><b>Policy and evaluation:</b> enforce identity, permissions, budgets, validation and quality checks.</li></ul><p>These responsibilities should remain separate. A model prompt is not an authorization system, and a tool description is not a permission grant.</p></section>
+<section class="chapter"><p class="label">03 · AGENT LOOP</p><h2>OBSERVE, DECIDE, ACT, VALIDATE, REPEAT</h2><pre><code>async function runAgent(objective, tools, policy) {
+  const state = { objective, history: [], status: "RUNNING" };
+
+  for (let step = 0; step < policy.maxSteps; step++) {
+    const decision = await askModelForNextAction(state);
+    if (decision.type === "finish") {
+      state.status = "COMPLETED";
+      return state;
+    }
+
+    const approved = policy.allowlist.has(decision.name);
+    if (!approved) throw new Error("Tool not permitted");
+
+    const result = await tools[decision.name](decision.args);
+    state.history.push({ name: decision.name, result });
+  }
+
+  state.status = "STEP_LIMIT_REACHED";
+  return state;
+}</code></pre><p><code>askModelForNextAction</code> is a placeholder for your model API. The example emphasizes the loop, not a complete SDK implementation. In production, validate the decision schema, tool arguments and user permissions on every iteration.</p></section>
+<section class="chapter"><p class="label">04 · TOOL ORCHESTRATION</p><h2>USE AN EXPLICIT REGISTRY</h2><pre><code>const registry = {
+  getAppointmentTotals: async ({ date }, user) => {
+    requirePermission(user, "reports:read");
+    validateRealDate(date);
+    return queryAuthorizedAppointmentTotals(date, user.facilityId);
+  },
+  draftReport: async ({ totals }, user) => {
+    requirePermission(user, "reports:draft");
+    return createDraftFromValidatedTotals(totals, user.id);
+  }
+};
+
+async function executeTool(name, args, user) {
+  if (!Object.hasOwn(registry, name)) {
+    throw new Error("Unknown tool");
+  }
+  validateToolArguments(name, args);
+  return registry[name](args, user);
+}</code></pre><p>Never use <code>eval</code>, dynamic imports or arbitrary SQL generated by a model. Keep the registry small, validate every argument and scope every query to the authenticated user's permitted records.</p></section>
+<section class="chapter"><p class="label">05 · CONTROLLED EXECUTION</p><h2>LIMIT ITERATIONS, TIME AND COST</h2><p>An agent can repeat a tool call, misinterpret a result or fail to recognize completion. Define hard limits before execution.</p><pre><code>const policy = {
+  maxSteps: 12,
+  maxToolCalls: 8,
+  deadlineMs: 30_000,
+  maxInputTokens: 20_000,
+  maxOutputTokens: 4_000,
+  allowedTools: ["get_totals", "get_department_stats", "draft_report"]
+};</code></pre><p>Track actual usage from provider responses where available. Stop when the deadline, token budget, tool-call limit or cancellation signal is reached. A model's claim that it is finished is not proof that business requirements were met.</p></section>
+<section class="chapter"><p class="label">06 · STATE MANAGEMENT</p><h2>MAKE PROGRESS EXPLICIT</h2><pre><code>const task = {
+  id: "TASK-1001",
+  objective: "Prepare a daily report",
+  status: "RUNNING",
+  currentStep: 2,
+  completedSteps: ["authorize", "retrieve"],
+  results: { total: 250 },
+  errors: [],
+  approvalId: null
+};</code></pre><p>State should distinguish the task's objective, execution status, completed steps, pending work, tool results, errors and approval record. Avoid storing full sensitive records when a compact result or reference is sufficient.</p></section>
+<section class="chapter"><p class="label">07 · STATE MACHINES</p><h2>ALLOW ONLY VALID TRANSITIONS</h2><pre><code>const transitions = {
+  PENDING: ["RUNNING", "CANCELLED"],
+  RUNNING: ["WAITING_APPROVAL", "COMPLETED", "FAILED", "CANCELLED"],
+  WAITING_APPROVAL: ["RUNNING", "CANCELLED"],
+  FAILED: ["RUNNING", "CANCELLED"],
+  COMPLETED: [],
+  CANCELLED: []
+};
+
+function move(task, next) {
+  if (!transitions[task.status]?.includes(next)) {
+    throw new Error("Invalid state transition");
+  }
+  return { ...task, status: next };
+}</code></pre><p>Transitions should be enforced in durable application logic, not merely described to the model. A retry from FAILED should create a traceable new attempt and must not silently repeat irreversible side effects.</p></section>
+<section class="chapter"><p class="label">08 · PLANNING AND DECOMPOSITION</p><h2>TURN A LARGE OBJECTIVE INTO SMALL STEPS</h2><p>For a monthly department report, a plan might be: authorize the user; establish the reporting period; retrieve department data; validate completeness; calculate totals and rates; compare periods; draft the report; request approval; publish only after approval.</p><div class="diagram">AUTHORIZE → RETRIEVE → VALIDATE → CALCULATE → DRAFT → APPROVE → PUBLISH</div><p>Give each step a clear input, output, timeout and failure policy. Prefer deterministic workflow steps for fixed business rules. Use model planning where language understanding or flexible decomposition adds value.</p></section>
+<section class="chapter"><p class="label">09 · DEPENDENCY GRAPHS</p><h2>MODEL WORK AS A DIRECTED ACYCLIC GRAPH</h2><p>A workflow can be represented as <b>G = (V, E)</b>, where V is the set of tasks and E is the set of directed dependencies.</p><pre><code>          AUTHORIZE
+              |
+           RETRIEVE
+          /        \
+   CALCULATE      COMPARE
+          \        /
+            VALIDATE
+                |
+              DRAFT
+                |
+             APPROVE
+                |
+             PUBLISH</code></pre><p>A directed acyclic graph (DAG) contains no directed cycle. A topological ordering gives a valid execution order. Tasks on separate branches may run concurrently if they have no dependency or conflicting side effects.</p></section>
+<section class="chapter"><p class="label">10 · PARALLEL EXECUTION</p><h2>RUN INDEPENDENT OPERATIONS TOGETHER</h2><pre><code>const [totals, departments, previousPeriod] =
+  await Promise.all([
+    getTotals(),
+    getDepartmentStats(),
+    getPreviousPeriodStats()
+  ]);</code></pre><p><code>Promise.all</code> rejects when one promise rejects. Use <code>Promise.allSettled</code> when you need to inspect each independent outcome. Add concurrency limits: launching thousands of model or database requests at once can overwhelm dependencies and increase cost.</p><pre><code>const outcomes = await Promise.allSettled([
+  getTotals(), getDepartmentStats(), getPreviousPeriodStats()
+]);
+
+for (const item of outcomes) {
+  if (item.status === "fulfilled") console.log(item.value);
+  else console.error("Branch failed", item.reason);
+}</code></pre></section>
+<section class="chapter"><p class="label">11 · AGENT MEMORY</p><h2>WORKING, EPISODIC AND SEMANTIC MEMORY</h2><ul><li><b>Working memory:</b> current objective, recent tool results and active plan.</li><li><b>Episodic memory:</b> compact records of previous tasks and outcomes.</li><li><b>Semantic memory:</b> reusable knowledge retrieved from approved documents.</li><li><b>Conversation history:</b> relevant prior messages, subject to retention and privacy rules.</li></ul><p>Memory is application data. Define who can read it, how long it is retained, how it can be corrected or deleted and which sources are trusted. Do not treat a remembered model-generated statement as verified fact.</p></section>
+<section class="chapter"><p class="label">12 · PERSISTENT STATE WITH POSTGRESQL</p><h2>SAVE TASK PROGRESS DURABLY</h2><pre><code>CREATE TABLE agent_tasks (
+  id UUID PRIMARY KEY,
+  owner_id UUID NOT NULL,
+  objective TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN
+    ('PENDING','RUNNING','WAITING_APPROVAL','COMPLETED','FAILED','CANCELLED')),
+  state JSONB NOT NULL DEFAULT '{}',
+  version INTEGER NOT NULL DEFAULT 1,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre><p>Use transactions and optimistic concurrency (for example, update only where the expected version matches) to prevent two workers from overwriting each other's progress. Index owner, status and scheduling fields used by operational queries. Keep secrets out of JSON state.</p></section>
+<section class="chapter"><p class="label">13 · MULTI-AGENT SYSTEMS</p><h2>SPECIALIZE ONLY WHEN IT HELPS</h2><p>A coordinator may assign bounded work to data retrieval, analytics, quality review and report-writing components. Each component should have a narrow contract, separate tool permissions and explicit output validation.</p><div class="diagram">COORDINATOR<br>↙ DATA RETRIEVAL · ANALYTICS ↘<br>QUALITY REVIEW → REPORT DRAFT<br>↘ FINAL POLICY CHECK ↙</div><p>Multiple agents can increase parallelism and specialization, but also add model calls, coordination overhead, latency, cost and failure points. Start with one agent and deterministic tools; add specialized agents only when evaluations show a measurable benefit.</p></section>
+<section class="chapter"><p class="label">14 · HUMAN APPROVAL</p><h2>PUT PEOPLE IN CONTROL OF HIGH-IMPACT ACTIONS</h2><p>Drafting a report is different from publishing it. Preparing a purchase recommendation is different from approving a purchase. Actions such as publishing, deleting, sending external notifications or changing access may require an authorized human decision.</p><pre><code>async function publishReport(reportId, approval, user) {
+  requirePermission(user, "reports:publish");
+  if (!approval || approval.status !== "APPROVED") {
+    throw new Error("Valid approval required");
+  }
+  if (approval.reportId !== reportId) {
+    throw new Error("Approval does not match report");
+  }
+  return publishApprovedReport(reportId, user.id);
+}</code></pre><p>Bind approval to the exact action, resource, version and approver. Expire stale approvals and revalidate permissions at execution time. The agent must not be able to approve its own proposal.</p></section>
+<section class="chapter"><p class="label">15 · RETRIES AND EXPONENTIAL BACKOFF</p><h2>RECOVER FROM TRANSIENT FAILURES</h2><p>For retry attempt n, a common delay is <b>min(maxDelay, baseDelay × 2ⁿ)</b>, with random jitter. This spreads retries and reduces synchronized load.</p><pre><code>const delayFor = (attempt, base = 500, max = 8000) => {
+  const exponential = Math.min(max, base * 2 ** attempt);
+  return Math.round(exponential * (0.5 + Math.random()));
+};
+
+async function retry(operation, attempts = 4) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try { return await operation(); }
+    catch (error) {
+      if (!isTransient(error) || attempt === attempts - 1) throw error;
+      await new Promise(resolve => setTimeout(resolve, delayFor(attempt)));
+    }
+  }
+}</code></pre><p>Retry network timeouts, selected rate limits and transient server failures when safe. Do not retry invalid input, authorization failures or permanent business-rule rejections. Honor provider retry guidance and an overall deadline.</p></section>
+<section class="chapter"><p class="label">16 · TIMEOUTS AND CANCELLATION</p><h2>BOUND HOW LONG WORK CAN RUN</h2><pre><code>async function fetchWithTimeout(url, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}</code></pre><p>The called operation must accept and use the abort signal. Cancellation is cooperative: a remote service may already have completed a side effect even if the client stops waiting. Reconcile uncertain outcomes using idempotency keys and durable operation status.</p></section>
+<section class="chapter"><p class="label">17 · IDEMPOTENCY</p><h2>PREVENT DUPLICATE SIDE EFFECTS</h2><p>If a request succeeds but its response is lost, a retry may submit it again. An idempotency key identifies the logical operation across retries.</p><pre><code>CREATE TABLE agent_actions (
+  id UUID PRIMARY KEY,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  task_id UUID NOT NULL REFERENCES agent_tasks(id),
+  action_name TEXT NOT NULL,
+  status TEXT NOT NULL,
+  result JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre><p>Use a database uniqueness constraint and transactionally record the operation. A process-local Map is insufficient across restarts and multiple server instances. Design carefully for concurrent duplicate submissions and for operations whose external provider does not support idempotency.</p></section>
+<section class="chapter"><p class="label">18 · DURABLE WORKFLOWS</p><h2>RESUME AFTER A CRASH OR DEPLOYMENT</h2><p>Durable execution persists enough information to recover: workflow ID, step status, checkpoints, tool results, retries, deadline and approval state. After restart, a worker claims eligible tasks and resumes from a verified checkpoint rather than blindly replaying all steps.</p><ul><li>Use leases or locks so workers do not execute the same task concurrently.</li><li>Persist state transitions before acknowledging progress.</li><li>Make side effects idempotent.</li><li>Use an outbox or equivalent pattern when coordinating database writes and messages.</li><li>Provide cancellation, retry and manual-recovery paths.</li></ul><p>Workflow tools such as Temporal, Inngest, BullMQ and LangGraph address different orchestration needs. Evaluate their persistence model, guarantees, operational complexity and fit for your workload.</p></section>
+<section class="chapter"><p class="label">19 · OBSERVABILITY AND EVALUATION</p><h2>MEASURE THE WHOLE TASK, NOT JUST THE API CALL</h2><div class="table-wrap"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>Task completion rate</td><td>Share of tasks meeting acceptance criteria</td></tr><tr><td>Tool success rate</td><td>Successful tool executions divided by attempts</td></tr><tr><td>Steps per task</td><td>Workflow length and possible inefficiency</td></tr><tr><td>Retry rate</td><td>How often transient recovery is needed</td></tr><tr><td>Human intervention rate</td><td>Share requiring review or correction</td></tr><tr><td>Latency and cost</td><td>End-to-end duration and spending per task</td></tr><tr><td>Invalid tool requests</td><td>Policy or model-selection problems</td></tr></tbody></table></div><p>Use a correlation ID across model calls, tools and database operations. Record timestamps, tool names, status, latency and token usage, but avoid logging secrets or unnecessary personal data. Evaluate with representative test cases and measure correctness, not just whether the agent returned an answer.</p></section>
+<section class="chapter"><p class="label">20 · MATHEMATICS OF AGENT SYSTEMS</p><h2>GRAPHS, PARALLELISM, RELIABILITY AND EXPECTED COST</h2><p><b>Parallel time:</b> for independent jobs taking 2, 5 and 3 seconds, ideal parallel time is max(2,5,3) = 5 seconds; sequential time is 10 seconds.</p><p><b>Expected attempts:</b> if each attempt independently succeeds with probability p = 0.8 and retries continue until success, E[N] = 1/p = 1.25 attempts. A finite retry cap changes the expectation.</p><p><b>Workflow reliability:</b> for five independent steps each succeeding with probability 0.98, overall success is 0.98⁵ ≈ 0.9039, or about 90.39%.</p><p><b>Expected cost:</b> if one task uses one $0.02 planning call, three $0.01 tool-selection calls and one $0.02 final call, cost = 0.02 + 3(0.01) + 0.02 = $0.07. At 10,000 tasks, that is $700 before infrastructure and retries.</p><p class="formula">P(all independent steps succeed) = p₁ × p₂ × … × pₙ</p></section>
+<section class="chapter"><p class="label">21 · PRACTICAL AGENT SIMULATOR</p><h2>RUN A SAFE REPORT WORKFLOW</h2><p>Advance one step at a time. The simulator uses synthetic values and pauses for a human approval decision before the final publish step.</p><div class="tool-card"><div class="sim-top"><strong id="agentStatus">PENDING · 0 / 7 steps</strong><span id="agentProgressText">0%</span></div><div class="progress-track"><span id="agentProgress"></span></div><ol id="agentSteps" class="sim-steps"><li>Authenticate and authorize</li><li>Retrieve synthetic appointment data</li><li>Calculate deterministic statistics</li><li>Validate totals and business rules</li><li>Prepare report draft</li><li>Obtain human approval</li><li>Publish approved report</li></ol><p id="agentMessage" class="sim-message" aria-live="polite">Ready to begin. No real records or external services are used.</p><div class="sim-actions"><button type="button" id="agentNext">Execute next step</button><button type="button" id="agentApprove" disabled>Approve report</button><button type="button" id="agentReset" class="secondary">Reset</button></div></div></section>
+<section class="chapter"><p class="label">22 · KNOWLEDGE TEST</p><h2>CHECK YOUR UNDERSTANDING</h2><form id="examForm" class="quiz"><p id="quizProgress" class="quiz-progress">0 / 8 answered</p>
+<div class="question" data-answer="b"><h3>1. What distinguishes an AI agent from a basic chatbot?</h3><label><input type="radio" name="q1" value="a"> It only displays static text</label><label><input type="radio" name="q1" value="b"> It can coordinate tools and actions toward an objective</label><label><input type="radio" name="q1" value="c"> It must always use multiple models</label><label><input type="radio" name="q1" value="d"> It cannot use memory</label></div>
+<div class="question" data-answer="a"><h3>2. What is agent state?</h3><label><input type="radio" name="q2" value="a"> Information about workflow progress and results</label><label><input type="radio" name="q2" value="b"> Only the model name</label><label><input type="radio" name="q2" value="c"> Browser theme settings</label><label><input type="radio" name="q2" value="d"> A CSS stylesheet</label></div>
+<div class="question" data-answer="c"><h3>3. What is a DAG?</h3><label><input type="radio" name="q3" value="a"> A database password</label><label><input type="radio" name="q3" value="b"> A neural network layer</label><label><input type="radio" name="q3" value="c"> A directed graph without directed cycles</label><label><input type="radio" name="q3" value="d"> A browser event</label></div>
+<div class="question" data-answer="b"><h3>4. When should independent operations run in parallel?</h3><label><input type="radio" name="q4" value="a"> Always</label><label><input type="radio" name="q4" value="b"> When dependencies, capacity and side effects permit it</label><label><input type="radio" name="q4" value="c"> Only when they modify the same record</label><label><input type="radio" name="q4" value="d"> Never</label></div>
+<div class="question" data-answer="a"><h3>5. Why is human approval important?</h3><label><input type="radio" name="q5" value="a"> To control consequential actions</label><label><input type="radio" name="q5" value="b"> To increase token usage</label><label><input type="radio" name="q5" value="c"> To remove validation</label><label><input type="radio" name="q5" value="d"> To bypass authorization</label></div>
+<div class="question" data-answer="d"><h3>6. What does idempotency protect against?</h3><label><input type="radio" name="q6" value="a"> Slow CSS rendering</label><label><input type="radio" name="q6" value="b"> Large text files</label><label><input type="radio" name="q6" value="c"> Model tokenization</label><label><input type="radio" name="q6" value="d"> Duplicate effects from repeated requests</label></div>
+<div class="question" data-answer="c"><h3>7. What is durable execution?</h3><label><input type="radio" name="q7" value="a"> Keeping state only in memory</label><label><input type="radio" name="q7" value="b"> Generating longer responses</label><label><input type="radio" name="q7" value="c"> Persisting progress so work can recover after interruptions</label><label><input type="radio" name="q7" value="d"> Removing error handling</label></div>
+<div class="question" data-answer="b"><h3>8. What is exponential backoff?</h3><label><input type="radio" name="q8" value="a"> Sending every retry immediately</label><label><input type="radio" name="q8" value="b"> Increasing retry delays after failures</label><label><input type="radio" name="q8" value="c"> Deleting failed jobs</label><label><input type="radio" name="q8" value="d"> Increasing model temperature</label></div>
+<button type="submit">Submit answers</button><p id="quizResult" class="quiz-result" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">23 · PRACTICAL ASSIGNMENT</p><h2>BUILD A DURABLE REPORTING AGENT</h2><p>Create a multi-step agent that prepares a synthetic operational report.</p><ul><li>Accept a natural-language objective and authenticated user context.</li><li>Define an allowlisted tool registry with per-tool schemas and permissions.</li><li>Implement a state machine and dependency-aware task plan.</li><li>Run independent read-only tools concurrently with bounded concurrency.</li><li>Persist workflow state and history in PostgreSQL.</li><li>Add retries, exponential backoff, timeouts, cancellation and idempotency.</li><li>Pause for authorized human approval before publication.</li><li>Build a React workflow dashboard with status, errors and progress.</li><li>Measure completion rate, latency, retries, tool errors and cost.</li></ul><p><b>Advanced challenge:</b> compare a single-agent workflow with specialized data, analytics and review agents. Evaluate cost and correctness on the same test set. Use synthetic data only.</p></section>
+<section class="chapter"><p class="label">LESSON 090 · COMPLETION</p><h2>YOU CAN NOW DESIGN CONTROLLED AGENT WORKFLOWS</h2><p>You learned agent loops, tool orchestration, explicit state, state machines, task decomposition, DAGs, parallel execution, memory, multi-agent trade-offs, human approval, retries, timeouts, idempotency, durable execution, observability and reliability mathematics.</p><div class="callout"><b>Remember</b><p>Autonomy without boundaries is not production engineering. Keep permissions, execution limits, durable state and human oversight in the application layer.</p></div><p><b>LESSON 091 — NEXT:</b> Search Engines, Embeddings &amp; Retrieval-Augmented Generation (RAG): Vector Databases, Semantic Search, Chunking, Hybrid Search, Reranking, Document Ingestion, Retrieval Pipelines &amp; Knowledge Systems.</p><p>Mathematics: vector spaces, cosine similarity, Euclidean distance, dot products, search ranking, precision, recall and retrieval evaluation.</p><p><b>Lesson 090 complete. 10 chapters remain. Lesson 100 is the final chapter.</b></p></section>
+</main><footer class="lesson-footer"><a href="../campus.html">← Return to Campus</a><span>JAVASCRIPT UNIVERSITY · LESSON 090 / 100</span><a href="lesson-091.html">Next lesson →</a></footer>
+</body></html>
