@@ -55,4 +55,29 @@ if (form) {
   });
   update();
 }
+
+const calculator = () => {
+  const jobs = Math.max(0, Number(document.getElementById("jobCount")?.value) || 0);
+  const rate = Math.max(0, Number(document.getElementById("workerRate")?.value) || 0);
+  const workers = Math.max(0, Number(document.getElementById("workerCount")?.value) || 0);
+  const throughput = rate * workers;
+  const duration = throughput > 0 ? jobs / throughput : Infinity;
+  const throughputEl = document.getElementById("throughputResult");
+  const durationEl = document.getElementById("durationResult");
+  const balanceEl = document.getElementById("balanceResult");
+  if (throughputEl) throughputEl.textContent = throughput.toLocaleString() + " jobs/s";
+  if (durationEl) durationEl.textContent = Number.isFinite(duration)
+    ? (duration < 60 ? duration.toFixed(1) + " seconds" :
+      duration < 3600 ? (duration / 60).toFixed(1) + " minutes" :
+      (duration / 3600).toFixed(2) + " hours")
+    : "No processing capacity";
+  const arrival = Number(document.getElementById("arrivalRate")?.value);
+  if (balanceEl) balanceEl.textContent = Number.isFinite(arrival)
+    ? (arrival - throughput >= 0 ? "+" : "") + (arrival - throughput).toFixed(1) + " jobs/s"
+    : "—";
+};
+["jobCount", "workerRate", "workerCount"].forEach(id =>
+  document.getElementById(id)?.addEventListener("input", calculator)
+);
+calculator();
 })();
