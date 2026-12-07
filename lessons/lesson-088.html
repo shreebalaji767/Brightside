@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 088: machine learning with JavaScript, linear and logistic regression, gradient descent, model evaluation, feature scaling and data leakage.">
+<title>Lesson 088 — Machine Learning Fundamentals with JavaScript | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-088.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-088.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-087.html" class="back-link">← Lesson 087</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 088 · 88 / 100</p><h1>Machine Learning Fundamentals with JavaScript: Linear Regression, Classification, Training Data, Loss Functions, Gradient Descent &amp; Model Evaluation</h1><p>Teach a program to learn patterns from examples, measure prediction errors and make carefully evaluated estimates using JavaScript and mathematics.</p><div class="lesson-meta"><span>JavaScript</span><span>Machine Learning</span><span>Statistics</span><span>Linear Algebra</span><span>Mathematics</span></div><div class="course-progress"><b>COURSE PROGRESS</b><span>12 lessons remain · Final chapter: 100</span><div><i></i></div></div></section>
+<section class="chapter"><p class="label">01 · MACHINE LEARNING</p><h2>FROM EXPLICIT RULES TO LEARNED PATTERNS</h2><p>Traditional software follows rules that a developer writes. Machine learning uses an algorithm to estimate a mathematical relationship from examples, then applies that learned model to new inputs.</p><div class="diagram">TRAINING EXAMPLES + LEARNING ALGORITHM → TRAINED MODEL<br>NEW INPUT + TRAINED MODEL → PREDICTION</div><pre><code>function classifyTemperature(value) {
+  return value > 30 ? "Hot" : "Not hot";
+}</code></pre><p>This is a manually specified rule. A supervised learning algorithm instead receives example temperatures and their labels, then learns a decision boundary. The result is still software and mathematics—not human understanding or guaranteed truth.</p><div class="callout"><b>Safe learning dataset</b><p>All examples in this lesson are synthetic and non-patient-specific. Never use this toy material to make clinical decisions.</p></div></section>
+<section class="chapter"><p class="label">02 · LEARNING PARADIGMS</p><h2>SUPERVISED, UNSUPERVISED AND REINFORCEMENT LEARNING</h2><div class="table-wrap"><table><thead><tr><th>Type</th><th>Learning signal</th><th>Example</th></tr></thead><tbody><tr><td>Supervised</td><td>Labeled examples</td><td>Estimate delivery duration</td></tr><tr><td>Unsupervised</td><td>Unlabeled data; discover structure</td><td>Group similar transactions</td></tr><tr><td>Reinforcement</td><td>Actions, states and rewards</td><td>Train an agent in a simulator</td></tr></tbody></table></div><p>Supervised learning includes <b>regression</b> (a numerical target) and <b>classification</b> (a category). Unsupervised methods include clustering and dimensionality reduction. Reinforcement learning optimizes behavior through interaction and feedback.</p></section>
+<section class="chapter"><p class="label">03 · DATA VOCABULARY</p><h2>DATASETS, SAMPLES, FEATURES, LABELS AND MODELS</h2><ul><li><b>Dataset:</b> collection of examples.</li><li><b>Sample:</b> one example or row.</li><li><b>Feature:</b> an input variable available at prediction time.</li><li><b>Label / target:</b> the answer the model is trained to predict.</li><li><b>Parameter:</b> a value learned by the model, such as a weight.</li><li><b>Hyperparameter:</b> a setting selected by the practitioner, such as learning rate.</li><li><b>Training:</b> fitting parameters from examples.</li><li><b>Inference:</b> using the fitted model to make a prediction.</li><li><b>Loss:</b> numerical measure of model error for an objective.</li></ul><pre><code>const dataset = [
+  { studyHours: 1, attendance: 70, score: 35 },
+  { studyHours: 2, attendance: 75, score: 42 },
+  { studyHours: 3, attendance: 85, score: 55 }
+];
+// Features: studyHours and attendance
+// Target: score</code></pre><p>Feature design is a modeling decision. Inputs must be available at the moment the prediction is made and must be collected under a consistent definition.</p></section>
+<section class="chapter"><p class="label">04 · LINEAR REGRESSION</p><h2>FIT A LINE TO PREDICT A NUMBER</h2><p>A simple linear regression model predicts a numerical value using:</p><p class="formula">ŷ = mx + b</p><p><b>x</b> is an input, <b>ŷ</b> is the prediction, <b>m</b> is the slope and <b>b</b> is the intercept. For the illustrative relationship ŷ = 10x + 20, four study hours gives 10 × 4 + 20 = 60.</p><div class="diagram">x: 1 → 30 &nbsp; · &nbsp; 2 → 40 &nbsp; · &nbsp; 3 → 50 &nbsp; · &nbsp; 4 → 60<br>Illustrative relationship: ŷ = 10x + 20</div><p>Real data usually contains noise. The model seeks parameters that minimize a chosen loss; it does not require every point to lie exactly on a line.</p></section>
+<section class="chapter"><p class="label">05 · PREDICTIONS AND RESIDUALS</p><h2>WRITE A PREDICTION FUNCTION</h2><pre><code>function predict(x, slope, intercept) {
+  return slope * x + intercept;
+}
+console.log(predict(4, 10, 20)); // 60
+
+const trainingData = [
+  { x: 1, y: 30 }, { x: 2, y: 40 },
+  { x: 3, y: 50 }, { x: 4, y: 60 }
+];
+
+function inspectPredictions(data, m, b) {
+  return data.map(({ x, y }) => {
+    const predicted = m * x + b;
+    return { actual: y, predicted, residual: y - predicted };
+  });
+}
+console.table(inspectPredictions(trainingData, 8, 20));</code></pre><p>A residual is actual minus predicted. With the line 8x + 20, the predictions are 28, 36, 44 and 52; residuals are 2, 4, 6 and 8. Residual patterns can reveal systematic model error.</p></section>
+<section class="chapter"><p class="label">06 · LOSS FUNCTIONS</p><h2>MEAN SQUARED ERROR</h2><p>Mean Squared Error (MSE) averages squared residuals:</p><p class="formula">MSE = (1/n) Σ (yᵢ − ŷᵢ)²</p><p>For residuals 2, 4, 6 and 8, squared errors are 4, 16, 36 and 64. Their mean is 30. Squaring prevents positive and negative residuals from cancelling and penalizes large errors more heavily.</p><pre><code>function meanSquaredError(data, m, b) {
+  if (!data.length) throw new Error("Dataset cannot be empty");
+  let total = 0;
+  for (const { x, y } of data) {
+    const error = y - (m * x + b);
+    total += error ** 2;
+  }
+  return total / data.length;
+}
+console.log(meanSquaredError(trainingData, 8, 20)); // 30
+console.log(meanSquaredError(trainingData, 10, 20)); // 0</code></pre><p>Zero training MSE means these particular examples are fitted exactly. It does not prove that future predictions will be accurate.</p></section>
+<section class="chapter"><p class="label">07 · DATA SPLITTING</p><h2>TRAINING, VALIDATION AND TEST SETS</h2><p>Training data fits parameters. Validation data supports model selection and hyperparameter tuning. A held-out test set estimates final performance after decisions are complete.</p><div class="diagram">DATASET → TRAINING SET · VALIDATION SET · TEST SET<br>Fit parameters → Choose settings → Final evaluation</div><p>There is no universal split ratio; 80/10/10 or 70/15/15 are only starting points. For time series, split chronologically. Randomly mixing past and future can leak information. For grouped data, keep related records in the same partition when needed to reflect the real deployment setting.</p><pre><code>function splitChronologically(data, trainRatio = 0.8) {
+  const split = Math.floor(data.length * trainRatio);
+  return { train: data.slice(0, split), test: data.slice(split) };
+}
+// Sort by timestamp first; do not shuffle a time series.</code></pre></section>
+<section class="chapter"><p class="label">08 · GRADIENT DESCENT</p><h2>LEARN PARAMETERS BY FOLLOWING THE GRADIENT</h2><p>Gradient descent repeatedly adjusts parameters in a direction that reduces the loss:</p><p class="formula">θ ← θ − α ∇J(θ)</p><p>θ represents parameters, α is the learning rate, J is the loss and ∇J is its gradient. A large learning rate can overshoot; a tiny rate can make training slow. The gradient describes how the loss changes as a parameter changes.</p><p>For linear regression with MSE:</p><p class="formula">∂J/∂m = (2/n) Σ xᵢ(mxᵢ + b − yᵢ)<br>∂J/∂b = (2/n) Σ (mxᵢ + b − yᵢ)</p><p>An epoch is one complete pass through the training data. More epochs do not automatically improve generalization; monitor validation performance.</p></section>
+<section class="chapter"><p class="label">09 · TRAIN A LINEAR MODEL</p><h2>IMPLEMENT GRADIENT DESCENT IN JAVASCRIPT</h2><pre><code>function trainLinearRegression(data, learningRate = 0.01, epochs = 2000) {
+  if (!data.length) throw new Error("Training data cannot be empty");
+  let m = 0, b = 0;
+  const n = data.length;
+
+  for (let epoch = 0; epoch < epochs; epoch++) {
+    let gradientM = 0, gradientB = 0;
+    for (const { x, y } of data) {
+      const error = m * x + b - y;
+      gradientM += x * error;
+      gradientB += error;
+    }
+    gradientM *= 2 / n;
+    gradientB *= 2 / n;
+    m -= learningRate * gradientM;
+    b -= learningRate * gradientB;
+  }
+  return { m, b };
+}
+
+const model = trainLinearRegression(trainingData);
+console.log(model); // approaches { m: 10, b: 20 }
+console.log(model.m * 5 + model.b); // approaches 70</code></pre><p>Convergence depends on data scale, initialization, learning rate and epoch count. Normalize features when useful, inspect loss during training and guard against non-finite values.</p></section>
+<section class="chapter"><p class="label">10 · MULTIPLE FEATURES</p><h2>MULTIPLE LINEAR REGRESSION</h2><p>Many targets depend on several inputs. A multiple-feature model is:</p><p class="formula">ŷ = b + w₁x₁ + w₂x₂ + … + w_dx_d = b + w · x</p><p>For the illustrative equation 5 + 2(distance) + 3(traffic) + 4(stops), inputs 5, 2 and 3 produce 33. The weights are learned from training data; these example coefficients are not real-world estimates.</p><pre><code>function predictMultiple(features, weights, bias) {
+  if (features.length !== weights.length) {
+    throw new Error("Feature and weight lengths must match");
+  }
+  return features.reduce((sum, value, i) =>
+    sum + value * weights[i], bias);
+}
+console.log(predictMultiple([5, 2, 3], [2, 3, 4], 5)); // 33</code></pre></section>
+<section class="chapter"><p class="label">11 · FEATURE SCALING</p><h2>NORMALIZATION AND STANDARDIZATION</h2><p>Features with very different numerical ranges can make optimization harder. Min-max scaling maps values to a chosen range (commonly 0 to 1):</p><p class="formula">x′ = (x − x_min) / (x_max − x_min)</p><pre><code>function minMaxScale(x, min, max) {
+  if (max === min) return 0;
+  return (x - min) / (max - min);
+}
+console.log(minMaxScale(30, 10, 50)); // 0.5</code></pre><p>Standardization expresses distance from the mean in standard deviations:</p><p class="formula">z = (x − μ) / σ</p><pre><code>function standardize(x, mean, stdDev) {
+  if (stdDev === 0) return 0;
+  return (x - mean) / stdDev;
+}
+console.log(standardize(80, 60, 10)); // 2</code></pre><p>Fit scaling parameters on training data only, then reuse those same parameters for validation, test and production inputs. Handle constant features explicitly.</p></section>
+<section class="chapter"><p class="label">12 · CLASSIFICATION</p><h2>LOGISTIC REGRESSION AND THE SIGMOID</h2><p>Classification predicts a category. Logistic regression computes a linear score z = wx + b and transforms it into a value between zero and one:</p><p class="formula">σ(z) = 1 / (1 + e^(−z))</p><pre><code>function sigmoid(z) {
+  return 1 / (1 + Math.exp(-z));
+}
+console.log(sigmoid(0));  // 0.5
+console.log(sigmoid(2));  // about 0.881
+console.log(sigmoid(-2)); // about 0.119</code></pre><p>The output can be interpreted as an estimated positive-class probability when the model is appropriately trained and calibrated. A threshold such as 0.5 turns it into a class decision, but the threshold should reflect error costs and operational needs. A probability is not certainty.</p></section>
+<section class="chapter"><p class="label">13 · CLASSIFICATION METRICS</p><h2>CONFUSION MATRIX, ACCURACY, PRECISION, RECALL AND F1</h2><div class="table-wrap"><table><thead><tr><th></th><th>Actual positive</th><th>Actual negative</th></tr></thead><tbody><tr><th>Predicted positive</th><td>TP = 80</td><td>FP = 10</td></tr><tr><th>Predicted negative</th><td>FN = 20</td><td>TN = 90</td></tr></tbody></table></div><ul><li>Accuracy = (TP + TN) / total = 85%.</li><li>Precision = TP / (TP + FP) ≈ 88.89%.</li><li>Recall = TP / (TP + FN) = 80%.</li><li>F1 = 2 × precision × recall / (precision + recall) ≈ 84.21%.</li></ul><pre><code>function classificationMetrics(tp, fp, tn, fn) {
+  const total = tp + fp + tn + fn;
+  const precision = tp + fp ? tp / (tp + fp) : 0;
+  const recall = tp + fn ? tp / (tp + fn) : 0;
+  const accuracy = total ? (tp + tn) / total : 0;
+  const f1 = precision + recall
+    ? 2 * precision * recall / (precision + recall) : 0;
+  return { accuracy, precision, recall, f1 };
+}
+console.log(classificationMetrics(80, 10, 90, 20));</code></pre><p>Accuracy can mislead on imbalanced datasets. If only 1% of examples are positive, always predicting negative gives 99% accuracy but zero recall for the positive class.</p></section>
+<section class="chapter"><p class="label">14 · GENERALIZATION</p><h2>UNDERFITTING, OVERFITTING AND REGULARIZATION</h2><p><b>Underfitting</b> means the model is too simple to capture useful structure; training and test performance are both poor. <b>Overfitting</b> means it learns noise or accidental details in training data; training performance is strong but held-out performance is poor.</p><div class="table-wrap"><table><thead><tr><th>Pattern</th><th>Training error</th><th>Test error</th><th>Likely issue</th></tr></thead><tbody><tr><td>Underfit</td><td>High</td><td>High</td><td>Too simple / insufficient learning</td></tr><tr><td>Good generalization</td><td>Low</td><td>Low</td><td>Captures transferable signal</td></tr><tr><td>Overfit</td><td>Very low</td><td>High</td><td>Memorizes training-specific noise</td></tr></tbody></table></div><p>Reduce overfitting with representative data, simpler models, cross-validation, early stopping and regularization. L2 regularization adds a penalty:</p><p class="formula">J_regularized = MSE + λ Σ wⱼ²</p><p>Excessive regularization can itself cause underfitting. Compare models on validation data, not the final test set repeatedly.</p></section>
+<section class="chapter"><p class="label">15 · JAVASCRIPT ML LIBRARIES</p><h2>WHEN TO USE TENSORFLOW.JS AND ONNX RUNTIME</h2><p>Manual implementations make the mathematics visible. Libraries provide tensor operations, automatic differentiation, optimized kernels and model deployment support.</p><pre><code>npm install @tensorflow/tfjs</code></pre><pre><code>import * as tf from "@tensorflow/tfjs";
+
+const model = tf.sequential();
+model.add(tf.layers.dense({ units: 1, inputShape: [1] }));
+model.compile({
+  optimizer: tf.train.sgd(0.01),
+  loss: "meanSquaredError"
+});
+
+const xs = tf.tensor2d([[1], [2], [3], [4]]);
+const ys = tf.tensor2d([[30], [40], [50], [60]]);
+await model.fit(xs, ys, { epochs: 200 });
+const output = model.predict(tf.tensor2d([[5]]));
+output.print();
+xs.dispose(); ys.dispose(); output.dispose();</code></pre><p>TensorFlow.js supports model training and inference in JavaScript environments. ONNX Runtime can run compatible exported models. Brain.js is another option for neural-network experiments. Always check the library's current API and manage tensor/resource lifetimes.</p></section>
+<section class="chapter"><p class="label">16 · LINEAR ALGEBRA</p><h2>SCALARS, VECTORS, MATRICES AND DOT PRODUCTS</h2><p>A scalar is one number, a vector is an ordered list and a matrix is a rectangular array. A dot product multiplies matching vector elements and sums the products.</p><p class="formula">[2, 3, 4] · [5, 6, 7] = 2×5 + 3×6 + 4×7 = 56</p><pre><code>function dotProduct(a, b) {
+  if (a.length !== b.length) {
+    throw new Error("Vector sizes must match");
+  }
+  return a.reduce((sum, value, i) => sum + value * b[i], 0);
+}
+console.log(dotProduct([2, 3, 4], [5, 6, 7])); // 56
+
+const matrix = [[1, 2], [3, 4], [5, 6]];</code></pre><p>Multiple-feature linear regression is a dot product plus a bias: ŷ = w · x + b. This is why vectors and matrices appear throughout machine learning.</p></section>
+<section class="chapter"><p class="label">17 · REGRESSION EVALUATION</p><h2>MAE, RMSE AND R-SQUARED</h2><p>MAE averages absolute errors and is less sensitive to large outliers than MSE. RMSE is the square root of MSE and uses the target's units. R² compares residual error with variation around the target mean.</p><p class="formula">MAE = (1/n) Σ |yᵢ − ŷᵢ|<br>RMSE = √MSE<br>R² = 1 − SS_res / SS_tot</p><pre><code>function evaluateRegression(actual, predicted) {
+  if (!actual.length || actual.length !== predicted.length) {
+    throw new Error("Arrays must have the same non-zero length");
+  }
+  const n = actual.length;
+  const mean = actual.reduce((s, v) => s + v, 0) / n;
+  let absolute = 0, squared = 0, total = 0;
+  for (let i = 0; i < n; i++) {
+    const error = actual[i] - predicted[i];
+    absolute += Math.abs(error);
+    squared += error ** 2;
+    total += (actual[i] - mean) ** 2;
+  }
+  return {
+    mae: absolute / n,
+    mse: squared / n,
+    rmse: Math.sqrt(squared / n),
+    r2: total === 0 ? null : 1 - squared / total
+  };
+}
+console.log(evaluateRegression([10, 20, 30], [12, 18, 33]));
+// MAE 2.333..., MSE 6.333..., RMSE 2.517..., R² 0.905</code></pre><p>R² can be negative when a model is worse than predicting the mean. If all actual values are identical, the usual R² denominator is zero and the metric is undefined; this implementation returns null.</p></section>
+<section class="chapter"><p class="label">18 · DATA LEAKAGE</p><h2>NEVER LET THE MODEL SEE THE ANSWER</h2><p>Leakage occurs when training or evaluation uses information that would not legitimately be available at prediction time. For example, a cancellation timestamp cannot be a feature when predicting cancellation before an appointment happens.</p><ul><li>Do not calculate normalization statistics on the full dataset before splitting.</li><li>Do not include future events in time-series features.</li><li>Keep related people, devices or entities separated when required by the evaluation design.</li><li>Exclude fields created after the target event or decision point.</li></ul><p><b>Rule:</b> every feature must reflect information genuinely available at the intended prediction moment. A high test score is meaningless if the split or features leak the answer.</p></section>
+<section class="chapter"><p class="label">19 · END-TO-END PROJECT</p><h2>TRAIN AND TEST A SYNTHETIC DELIVERY ESTIMATOR</h2><pre><code>const samples = [
+  { km: 1, minutes: 12 }, { km: 2, minutes: 15 },
+  { km: 3, minutes: 19 }, { km: 4, minutes: 22 },
+  { km: 5, minutes: 26 }, { km: 6, minutes: 29 },
+  { km: 7, minutes: 33 }, { km: 8, minutes: 36 }
+];
+const train = samples.slice(0, 6);
+const test = samples.slice(6);
+
+function fit(rows, rate = 0.01, epochs = 3000) {
+  let w = 0, b = 0;
+  for (let epoch = 0; epoch < epochs; epoch++) {
+    let dw = 0, db = 0;
+    for (const row of rows) {
+      const error = w * row.km + b - row.minutes;
+      dw += row.km * error;
+      db += error;
+    }
+    w -= rate * 2 * dw / rows.length;
+    b -= rate * 2 * db / rows.length;
+  }
+  return { w, b };
+}
+const model = fit(train);
+const predictMinutes = km => model.w * km + model.b;
+const testMae = test.reduce((sum, row) =>
+  sum + Math.abs(predictMinutes(row.km) - row.minutes), 0) / test.length;
+console.log({ model, testMae, estimateFor9km: predictMinutes(9) });</code></pre><p>The first six chronological examples fit the model; the last two remain held out. This tiny synthetic dataset demonstrates workflow, not a reliable delivery service. Real systems need representative data, more features, uncertainty estimates and monitoring across operating conditions.</p></section>
+<section class="chapter"><p class="label">20 · PRODUCTION ARCHITECTURE</p><h2>FROM HISTORICAL DATA TO A PREDICTION API</h2><div class="diagram">HISTORICAL DATA → VALIDATION &amp; FEATURE ENGINEERING<br>TRAIN / VALIDATE / TEST → MODEL EVALUATION<br>VERSIONED MODEL → AUTHENTICATED PREDICTION API<br>FRONTEND ESTIMATE → HUMAN REVIEW &amp; MONITORING</div><p>Production systems need model and dataset versioning, consistent feature transformations, authorized access, input validation, prediction logging, drift monitoring, retraining policies and rollback. Preserve authoritative operational records separately from model-generated estimates.</p><p>For consequential decisions, include human review, clear limitations and an appeal or correction path. Do not use a toy model or unvalidated output for diagnosis, triage, treatment, eligibility or other high-impact decisions.</p></section>
+<section class="chapter"><p class="label">21 · MATHEMATICS SUMMARY</p><h2>THE FORMULAS TO REMEMBER</h2><div class="table-wrap"><table><thead><tr><th>Concept</th><th>Formula</th><th>Purpose</th></tr></thead><tbody><tr><td>Linear model</td><td>ŷ = mx + b</td><td>Numerical prediction</td></tr><tr><td>Multiple regression</td><td>ŷ = w · x + b</td><td>Several features</td></tr><tr><td>MSE</td><td>mean((y − ŷ)²)</td><td>Squared error</td></tr><tr><td>Sigmoid</td><td>1 / (1 + e^(−z))</td><td>Probability-like score</td></tr><tr><td>Gradient descent</td><td>θ ← θ − α∇J</td><td>Optimize parameters</td></tr><tr><td>Min-max</td><td>(x − min)/(max − min)</td><td>Scale feature</td></tr><tr><td>Standardization</td><td>(x − μ)/σ</td><td>Center and scale</td></tr><tr><td>MAE / RMSE</td><td>mean(|e|) / √mean(e²)</td><td>Regression evaluation</td></tr></tbody></table></div><p>For n samples, d features and E full-batch epochs, this simple gradient descent implementation costs approximately O(End). A single linear prediction costs O(d).</p></section>
+<section class="chapter interactive"><p class="label">22 · INTERACTIVE CALCULATOR</p><h2>LINEAR REGRESSION PLAYGROUND</h2><p>Change the slope, intercept, input and actual value. The outputs update immediately.</p><div class="calculator-grid">
+<label for="ml-slope">Slope (m)<output id="ml-slope-value">8</output></label><input id="ml-slope" type="range" min="-10" max="20" step="0.5" value="8">
+<label for="ml-intercept">Intercept (b)<output id="ml-intercept-value">20</output></label><input id="ml-intercept" type="range" min="-20" max="50" step="1" value="20">
+<label for="ml-input">Input (x)<output id="ml-input-value">4</output></label><input id="ml-input" type="range" min="0" max="10" step="0.5" value="4">
+<label for="ml-actual">Actual value (y)<output id="ml-actual-value">60</output></label><input id="ml-actual" type="range" min="0" max="150" step="1" value="60">
+</div><div class="metric-grid"><div><span>MODEL EQUATION</span><strong id="ml-equation">y = 8x + 20</strong></div><div><span>PREDICTION</span><strong id="ml-prediction">52.00</strong></div><div><span>ABSOLUTE ERROR</span><strong id="ml-absolute">8.00</strong></div><div><span>SQUARED ERROR</span><strong id="ml-squared">64.00</strong></div></div><button type="button" class="lesson-button" id="ml-reset">Reset calculator</button></section>
+<section class="chapter interactive"><p class="label">23 · KNOWLEDGE TEST</p><h2>LESSON 088 QUIZ</h2><p id="ml-quiz-progress" class="quiz-progress">0/8 answered</p><form id="ml-quiz">
+<div class="question" data-answer="0"><h3>1. What is supervised learning?</h3><label><input type="radio" name="q1" value="0"> Learning from labeled examples</label><label><input type="radio" name="q1" value="1"> Learning without any data</label><label><input type="radio" name="q1" value="2"> Only writing database queries</label><label><input type="radio" name="q1" value="3"> Rendering webpages</label></div>
+<div class="question" data-answer="1"><h3>2. What does linear regression predict?</h3><label><input type="radio" name="q2" value="0"> Only categories</label><label><input type="radio" name="q2" value="1"> Numerical values</label><label><input type="radio" name="q2" value="2"> Database permissions</label><label><input type="radio" name="q2" value="3"> HTML elements</label></div>
+<div class="question" data-answer="0"><h3>3. What is the basic linear model formula?</h3><label><input type="radio" name="q3" value="0"> y = mx + b</label><label><input type="radio" name="q3" value="1"> y = m / x</label><label><input type="radio" name="q3" value="2"> y = x² only</label><label><input type="radio" name="q3" value="3"> y = m − b²</label></div>
+<div class="question" data-answer="0"><h3>4. What does MSE measure?</h3><label><input type="radio" name="q4" value="0"> Average squared prediction error</label><label><input type="radio" name="q4" value="1"> Number of model parameters</label><label><input type="radio" name="q4" value="2"> Database storage</label><label><input type="radio" name="q4" value="3"> Network speed</label></div>
+<div class="question" data-answer="0"><h3>5. What does gradient descent update?</h3><label><input type="radio" name="q5" value="0"> Model parameters</label><label><input type="radio" name="q5" value="1"> HTML tags</label><label><input type="radio" name="q5" value="2"> Database table names</label><label><input type="radio" name="q5" value="3"> Browser history</label></div>
+<div class="question" data-answer="0"><h3>6. What range does the sigmoid function return?</h3><label><input type="radio" name="q6" value="0"> A value between 0 and 1</label><label><input type="radio" name="q6" value="1"> Always a negative number</label><label><input type="radio" name="q6" value="2"> A database row</label><label><input type="radio" name="q6" value="3"> A vector of text</label></div>
+<div class="question" data-answer="0"><h3>7. What does recall measure?</h3><label><input type="radio" name="q7" value="0"> Correct positive predictions divided by actual positives</label><label><input type="radio" name="q7" value="1"> Correct predictions divided by all predictions</label><label><input type="radio" name="q7" value="2"> The model's training time</label><label><input type="radio" name="q7" value="3"> Number of features</label></div>
+<div class="question" data-answer="0"><h3>8. What is data leakage?</h3><label><input type="radio" name="q8" value="0"> Using information unavailable at prediction time</label><label><input type="radio" name="q8" value="1"> Compressing a dataset</label><label><input type="radio" name="q8" value="2"> Deleting duplicate CSS</label><label><input type="radio" name="q8" value="3"> Increasing model epochs</label></div>
+<button class="lesson-button" type="submit">Submit answers</button><p id="ml-quiz-result" class="quiz-result" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">24 · PRACTICAL ASSIGNMENT</p><h2>BUILD A MINI MACHINE LEARNING APPLICATION</h2><p>Complete each task and track your project progress:</p><div class="assignment-list">
+<label><input type="checkbox"> Create a synthetic dataset.</label><label><input type="checkbox"> Identify features and labels.</label><label><input type="checkbox"> Split data into training and testing sets.</label><label><input type="checkbox"> Implement linear regression.</label><label><input type="checkbox"> Implement mean squared error.</label><label><input type="checkbox"> Implement gradient descent.</label><label><input type="checkbox"> Train the model.</label><label><input type="checkbox"> Evaluate MAE and RMSE.</label><label><input type="checkbox"> Implement a sigmoid function.</label><label><input type="checkbox"> Calculate classification precision and recall.</label><label><input type="checkbox"> Build a small Node.js prediction API.</label><label><input type="checkbox"> Display predictions in a React interface.</label><label><input type="checkbox"> Record model version and evaluation metrics.</label></div><div class="callout"><b>Advanced challenge</b><p>Train a multiple-feature regression model with TensorFlow.js and compare its held-out performance with your manual implementation. Keep the same split and evaluation metric for a fair comparison.</p></div></section>
+<section class="chapter completion"><p class="label">LESSON 088 · COMPLETE</p><h2>YOU CAN NOW EXPLAIN THE MACHINE LEARNING WORKFLOW</h2><p>You have covered learning paradigms, features and labels, linear and logistic regression, loss functions, gradient descent, scaling, vectors and matrices, model evaluation, generalization, leakage and production deployment.</p><div class="next-lesson"><b>LESSON 089 — NEXT</b><h3>AI Integration &amp; Large Language Model Engineering</h3><p>Tokens, context windows, prompt engineering, API integration, structured outputs, function calling, streaming, embeddings and AI application security.</p><a href="lesson-089.html">Continue when Lesson 089 is available →</a></div><p class="course-remain">Course limit: 100 chapters · 12 chapters remain after Lesson 088.</p></section>
+<nav class="lesson-bottom-nav"><a href="lesson-087.html">← Previous: Lesson 087</a><a href="../campus.html">All lessons</a><a href="lesson-089.html">Next: Lesson 089 →</a></nav>
+</main></body></html>
