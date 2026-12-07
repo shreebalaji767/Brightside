@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 075: WCAG accessibility, semantic HTML, ARIA, keyboard navigation, accessible forms and dialogs, responsive CSS, design systems, internationalization and accessibility testing.">
+<title>Lesson 075 — Accessibility, Design Systems & Responsive Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-075.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-075.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-074.html">Lesson 074</a><a href="#homework">Project</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 075 · ACCESSIBILITY, DESIGN SYSTEMS & RESPONSIVE ENGINEERING</p><h1>Build interfaces <em>for everyone.</em></h1><p class="subtitle">Engineer accessible, consistent and responsive React interfaces with semantic HTML, keyboard support, WCAG contrast, design tokens, fluid layouts and internationalization.</p><div class="lesson-meta"><span>Advanced Level</span><span>JavaScript + React + CSS + Mathematics</span></div></section>
+
+<section class="chapter"><p class="label">PART 01 · THE ENGINEERING GOAL</p><h2>ONE APPLICATION, MANY PEOPLE AND DEVICES</h2><p>A receptionist may use a desktop, a doctor a tablet, a nurse a phone, and another user a keyboard and screen reader. They must all be able to complete the same essential workflows. Accessibility is not a decorative feature added at the end; it is a quality of the whole product.</p><div class="architecture"><div class="arch-node">PEOPLE · Different abilities, preferences and assistive technologies</div><div class="arch-node">INTERACTION · Keyboard, touch, voice, pointer and screen reader</div><div class="arch-node">INTERFACE · Semantic, understandable and adaptable components</div></div><p>Design for the content and task first. Then let the layout adapt to available space instead of creating separate applications for every device.</p></section>
+
+<section class="chapter"><p class="label">PART 02 · WCAG AND POUR</p><h2>FOUR PRINCIPLES OF ACCESSIBILITY</h2><p>WCAG organizes accessibility around four principles, often remembered as <b>POUR</b>.</p><div class="metric-grid"><div><span>P</span><strong>Perceivable</strong><small>Information can be sensed</small></div><div><span>O</span><strong>Operable</strong><small>Controls can be used</small></div><div><span>U</span><strong>Understandable</strong><small>Content and behavior make sense</small></div><div><span>R</span><strong>Robust</strong><small>Works with user agents and assistive tech</small></div></div><table class="lesson-table"><thead><tr><th>Conformance</th><th>Meaning</th></tr></thead><tbody><tr><td>Level A</td><td>Foundational requirements</td></tr><tr><td>Level AA</td><td>Common professional target</td></tr><tr><td>Level AAA</td><td>More demanding criteria; not always achievable for every content type</td></tr></tbody></table><p>WCAG 2.2 Level AA is a useful engineering target for many products. Applicable laws and procurement requirements depend on jurisdiction and context. Conformance requires evaluating the complete relevant experience, not just running an automated scan.</p></section>
+
+<section class="chapter"><p class="label">PART 03 · SEMANTIC HTML</p><h2>USE ELEMENTS THAT ALREADY HAVE MEANING</h2><p>A clickable <code>div</code> does not automatically behave like a button. Native HTML provides keyboard behavior, focus, semantics and platform integration.</p><pre><code>// Avoid: a generic element pretending to be a control
+&lt;div onclick="savePatient()"&gt;Save Patient&lt;/div&gt;
+
+// Prefer: native action semantics
+&lt;button type="button" onclick="savePatient()"&gt;
+  Save Patient
+&lt;/button&gt;
+
+// Page landmarks
+&lt;header&gt;Hospital Management System&lt;/header&gt;
+&lt;nav aria-label="Main navigation"&gt;...&lt;/nav&gt;
+&lt;main&gt;
+  &lt;h1&gt;Patient Dashboard&lt;/h1&gt;
+  &lt;section aria-labelledby="appointments-title"&gt;
+    &lt;h2 id="appointments-title"&gt;Appointments&lt;/h2&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;footer&gt;Hospital Administration&lt;/footer&gt;</code></pre><table class="lesson-table"><thead><tr><th>Element</th><th>Meaning</th></tr></thead><tbody><tr><td><code>header</code>, <code>footer</code></td><td>Introductory and closing content for a page or section</td></tr><tr><td><code>nav</code></td><td>A major navigation region</td></tr><tr><td><code>main</code></td><td>The page's primary content</td></tr><tr><td><code>section</code></td><td>A thematic group, normally with a heading</td></tr><tr><td><code>article</code></td><td>Self-contained content</td></tr><tr><td><code>button</code></td><td>An action; use a link for navigation</td></tr><tr><td><code>form</code></td><td>Controls that submit information</td></tr></tbody></table><p>Prefer native HTML before adding ARIA. A link navigates; a button performs an action. Do not choose an element only because its default styling looks convenient.</p></section>
+
+<section class="chapter"><p class="label">PART 04 · ARIA</p><h2>DESCRIBE DYNAMIC INTERFACE STATE</h2><p>ARIA adds roles, properties and states to the accessibility tree. It does not create missing keyboard behavior or automatically synchronize visual state.</p><pre><code>&lt;button
+  type="button"
+  aria-expanded="false"
+  aria-controls="patient-menu"
+&gt;
+  Patient menu
+&lt;/button&gt;
+
+&lt;div id="patient-menu" hidden&gt;
+  &lt;a href="/patients"&gt;All patients&lt;/a&gt;
+  &lt;a href="/patients/new"&gt;Register patient&lt;/a&gt;
+&lt;/div&gt;</code></pre><pre><code>const button = document.querySelector("button");
+const menu = document.querySelector("#patient-menu");
+
+button.addEventListener("click", () =&gt; {
+  const open = button.getAttribute("aria-expanded") === "true";
+  button.setAttribute("aria-expanded", String(!open));
+  menu.hidden = open;
+});</code></pre><table class="lesson-table"><thead><tr><th>Attribute</th><th>Purpose</th></tr></thead><tbody><tr><td><code>aria-label</code></td><td>Provides an accessible name</td></tr><tr><td><code>aria-labelledby</code></td><td>Uses another element as the name</td></tr><tr><td><code>aria-describedby</code></td><td>Associates explanatory text</td></tr><tr><td><code>aria-expanded</code></td><td>Communicates expanded/collapsed state</td></tr><tr><td><code>aria-invalid</code></td><td>Identifies invalid input</td></tr><tr><td><code>aria-live</code></td><td>Announces selected dynamic updates</td></tr><tr><td><code>aria-current</code></td><td>Identifies the current item</td></tr></tbody></table><p>Use <code>aria-hidden</code> carefully: it removes content from the accessibility tree but does not necessarily remove it visually or prevent keyboard focus. Never hide a focused control from assistive technology.</p></section>
+
+<section class="chapter"><p class="label">PART 05 · KEYBOARD ACCESS</p><h2>MAKE EVERY ACTION OPERABLE WITHOUT A MOUSE</h2><table class="lesson-table"><thead><tr><th>Key</th><th>Common behavior</th></tr></thead><tbody><tr><td>Tab / Shift + Tab</td><td>Move through focusable controls</td></tr><tr><td>Enter</td><td>Activate links and buttons</td></tr><tr><td>Space</td><td>Activate buttons and toggle checkboxes</td></tr><tr><td>Escape</td><td>Dismiss many dialogs and menus</td></tr><tr><td>Arrow keys</td><td>Move within widgets that define arrow-key interaction</td></tr></tbody></table><pre><code>button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #9a7415;
+  outline-offset: 3px;
+}</code></pre><p>Do not remove focus outlines unless you replace them with a clearly visible indicator. Add a skip link so keyboard users can bypass repeated navigation:</p><pre><code>&lt;a class="skip-link" href="#main-content"&gt;
+  Skip to main content
+&lt;/a&gt;
+&lt;nav aria-label="Main navigation"&gt;...&lt;/nav&gt;
+&lt;main id="main-content" tabindex="-1"&gt;...&lt;/main&gt;</code></pre><pre><code>.skip-link {
+  position: absolute;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: translateY(0);
+  z-index: 1000;
+}</code></pre><p>Do not use positive <code>tabindex</code> values to force a custom focus order. Prefer the natural document order and use <code>tabindex="-1"</code> only when a programmatic focus target is needed.</p></section>
+
+<section class="chapter"><p class="label">PART 06 · ACCESSIBLE FORMS</p><h2>LABELS, HELP TEXT AND CONNECTED ERRORS</h2><p>Placeholders disappear as users type and are not reliable replacements for persistent labels. Associate labels, instructions and errors with the relevant control.</p><pre><code>&lt;label for="patient-age"&gt;Patient age&lt;/label&gt;
+&lt;input
+  id="patient-age"
+  name="age"
+  type="number"
+  min="0"
+  max="120"
+  aria-describedby="age-help age-error"
+  aria-invalid="false"
+&gt;
+&lt;p id="age-help"&gt;Enter age in completed years.&lt;/p&gt;
+&lt;p id="age-error" role="alert" hidden&gt;
+  Please enter a valid age.
+&lt;/p&gt;</code></pre><pre><code>const input = document.querySelector("#patient-age");
+const error = document.querySelector("#age-error");
+
+function validateAge() {
+  const value = input.value.trim();
+  const age = Number(value);
+  const valid = value !== "" &amp;&amp; Number.isInteger(age) &amp;&amp;
+    age &gt;= 0 &amp;&amp; age &lt;= 120;
+
+  input.setAttribute("aria-invalid", String(!valid));
+  error.hidden = valid;
+  return valid;
+}</code></pre><p>For long forms, provide an error summary near the beginning, link each error to its field, preserve entered values, and move focus to the summary when appropriate. Client-side validation is for usability; the server must independently validate and authorize every submission.</p></section>
+
+<section class="chapter"><p class="label">PART 07 · DIALOGS AND FOCUS</p><h2>OPEN, OPERATE AND CLOSE MODALS CORRECTLY</h2><p>A modal needs an accessible name, a predictable focus destination, keyboard containment, an appropriate close mechanism and focus restoration. Native <code>dialog</code> with <code>showModal()</code> provides useful built-in behavior.</p><pre><code>&lt;button id="open-dialog"&gt;Register patient&lt;/button&gt;
+&lt;dialog id="patient-dialog" aria-labelledby="dialog-title"&gt;
+  &lt;h2 id="dialog-title"&gt;Register new patient&lt;/h2&gt;
+  &lt;label for="new-name"&gt;Patient name&lt;/label&gt;
+  &lt;input id="new-name"&gt;
+  &lt;button id="close-dialog"&gt;Cancel&lt;/button&gt;
+&lt;/dialog&gt;
+
+const dialog = document.querySelector("#patient-dialog");
+const opener = document.querySelector("#open-dialog");
+opener.addEventListener("click", () =&gt; dialog.showModal());
+document.querySelector("#close-dialog")
+  .addEventListener("click", () =&gt; dialog.close());
+dialog.addEventListener("close", () =&gt; opener.focus());</code></pre><p>Check the exact behavior in supported browsers and assistive technologies. A custom modal must deliberately implement equivalent focus management and background interaction handling.</p></section>
+
+<section class="chapter"><p class="label">PART 08 · CONTRAST MATHEMATICS</p><h2>CALCULATE COLOR CONTRAST, DON'T GUESS</h2><p>WCAG contrast uses relative luminance. For two colors, divide the lighter luminance plus 0.05 by the darker luminance plus 0.05.</p><div class="formula">CR = (L<sub>lighter</sub> + 0.05) ÷ (L<sub>darker</sub> + 0.05)</div><p>For each normalized sRGB channel C, convert it to linear light:</p><div class="formula">C<sub>linear</sub> = C ÷ 12.92, when C ≤ 0.04045<br>Otherwise ((C + 0.055) ÷ 1.055)<sup>2.4</sup></div><div class="formula">L = 0.2126R + 0.7152G + 0.0722B</div><table class="lesson-table"><thead><tr><th>Content</th><th>Common AA minimum</th></tr></thead><tbody><tr><td>Normal text</td><td>4.5:1</td></tr><tr><td>Large text</td><td>3:1</td></tr><tr><td>Essential UI boundaries and graphical objects</td><td>3:1 against adjacent colors</td></tr></tbody></table><p>Exceptions exist, including some inactive controls and logotypes. Contrast alone does not make information understandable; do not use color as the only way to communicate status.</p><div class="calculator"><h3>Live contrast calculator</h3><div class="calc-fields"><label>Text color<input id="contrastText" type="text" value="#999999" maxlength="7" spellcheck="false"></label><label>Background color<input id="contrastBg" type="text" value="#FFFFFF" maxlength="7" spellcheck="false"></label></div><div class="contrast-preview" id="contrastPreview">Patient dashboard · Sample text</div><div class="calc-result"><span>Contrast ratio</span><strong id="contrastValue">—</strong><span id="contrastStatus">Enter valid 6-digit hex colors</span></div></div></section>
+
+<section class="chapter"><p class="label">PART 09 · RESPONSIVE ENGINEERING</p><h2>ONE FLEXIBLE LAYOUT FOR EVERY VIEWPORT</h2><p>Use a mobile-first approach: begin with a useful narrow layout, then add columns when the content has enough room. Example breakpoints are design choices, not device categories carved in stone.</p><pre><code>.dashboard {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  padding: 16px;
+}
+@media (min-width: 768px) {
+  .dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .dashboard { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}</code></pre><p><b>Grid</b> is excellent for two-dimensional page structures. <b>Flexbox</b> is excellent for arranging items along one main axis.</p><pre><code>.page-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}</code></pre><p>The <code>minmax(0, 1fr)</code> pattern prevents long content from forcing a grid column wider than its available space.</p></section>
+
+<section class="chapter"><p class="label">PART 10 · FLUID DIMENSIONS</p><h2>USE MIN(), MAX() AND CLAMP()</h2><p>A centered content area can fill narrow screens but stop growing on wide displays:</p><pre><code>.container {
+  width: min(100% - 48px, 1200px);
+  margin-inline: auto;
+}</code></pre><div class="formula">W = min(V − 48, 1200)</div><p>At a viewport width of 800px, content width is 752px. At 1600px, it is capped at 1200px.</p><pre><code>h1 {
+  font-size: clamp(1.6rem, 3vw, 2.8rem);
+}</code></pre><div class="formula">S = min(S<sub>max</sub>, max(S<sub>min</sub>, 3vw))</div><p>Container queries let a reusable component respond to its own width rather than the viewport:</p><pre><code>.patient-panel { container-type: inline-size; }
+.patient-card { display: grid; grid-template-columns: 1fr; }
+@container (min-width: 500px) {
+  .patient-card { grid-template-columns: 160px minmax(0, 1fr); }
+}</code></pre></section>
+
+<section class="chapter"><p class="label">PART 11 · RESPONSIVE TABLES</p><h2>KEEP IMPORTANT DATA AVAILABLE ON SMALL SCREENS</h2><p>Wide patient tables may need horizontal scrolling. Keep the table semantic and make the scroll region keyboard reachable when needed.</p><pre><code>&lt;div class="table-wrapper" role="region"
+     aria-label="Patient records" tabindex="0"&gt;
+  &lt;table&gt;
+    &lt;caption&gt;Patient records&lt;/caption&gt;
+    &lt;thead&gt;&lt;tr&gt;
+      &lt;th scope="col"&gt;Patient&lt;/th&gt;
+      &lt;th scope="col"&gt;Age&lt;/th&gt;
+      &lt;th scope="col"&gt;Department&lt;/th&gt;
+      &lt;th scope="col"&gt;Status&lt;/th&gt;
+    &lt;/tr&gt;&lt;/thead&gt;
+    &lt;tbody&gt;...&lt;/tbody&gt;
+  &lt;/table&gt;
+&lt;/div&gt;</code></pre><pre><code>.table-wrapper { max-width: 100%; overflow-x: auto; }
+table { width: 100%; min-width: 620px; border-collapse: collapse; }</code></pre><p>Do not silently remove critical fields on mobile. A compact card presentation can be appropriate if labels and relationships remain clear. A semantic table is usually better than an ARIA grid; a grid is an interactive widget with additional keyboard behavior.</p></section>
+
+<section class="chapter"><p class="label">PART 12 · DESIGN SYSTEMS</p><h2>TURN REPEATED DECISIONS INTO REUSABLE RULES</h2><p>A design system combines design tokens, components, patterns and usage guidance. It prevents dozens of pages from inventing slightly different colors, spacing, radii and button behavior.</p><div class="architecture"><div class="arch-node">TOKENS · Color, typography, spacing, radius, shadows</div><div class="arch-node">COMPONENTS · Buttons, inputs, cards, dialogs, tables</div><div class="arch-node">PATTERNS · Search, registration, navigation, error handling</div><div class="arch-node">PRODUCT PAGES · Dashboard, billing, pharmacy, appointments</div></div><p>Tokens are named decisions. Components apply those decisions consistently. Patterns combine components into repeatable workflows.</p></section>
+
+<section class="chapter"><p class="label">PART 13 · DESIGN TOKENS AND REACT</p><h2>CREATE A SHARED VISUAL LANGUAGE</h2><pre><code>:root {
+  --color-primary: #765600;
+  --color-background: #fffdf6;
+  --color-surface: #f8f6ee;
+  --color-text: #242424;
+  --color-muted: #595959;
+  --color-danger: #b42318;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --content-max: 1200px;
+}</code></pre><p>A simple spacing scale follows S = 4n. Choosing values from a controlled scale makes interfaces feel coherent and easier to maintain.</p><pre><code>function Button({
+  children,
+  variant = "primary",
+  type = "button",
+  disabled = false,
+  onClick
+}) {
+  return (
+    &lt;button
+      type={type}
+      className={`button button-${variant}`}
+      disabled={disabled}
+      onClick={onClick}
+    &gt;
+      {children}
+    &lt;/button&gt;
+  );
+}</code></pre><p>Give components clear variants and predictable behavior. Avoid building a component API with dozens of unrelated Boolean props. A 44px control height is a comfortable touch design target; WCAG 2.2 AA target-size minimums generally use 24 by 24 CSS pixels with defined exceptions.</p></section>
+
+<section class="chapter"><p class="label">PART 14 · INTERNATIONALIZATION</p><h2>FORMAT DATES, NUMBERS AND CURRENCY FOR THE USER</h2><p>Do not assume every locale uses the same date order, decimal separator, currency or language. JavaScript's <code>Intl</code> API formats values according to a locale.</p><pre><code>const amount = 12500;
+console.log(new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR"
+}).format(amount));
+
+console.log(new Intl.NumberFormat("en-IN")
+  .format(1250000));
+
+const relative = new Intl.RelativeTimeFormat("en", {
+  numeric: "auto"
+});
+console.log(relative.format(-2, "day"));</code></pre><p>For date-only values such as a date of birth, avoid accidentally treating a calendar date as a UTC timestamp and shifting the displayed day. Choose a date model and timezone policy deliberately.</p><pre><code>&lt;html lang="ar" dir="rtl"&gt;
+.patient-card {
+  padding-inline: 16px;
+  margin-inline-start: 12px;
+  text-align: start;
+}</code></pre><p>Use logical properties such as <code>margin-inline-start</code>, <code>padding-inline</code> and <code>text-align: start</code> so layouts adapt to left-to-right and right-to-left writing directions.</p></section>
+
+<section class="chapter"><p class="label">PART 15 · USER PREFERENCES AND ZOOM</p><h2>RESPECT REDUCED MOTION AND REFLOW</h2><pre><code>@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (prefers-contrast: more) {
+  .card { border: 2px solid currentColor; }
+}</code></pre><p>Test at 200% and 400% zoom, narrow widths and increased text size. Content should generally reflow without two-dimensional scrolling, except for content that genuinely requires it, such as some data tables or maps. Do not disable browser zoom.</p></section>
+
+<section class="chapter"><p class="label">PART 16 · ACCESSIBILITY AUTOMATION</p><h2>COMBINE AUTOMATED AND MANUAL TESTING</h2><p>axe can detect many common issues in browser tests. Install <code>npm install -D @axe-core/playwright</code>.</p><pre><code>import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+test("dashboard has no detected WCAG violations", async ({ page }) =&gt; {
+  await page.goto("/dashboard");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});</code></pre><p>A clean automated scan does not prove accessibility. Also test keyboard-only use, screen reader workflows, zoom and reflow, understandable labels and real user feedback.</p></section>
+
+<section class="chapter"><p class="label">PART 17 · RESPONSIVE GRID MATHEMATICS</p><h2>CALCULATE HOW MANY CARDS FIT</h2><p>A dashboard content area is 1200px wide. Each card needs at least 250px, and the gap is 20px. For n columns:</p><div class="formula">250n + 20(n − 1) ≤ 1200</div><div class="formula">270n ≤ 1220 → n ≤ 4.51 → 4 columns</div><p>Four columns produce a card width of (1200 − 3 × 20) ÷ 4 = 285px.</p><pre><code>.dashboard {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 250px), 1fr)
+  );
+  gap: 20px;
+}</code></pre><div class="calculator"><h3>Responsive grid calculator</h3><div class="calc-fields"><label>Available width (px)<input id="gridWidth" type="number" min="1" max="5000" value="1200"></label><label>Minimum card width (px)<input id="gridCard" type="number" min="1" max="1500" value="250"></label><label>Gap (px)<input id="gridGap" type="number" min="0" max="300" value="20"></label></div><div class="calc-result"><span>Columns that fit</span><strong id="gridColumns">4</strong><span>Card width: <b id="gridCardWidth">285.0px</b></span></div></div></section>
+
+<section class="chapter"><p class="label">PART 18 · PUT THE PIECES TOGETHER</p><h2>A RESPONSIVE HOSPITAL DASHBOARD</h2><pre><code>const stats = [
+  { label: "Total patients", value: 1250 },
+  { label: "Appointments", value: 86 },
+  { label: "Available doctors", value: 24 },
+  { label: "Pending bills", value: 18 }
+];
+
+function Dashboard() {
+  return (
+    &lt;main className="dashboard-page"&gt;
+      &lt;header className="dashboard-header"&gt;
+        &lt;div&gt;
+          &lt;h1&gt;Hospital dashboard&lt;/h1&gt;
+          &lt;p&gt;Overview of hospital operations&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;button type="button"&gt;Register patient&lt;/button&gt;
+      &lt;/header&gt;
+      &lt;section className="stats-grid" aria-label="Hospital statistics"&gt;
+        {stats.map(stat =&gt; (
+          &lt;article className="stat-card" key={stat.label}&gt;
+            &lt;h2&gt;{stat.label}&lt;/h2&gt;
+            &lt;p&gt;{stat.value.toLocaleString("en-IN")}&lt;/p&gt;
+          &lt;/article&gt;
+        ))}
+      &lt;/section&gt;
+    &lt;/main&gt;
+  );
+}</code></pre><pre><code>* { box-sizing: border-box; }
+.dashboard-page {
+  width: min(100% - 32px, 1200px);
+  margin-inline: auto;
+  padding-block: 24px;
+}
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.stat-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #dedede;
+  border-radius: 12px;
+  background: white;
+}
+button { min-height: 44px; font: inherit; }</code></pre><p>This is a structural starting point. A real dashboard still needs data loading, permissions, error states, auditability, responsive navigation and secure server-side behavior. Use synthetic information while developing and testing.</p></section>
+
+<section class="chapter"><p class="label">PART 19 · ACCESSIBILITY ACROSS THE WHOLE WORKFLOW</p><h2>MAKE ERRORS ACTIONABLE AND SAFE</h2><p>When an API rejects a patient form, the interface should preserve the user's input, show a visible error, associate it with the right field, announce it to assistive technology and provide a clear recovery path.</p><pre><code>{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Please correct the highlighted fields.",
+    "fieldErrors": {
+      "phone": "Enter a valid phone number."
+    }
+  }
+}</code></pre><p>Do not put sensitive patient information in error messages or logs. Accessibility and privacy must be designed together: expose enough information to explain the next action, but no more personal data than necessary.</p></section>
+
+<section class="chapter" id="homework"><p class="label">PART 20 · PRACTICAL ASSIGNMENT</p><h2>BUILD YOUR ACCESSIBLE HOSPITAL DASHBOARD</h2><p>Complete the engineering tasks below. Use synthetic patient information in your development environment.</p><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-project><span><b>01 · Semantic React dashboard</b><br>Use headings, landmarks, sections, buttons and links correctly.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>02 · Reusable components</b><br>Build Button, Input, Card and Dialog components with clear APIs.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>03 · Keyboard navigation</b><br>Verify logical tab order, skip link, visible focus and dialog focus restoration.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>04 · Accessible validation</b><br>Connect labels, help text, field errors and an error summary.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>05 · Verify color contrast</b><br>Check normal text, large text and important control boundaries.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>06 · Responsive breakpoints</b><br>Test phone, tablet, laptop and wide desktop layouts.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>07 · Design tokens</b><br>Centralize colors, typography, spacing and radii with CSS variables.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>08 · Reduced motion</b><br>Respect the user's reduced-motion preference.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>09 · Internationalization</b><br>Format dates, times and INR with Intl; check RTL layout behavior.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>10 · Automated accessibility scan</b><br>Add axe checks to Playwright and review every reported issue.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>11 · Manual assistive testing</b><br>Test keyboard-only operation and a screen reader workflow.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>12 · Zoom and reflow</b><br>Verify usability at 200% and 400% zoom without unnecessary overflow.</span></label>
+</div><div class="project-progress"><strong id="projectCount">0 / 12 completed</strong><button type="button" class="reset-homework" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+
+<section class="chapter" id="exam"><p class="label">FINAL EXAM · 10 QUESTIONS</p><h2>TEST YOUR ACCESSIBILITY ENGINEERING KNOWLEDGE</h2><p>Answer all ten questions. You need at least 7 correct answers to pass.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What are the four WCAG principles?</strong><label><input type="radio" name="q1" value="a"> HTML, CSS, JavaScript, React</label><label><input type="radio" name="q1" value="b"> Perceivable, Operable, Understandable, Robust</label><label><input type="radio" name="q1" value="c"> Mobile, Tablet, Desktop, Server</label><label><input type="radio" name="q1" value="d"> Color, Contrast, Fonts, Images</label></div>
+<div class="question" data-answer="c"><strong>2. Which HTML element represents an action?</strong><label><input type="radio" name="q2" value="a"> div</label><label><input type="radio" name="q2" value="b"> span</label><label><input type="radio" name="q2" value="c"> button</label><label><input type="radio" name="q2" value="d"> section</label></div>
+<div class="question" data-answer="d"><strong>3. What is the common AA contrast minimum for normal text?</strong><label><input type="radio" name="q3" value="a"> 1:1</label><label><input type="radio" name="q3" value="b"> 2:1</label><label><input type="radio" name="q3" value="c"> 3:1</label><label><input type="radio" name="q3" value="d"> 4.5:1</label></div>
+<div class="question" data-answer="b"><strong>4. What does aria-describedby do?</strong><label><input type="radio" name="q4" value="a"> Deletes an element</label><label><input type="radio" name="q4" value="b"> Associates descriptive information</label><label><input type="radio" name="q4" value="c"> Automatically validates a form</label><label><input type="radio" name="q4" value="d"> Changes the font</label></div>
+<div class="question" data-answer="a"><strong>5. Which CSS system is designed for two-dimensional layouts?</strong><label><input type="radio" name="q5" value="a"> CSS Grid</label><label><input type="radio" name="q5" value="b"> Inline styles only</label><label><input type="radio" name="q5" value="c"> Float only</label><label><input type="radio" name="q5" value="d"> Text decoration</label></div>
+<div class="question" data-answer="b"><strong>6. What does clamp() provide?</strong><label><input type="radio" name="q6" value="a"> Only fixed widths</label><label><input type="radio" name="q6" value="b"> Minimum, preferred and maximum values</label><label><input type="radio" name="q6" value="c"> A database lock</label><label><input type="radio" name="q6" value="d"> A keyboard shortcut</label></div>
+<div class="question" data-answer="a"><strong>7. Which attribute communicates a menu's expanded state?</strong><label><input type="radio" name="q7" value="a"> aria-expanded</label><label><input type="radio" name="q7" value="b"> aria-color</label><label><input type="radio" name="q7" value="c"> aria-margin</label><label><input type="radio" name="q7" value="d"> aria-font</label></div>
+<div class="question" data-answer="b"><strong>8. What is the purpose of design tokens?</strong><label><input type="radio" name="q8" value="a"> Store patient records</label><label><input type="radio" name="q8" value="b"> Centralize reusable design values</label><label><input type="radio" name="q8" value="c"> Replace JavaScript</label><label><input type="radio" name="q8" value="d"> Encrypt passwords</label></div>
+<div class="question" data-answer="c"><strong>9. How many 250px cards fit in 1200px with 20px gaps?</strong><label><input type="radio" name="q9" value="a"> 2</label><label><input type="radio" name="q9" value="b"> 3</label><label><input type="radio" name="q9" value="c"> 4</label><label><input type="radio" name="q9" value="d"> 5</label></div>
+<div class="question" data-answer="b"><strong>10. Can automated accessibility tools detect every problem?</strong><label><input type="radio" name="q10" value="a"> Yes, always</label><label><input type="radio" name="q10" value="b"> No, manual testing is also necessary</label><label><input type="radio" name="q10" value="c"> Only on mobile</label><label><input type="radio" name="q10" value="d"> Only with React</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered · Pass mark: 7/10</p></form></section>
+
+<section class="next-lesson"><p class="label">LESSON 075 COMPLETE</p><h2>Accessible by design. Responsive by default.</h2><p>You have covered WCAG and POUR, semantic HTML, ARIA, keyboard access, accessible forms and dialogs, contrast mathematics, responsive layouts, design tokens, reusable React components, internationalization, reduced motion, zoom and accessibility automation.</p><a class="back-link" href="lesson-074.html">← Lesson 074</a><a class="next-link" href="lesson-076.html">Next: Lesson 076 →</a><p><b>COMING NEXT:</b> Advanced Frontend Data Engineering, State Synchronization & Offline-First Applications.</p></section>
+</main></body></html>
