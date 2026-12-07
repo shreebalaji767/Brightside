@@ -333,3 +333,50 @@ body.landing-page .hero-minimal .hero-actions .btn-primary{
   body.landing-page .hero-minimal .hero-copy{padding:14px 0!important}
   body.landing-page .hero-minimal h1{font-size:clamp(3rem,12.5vw,4.6rem)!important}
 }
+
+
+/* Light golden-yellow palette for the minimal landing page. */
+html:has(body.landing-page),
+body.landing-page{
+  background:#fff3bd!important;
+  background-image:
+    radial-gradient(ellipse at 16% 12%,rgba(255,255,255,.72) 0%,rgba(255,255,255,0) 42%),
+    radial-gradient(ellipse at 88% 82%,rgba(255,224,123,.28) 0%,rgba(255,224,123,0) 44%),
+    linear-gradient(135deg,#fff6cf 0%,#ffefb0 52%,#fbe69a 100%)!important;
+  background-attachment:fixed!important;
+  color:#33290f!important;
+}
+body.landing-page .landing-topbar{
+  background:rgba(255,242,188,.94)!important;
+  border-bottom:1px solid rgba(145,111,26,.15)!important;
+  box-shadow:0 5px 20px rgba(145,111,26,.06)!important;
+}
+body.landing-page main#top,
+body.landing-page .hero-minimal{
+  background:transparent!important;
+  background-image:linear-gradient(145deg,rgba(255,250,224,.24),rgba(255,235,166,.12))!important;
+  color:#33290f!important;
+}
+body.landing-page .hero-minimal h1,
+body.landing-page .hero-minimal h1 em{
+  color:#33290f!important;
+  text-shadow:none!important;
+}
+body.landing-page .hero-minimal .hero-lead{
+  color:#66552b!important;
+}
+body.landing-page .hero-minimal .hero-actions .btn-primary{
+  color:#3b2d0d!important;
+  background:linear-gradient(135deg,rgba(255,252,231,.96),rgba(250,224,139,.92))!important;
+  border:1px solid rgba(173,132,30,.28)!important;
+  box-shadow:0 8px 22px rgba(145,111,26,.10),inset 0 1px rgba(255,255,255,.98)!important;
+}
+body.landing-page .hero-minimal .hero-actions .btn-primary span{color:#3b2d0d!important}
+body.landing-page .hero-minimal .hero-actions .btn-primary:hover{
+  background:linear-gradient(135deg,#fff9dc,#f7df9a)!important;
+}
+body.landing-page a:focus-visible,
+body.landing-page button:focus-visible{
+  outline:3px solid #76580c!important;
+  outline-offset:4px!important;
+}
