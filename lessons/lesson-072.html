@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 072: scalable React architecture, component composition, hooks, state management, TanStack Query, forms, performance and responsive hospital dashboards.">
+<title>Lesson 072 — Advanced Frontend Architecture & React Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-072.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-072.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-071.html">Lesson 071</a><a href="#project">Project</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 072 · ADVANCED FRONTEND ARCHITECTURE</p><h1>Build React systems that <em>scale with confidence.</em></h1><p class="subtitle">Design maintainable component boundaries, choose the right state model, cache server data, optimize rendering, and build responsive hospital dashboards that remain reliable as the application grows.</p><div class="lesson-meta"><span>Advanced Level</span><span>JavaScript + React + Mathematics</span></div></section>
+<section class="chapter"><p class="label">PART 01 · ARCHITECTURE</p><h2>WHY FRONTEND ARCHITECTURE MATTERS</h2><p>A hospital application may include patient registration, doctors, appointments, queues, prescriptions, laboratory reports, pharmacy stock, billing, staff, analytics, notifications and access-aware navigation. If every feature shares one giant component and one global state object, unrelated changes become coupled and testing becomes difficult.</p><div class="architecture"><div class="arch-node">PRESENTATION · Components, layouts, tables, forms</div><div class="arch-node">APPLICATION · Hooks, workflows, validation, UI state</div><div class="arch-node">DATA · API clients, queries, mutations, cache</div><div class="arch-node">BACKEND · Authentication, authorization, business rules, database</div></div><p>Keep responsibilities clear. The frontend coordinates interactions and displays permitted data. The backend remains authoritative for identity, access control, validation, transactions and data integrity. A hidden button is not a security boundary.</p></section>
+<section class="chapter"><p class="label">PART 02 · REACT INTERNALS</p><h2>WHAT HAPPENS WHEN REACT RENDERS?</h2><p>JSX is syntax transformed by a compiler such as the one configured by Vite. Browsers execute JavaScript, not JSX syntax directly.</p><pre><code>const element = &lt;h2&gt;Hello Hospital&lt;/h2&gt;;
+
+// Conceptually transformed into a React element factory call:
+const element = jsx("h2", { children: "Hello Hospital" });</code></pre><p>A React element is a description of UI, not a browser DOM node. React compares the next element tree with the previous one and commits the necessary changes.</p><div class="architecture"><div class="arch-node">1 · RENDER PHASE — Call components and calculate next UI</div><div class="arch-node">2 · RECONCILIATION — Determine what needs to change</div><div class="arch-node">3 · COMMIT PHASE — Apply DOM changes and refs</div><div class="arch-node">4 · EFFECTS — Run passive effects after commit as scheduled</div></div><p>Concurrent rendering work can be paused or restarted before commit. The render phase should therefore remain pure: do not mutate external systems or perform network requests while calculating JSX. React Fiber is the internal architecture that helps React organize, prioritize and schedule rendering work. It does not make expensive components automatically cheap.</p></section>
+<section class="chapter"><p class="label">PART 03 · COMPONENT DESIGN</p><h2>COMPOSE SMALL, FOCUSED COMPONENTS</h2><p>Prefer feature-based folders so related UI, hooks, API functions and schemas live together.</p><pre><code>src/
+  app/
+    App.jsx
+    router.jsx
+    providers.jsx
+  features/
+    patients/
+      api/
+      components/
+      hooks/
+      pages/
+      schemas/
+    appointments/
+      api/
+      components/
+      hooks/
+      pages/
+    billing/
+    pharmacy/
+  shared/
+    components/
+    hooks/
+    utils/
+    styles/
+  services/
+    apiClient.js</code></pre><p>Compose a page from parts with clear responsibilities.</p><pre><code>function PatientDashboard() {
+  return (
+    &lt;main&gt;
+      &lt;DashboardHeader /&gt;
+      &lt;PatientStatistics /&gt;
+      &lt;PatientFilters /&gt;
+      &lt;PatientTable /&gt;
+    &lt;/main&gt;
+  );
+}</code></pre><p>Props carry data and callbacks from parent to child. The children prop enables wrappers such as panels, dialogs and layouts.</p><pre><code>function Panel({ title, children }) {
+  return (
+    &lt;section className="panel"&gt;
+      &lt;h2&gt;{title}&lt;/h2&gt;
+      &lt;div&gt;{children}&lt;/div&gt;
+    &lt;/section&gt;
+  );
+}</code></pre><p>Use stable keys when rendering collections. A record identifier is usually better than an array index when rows can be inserted, deleted or reordered.</p><pre><code>{patients.map(patient =&gt; (
+  &lt;PatientRow key={patient.id} patient={patient} /&gt;
+))}</code></pre></section>
+<section class="chapter"><p class="label">PART 04 · INPUTS AND LOCAL STATE</p><h2>CONTROLLED AND UNCONTROLLED INPUTS</h2><p>A controlled input receives its value from React state. It is useful for live search, conditional fields and immediate validation.</p><pre><code>function PatientSearch() {
+  const [search, setSearch] = useState("");
+
+  return (
+    &lt;input
+      value={search}
+      onChange={event =&gt; setSearch(event.target.value)}
+      placeholder="Search patients"
+    /&gt;
+  );
+}</code></pre><p>An uncontrolled input keeps its current value in the DOM. A ref or form library can read it when needed.</p><pre><code>function QuickSearch() {
+  const inputRef = useRef(null);
+
+  function submit() {
+    console.log(inputRef.current?.value);
+  }
+
+  return (
+    &lt;&gt;
+      &lt;input ref={inputRef} /&gt;
+      &lt;button onClick={submit}&gt;Search&lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre><table class="lesson-table"><tr><th>Controlled</th><th>Uncontrolled</th></tr><tr><td>React state owns the value</td><td>DOM owns the current value</td></tr><tr><td>Easy live validation and conditional UI</td><td>Useful for simple forms and refs</td></tr><tr><td>State updates as the user types</td><td>Read through refs or form APIs</td></tr></table></section>
+<section class="chapter"><p class="label">PART 05 · CORE HOOKS</p><h2>USE THE RIGHT HOOK FOR THE JOB</h2><h3>useState — local component state</h3><pre><code>const [count, setCount] = useState(0);
+setCount(previous =&gt; previous + 1);
+setCount(previous =&gt; previous + 1);</code></pre><p>Functional updates calculate from the latest queued state. If count began at 10, the two updates produce 12.</p><h3>useEffect — synchronize with external systems</h3><pre><code>useEffect(() =&gt; {
+  const controller = new AbortController();
+
+  fetch("/api/patients", { signal: controller.signal })
+    .then(response =&gt; {
+      if (!response.ok) throw new Error("Request failed");
+      return response.json();
+    })
+    .then(setPatients)
+    .catch(error =&gt; {
+      if (error.name !== "AbortError") setError(error);
+    });
+
+  return () =&gt; controller.abort();
+}, []);</code></pre><p>Effects are appropriate for subscriptions, browser events, timers, imperative widgets and other external synchronization. Do not use an effect for every derived value. Include reactive dependencies and clean up subscriptions or obsolete requests. Strict Mode may run an extra setup-and-cleanup cycle in development to reveal unsafe effects.</p><h3>useRef — persistent mutable value</h3><pre><code>const inputRef = useRef(null);
+inputRef.current?.focus();</code></pre><p>Changing ref.current does not trigger a render. Use refs for DOM access and mutable values that do not determine visible UI. Use state when the interface must update.</p><h3>useMemo and useCallback — measured memoization</h3><pre><code>const filtered = useMemo(
+  () =&gt; patients.filter(p =&gt; p.name.toLowerCase().includes(search.toLowerCase())),
+  [patients, search]
+);
+
+const onSelect = useCallback(
+  id =&gt; setSelectedId(id),
+  []
+);</code></pre><p>useMemo caches a calculated value; useCallback caches a function reference. They can help when expensive work or referential stability matters, but add complexity and are not needed for every expression. Measure first. React Compiler, when configured, may reduce the need for manual memoization.</p><h3>useReducer — explicit state transitions</h3><pre><code>const initialState = {
+  patient: null, doctor: null, date: "", status: "idle"
+};
+
+function reducer(state, action) {
+  switch (action.type) {
+    case "patient":
+      return { ...state, patient: action.value };
+    case "doctor":
+      return { ...state, doctor: action.value };
+    case "submit":
+      return { ...state, status: "submitting" };
+    case "success":
+      return { ...state, status: "success" };
+    default:
+      return state;
+  }
+}
+
+const [state, dispatch] = useReducer(reducer, initialState);</code></pre><p>A reducer is a pure function: current state plus an action produces the next state. It is useful when a workflow has several related transitions.</p></section>
+<section class="chapter"><p class="label">PART 06 · STATE MANAGEMENT</p><h2>NOT ALL STATE IS THE SAME</h2><table class="lesson-table"><tr><th>State category</th><th>Example</th><th>Typical approach</th></tr><tr><td>Local UI</td><td>Modal open or closed</td><td>useState</td></tr><tr><td>Complex local workflow</td><td>Multi-step appointment form</td><td>useReducer</td></tr><tr><td>Shared client state</td><td>Theme or sidebar preference</td><td>Context, Zustand or Redux Toolkit</td></tr><tr><td>Server state</td><td>Patient records from API</td><td>TanStack Query</td></tr><tr><td>URL state</td><td>Search, filters, page number</td><td>Route and query parameters</td></tr><tr><td>Form state</td><td>Values, errors, touched fields</td><td>React Hook Form</td></tr></table><p>Context shares values through a component tree without passing props through every level. It works well for relatively stable values such as theme, locale and display-level authentication context. Consumers that read a changed context value may rerender, so avoid putting every frequently changing value into one enormous provider.</p><pre><code>const ThemeContext = createContext(null);
+
+function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState("light");
+  const value = useMemo(() =&gt; ({ theme, setTheme }), [theme]);
+  return (
+    &lt;ThemeContext.Provider value={value}&gt;
+      {children}
+    &lt;/ThemeContext.Provider&gt;
+  );
+}</code></pre><p>Redux Toolkit provides explicit action/reducer conventions and strong debugging tools for complex shared state. Zustand offers a compact store API with selectors. Neither replaces server-state caching or backend authorization.</p><pre><code>const useHospitalStore = create(set =&gt; ({
+  sidebarOpen: true,
+  toggleSidebar: () =&gt; set(state =&gt; ({
+    sidebarOpen: !state.sidebarOpen
+  }))
+}));
+
+const sidebarOpen = useHospitalStore(state =&gt; state.sidebarOpen);</code></pre></section>
+<section class="chapter"><p class="label">PART 07 · SERVER STATE</p><h2>TANSTACK QUERY: FETCH, CACHE AND SYNCHRONIZE</h2><p>Server state lives on a backend, changes independently of the current page and needs network-aware caching, retries, invalidation and loading states. Install the library with:</p><pre><code>npm install @tanstack/react-query</code></pre><pre><code>const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: 2 }
+  }
+});
+
+function App() {
+  return (
+    &lt;QueryClientProvider client={queryClient}&gt;
+      &lt;HospitalApplication /&gt;
+    &lt;/QueryClientProvider&gt;
+  );
+}</code></pre><p>A query key identifies the data and all inputs that affect it.</p><pre><code>const patientsQuery = useQuery({
+  queryKey: ["patients", { page, status, search }],
+  queryFn: () =&gt; patientApi.getAll({ page, status, search })
+});</code></pre><p>Handle pending, error and success states explicitly. Query keys should include filters, pagination and identifiers that change the result. Avoid placing secrets or sensitive patient details in query keys because they can appear in developer tools and logs.</p><pre><code>const mutation = useMutation({
+  mutationFn: patientApi.create,
+  onSuccess: () =&gt; queryClient.invalidateQueries({
+    queryKey: ["patients"]
+  })
+});</code></pre><p>Invalidation marks matching cached data as stale so it can be refreshed. Optimistic updates can save a snapshot, update the cache immediately, roll back on failure and reconcile with the server. Use them selectively: an optimistic screen is not proof that a payment or prescription operation succeeded.</p><table class="lesson-table"><tr><th>Option</th><th>Meaning</th></tr><tr><td>staleTime</td><td>How long data is considered fresh</td></tr><tr><td>gcTime</td><td>How long inactive cached data remains before garbage collection</td></tr><tr><td>retry</td><td>Retry policy for eligible failed queries</td></tr><tr><td>invalidateQueries</td><td>Mark matching cached data stale</td></tr></table><p>The cache is not a security boundary. Authenticate and authorize every protected backend request. Clear user-specific in-memory state when the user signs out or changes account.</p></section>
+<section class="chapter"><p class="label">PART 08 · FORMS AND VALIDATION</p><h2>REACT HOOK FORM + ZOD</h2><p>React Hook Form manages form interaction efficiently; Zod defines a reusable validation schema.</p><pre><code>npm install react-hook-form zod @hookform/resolvers</code></pre><pre><code>const patientSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  age: z.coerce.number().int().min(0).max(120),
+  phone: z.string().regex(/^[0-9]{10}$/)
+});
+
+const form = useForm({
+  resolver: zodResolver(patientSchema),
+  defaultValues: { name: "", age: "", phone: "" }
+});</code></pre><p>Show accessible errors beside their fields and preserve entered values when safe. Client-side validation improves usability but can be bypassed. The backend must repeat type, range, length, format and business-rule validation before saving.</p><pre><code>&lt;label htmlFor="patient-name"&gt;Patient name&lt;/label&gt;
+&lt;input id="patient-name" aria-describedby="name-error" /&gt;
+&lt;p id="name-error" role="alert"&gt;Enter a valid name.&lt;/p&gt;</code></pre></section>
+<section class="chapter"><p class="label">PART 09 · RESILIENCE</p><h2>ERROR BOUNDARIES, SUSPENSE AND CODE SPLITTING</h2><p>Error boundaries catch certain errors thrown while rendering descendants. They do not catch every event-handler exception, rejected asynchronous operation or server error; handle those at their source and report failures safely.</p><pre><code>class ErrorBoundary extends React.Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, info) {
+    reportClientError(error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return &lt;p role="alert"&gt;This section could not be displayed.&lt;/p&gt;;
+    }
+    return this.props.children;
+  }
+}</code></pre><p>Route-level lazy loading defers code users do not immediately need.</p><pre><code>const BillingPage = lazy(() =&gt; import("./features/billing/BillingPage"));
+
+function BillingRoute() {
+  return (
+    &lt;ErrorBoundary&gt;
+      &lt;Suspense fallback={&lt;p&gt;Loading billing…&lt;/p&gt;}&gt;
+        &lt;BillingPage /&gt;
+      &lt;/Suspense&gt;
+    &lt;/ErrorBoundary&gt;
+  );
+}</code></pre><p>Provide meaningful loading, empty, error and retry states. Do not expose patient details, tokens or stack traces in user-facing error messages.</p></section>
+<section class="chapter"><p class="label">PART 10 · PERFORMANCE MATHEMATICS</p><h2>MEASURE WORK, NOT JUST COMPONENT COUNTS</h2><p>Suppose 80 components each require an illustrative 0.4 ms of JavaScript render work. The estimated total is:</p><div class="formula">80 × 0.4 ms = 32 ms</div><p>If better state placement means only 12 components do that work:</p><div class="formula">12 × 0.4 ms = 4.8 ms</div><p>This simplified estimate excludes browser layout, paint, scheduling and other work. At 60 Hz, the frame interval is about 16.67 ms, so long main-thread tasks can cause missed frames.</p><h3>Debouncing</h3><p>If 10 keystrokes each trigger a request, a debounce that waits until typing pauses may reduce that burst to one request: (10 − 1) ÷ 10 × 100 = 90% fewer requests. Debounce is useful for search; throttle is useful when work should happen at a bounded frequency during continuous activity, such as scroll tracking.</p><h3>Virtualization</h3><p>For 50,000 records, rendering 25 visible rows plus a 15-row buffer means 40 rendered rows. Reduction: (50,000 − 40) ÷ 50,000 × 100 = 99.92%. Virtualization limits rendered DOM nodes; it does not remove the need for pagination, server filtering or accessible keyboard navigation.</p><h3>Cache hit rate and bundle size</h3><p>800 cache hits from 1,000 requests gives 80%. A bundle reduced from 1.8 MB to 0.9 MB is a 50% reduction. Measure transfer size, parse/compile time, memory and real user performance separately.</p></section>
+<section class="chapter"><p class="label">PART 11 · RESPONSIVE ARCHITECTURE</p><h2>ONE APPLICATION, MANY SCREEN SIZES</h2><p>Design for desktop, laptop, tablet and phone. Use flexible grid tracks and allow content to shrink without overflowing.</p><pre><code>.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 1000px) {
+  .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+}
+.table-wrap { width: 100%; overflow-x: auto; }
+.data-table { min-width: 760px; }</code></pre><p>For dense data tables, provide a deliberate mobile experience: horizontal scrolling with clear affordance, fewer priority columns, or stacked record cards. Container queries let a reusable widget adapt to its own available width instead of only the viewport.</p><pre><code>.patient-widget { container-type: inline-size; }
+@container (max-width: 420px) {
+  .patient-widget .details { grid-template-columns: 1fr; }
+}</code></pre><p>Check keyboard access, visible focus, readable contrast, touch target size, text zoom and long translated labels. Responsive design is a content and interaction problem as much as a CSS problem.</p></section>
+<section class="chapter"><p class="label">PART 12 · PRACTICAL HOSPITAL ARCHITECTURE</p><h2>CONNECT THE LAYERS WITHOUT COUPLING THEM</h2><div class="architecture"><div class="arch-node">APP SHELL · Header · Sidebar · Navigation · Notifications</div><div class="arch-node">FEATURES · Patients · Appointments · Billing · Pharmacy</div><div class="arch-node">SHARED INFRASTRUCTURE · API client · Query provider · Design system · Error boundary</div><div class="arch-node">SERVER · Authentication · Permissions · Validation · Transactions</div></div><p>Keep transport concerns in a shared API client and feature-specific endpoints in feature modules.</p><pre><code>export async function apiRequest(path, options = {}) {
+  const response = await fetch("/api" + path, {
+    ...options,
+    credentials: "include",
+    headers: {
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...options.headers
+    }
+  });
+
+  if (!response.ok) {
+    const message = "Request failed with status " + response.status;
+    throw new Error(message);
+  }
+
+  if (response.status === 204) return null;
+  return response.json();
+}</code></pre><p>A production client also needs structured error parsing, cancellation, safe telemetry and a deliberate CSRF/session strategy. Encode path identifiers, validate response shapes where appropriate and avoid logging sensitive payloads. Use synthetic patient data for development and demonstrations.</p></section>
+<section class="chapter"><p class="label">PART 13 · ENGINEERING CALCULATOR</p><h2>CALCULATE FRONTEND PERFORMANCE METRICS</h2><p>Change the sample values to explore origin combinations, bundle reduction, cache hit rate and frame intervals.</p><div class="calculator"><div class="calc-grid"><label>Scheme count<input id="schemeInput" type="number" min="1" value="2"></label><label>Hostname count<input id="hostInput" type="number" min="1" value="5"></label><label>Port count<input id="portInput" type="number" min="1" value="3"></label><label>Original bundle (KB)<input id="bundleBefore" type="number" min="0.01" step="0.1" value="1800"></label><label>Optimized bundle (KB)<input id="bundleAfter" type="number" min="0" step="0.1" value="900"></label><label>Cache hits<input id="cacheHits" type="number" min="0" value="800"></label><label>Total requests<input id="cacheTotal" type="number" min="1" value="1000"></label><label>Refresh rate (FPS)<input id="fpsInput" type="number" min="1" value="60"></label></div><div class="calc-results"><div><span>Possible origin combinations</span><strong id="originOutput">30</strong></div><div><span>Bundle reduction</span><strong id="bundleOutput">50.00%</strong></div><div><span>Cache hit rate</span><strong id="cacheOutput">80.00%</strong></div><div><span>Frame interval</span><strong id="frameOutput">16.67 ms</strong></div></div><p class="calc-note" id="calcStatus" aria-live="polite">Frame interval is the total refresh period, not an exclusive JavaScript budget.</p></div></section>
+<section class="chapter" id="exam"><p class="label">PART 14 · KNOWLEDGE TEST</p><h2>REACT ARCHITECTURE EXAM</h2><p>Answer all 10 questions. A score of 7/10 passes the lesson exam.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What is a React element?</strong><label><input type="radio" name="q1" value="a"> A browser DOM node</label><label><input type="radio" name="q1" value="b"> A description of UI</label><label><input type="radio" name="q1" value="c"> A CSS selector</label><label><input type="radio" name="q1" value="d"> A database row</label></div>
+<div class="question" data-answer="a"><strong>2. What is the main purpose of useEffect?</strong><label><input type="radio" name="q2" value="a"> Synchronize with external systems</label><label><input type="radio" name="q2" value="b"> Replace component state</label><label><input type="radio" name="q2" value="c"> Compile JSX</label><label><input type="radio" name="q2" value="d"> Define CSS variables</label></div>
+<div class="question" data-answer="c"><strong>3. Which tool is designed for server-state caching?</strong><label><input type="radio" name="q3" value="a"> CSS Grid</label><label><input type="radio" name="q3" value="b"> Zustand only</label><label><input type="radio" name="q3" value="c"> TanStack Query</label><label><input type="radio" name="q3" value="d"> React Fragment</label></div>
+<div class="question" data-answer="b"><strong>4. What does staleTime describe?</strong><label><input type="radio" name="q4" value="a"> Component lifetime</label><label><input type="radio" name="q4" value="b"> How long query data is considered fresh</label><label><input type="radio" name="q4" value="c"> Request timeout</label><label><input type="radio" name="q4" value="d"> Browser tab lifetime</label></div>
+<div class="question" data-answer="a"><strong>5. Which technique limits rendered rows in a huge table?</strong><label><input type="radio" name="q5" value="a"> Virtualization</label><label><input type="radio" name="q5" value="b"> Encryption</label><label><input type="radio" name="q5" value="c"> Serialization</label><label><input type="radio" name="q5" value="d"> Throttling</label></div>
+<div class="question" data-answer="c"><strong>6. Which hook stores a mutable value without triggering a render?</strong><label><input type="radio" name="q6" value="a"> useState</label><label><input type="radio" name="q6" value="b"> useReducer</label><label><input type="radio" name="q6" value="c"> useRef</label><label><input type="radio" name="q6" value="d"> useContext</label></div>
+<div class="question" data-answer="d"><strong>7. What do React error boundaries catch?</strong><label><input type="radio" name="q7" value="a"> Every network failure</label><label><input type="radio" name="q7" value="b"> All event-handler exceptions</label><label><input type="radio" name="q7" value="c"> Database authorization errors</label><label><input type="radio" name="q7" value="d"> Certain descendant rendering errors</label></div>
+<div class="question" data-answer="b"><strong>8. What does debouncing do?</strong><label><input type="radio" name="q8" value="a"> Runs at fixed intervals during activity</label><label><input type="radio" name="q8" value="b"> Waits until activity pauses</label><label><input type="radio" name="q8" value="c"> Compresses JavaScript</label><label><input type="radio" name="q8" value="d"> Deletes old cache entries</label></div>
+<div class="question" data-answer="c"><strong>9. Where must patient access permissions be enforced?</strong><label><input type="radio" name="q9" value="a"> Only in hidden buttons</label><label><input type="radio" name="q9" value="b"> Only in localStorage</label><label><input type="radio" name="q9" value="c"> On the backend for every protected operation</label><label><input type="radio" name="q9" value="d"> Only in CSS</label></div>
+<div class="question" data-answer="a"><strong>10. What is the approximate frame interval at 60 FPS?</strong><label><input type="radio" name="q10" value="a"> 16.67 ms</label><label><input type="radio" name="q10" value="b"> 60 ms</label><label><input type="radio" name="q10" value="c"> 100 ms</label><label><input type="radio" name="q10" value="d"> 1 ms</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered · Pass mark: 7/10</p></form></section>
+<section class="chapter" id="project"><p class="label">PART 15 · PRACTICAL HOMEWORK</p><h2>BUILD A REACT HOSPITAL DASHBOARD</h2><p>Use synthetic records only. Tick off each deliverable as you complete it.</p><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-project><span><b>01 · Structure</b><br>Create feature folders for patients, appointments, billing and pharmacy.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>02 · Components</b><br>Build DashboardHeader, PatientStatistics, PatientSearch, PatientTable and AppointmentCard.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>03 · State</b><br>Use useState, useReducer, Context and TanStack Query for the right state categories.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>04 · Data</b><br>Create a patient API module with loading, error, pagination and invalidation states.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>05 · Performance</b><br>Add debounced search, route splitting and virtualization for a large table.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>06 · Mathematics</b><br>Calculate cache hit rate, request reduction, DOM reduction and frame interval.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>07 · Quality</b><br>Add validation, error boundary, accessible messages and responsive layouts.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>08 · Security</b><br>Enforce authorization and validation on the backend; use synthetic patient data only.</span></label>
+</div><div class="project-progress"><strong id="projectCount">0 / 8 completed</strong><button type="button" class="reset-homework" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+<section class="next-lesson"><p class="label">LESSON 072 COMPLETE</p><h2>Architecture that grows without becoming chaos.</h2><p>You have covered React rendering, component composition, hooks, state categories, TanStack Query, forms, resilience, performance mathematics and responsive hospital dashboards.</p><a class="back-link" href="lesson-071.html">← Lesson 071</a><a class="next-link" href="lesson-073.html">Next: Lesson 073 →</a><p><b>COMING NEXT:</b> Frontend Data Engineering, State Synchronization & Offline-First Applications — pagination, IndexedDB, service workers, optimistic rollback, conflict resolution and live updates.</p></section>
+</main>
+</body></html>
