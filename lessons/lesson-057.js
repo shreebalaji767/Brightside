@@ -1,0 +1,10 @@
+(() => {"use strict";
+const items=[...document.querySelectorAll("[data-project]")],key="jsu_l057_project";
+let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(saved))saved=[];}catch{}
+items.forEach((el,i)=>el.checked=saved[i]===true);
+function paint(){const done=items.filter(x=>x.checked).length;const count=document.getElementById("projectCount"),bar=document.getElementById("projectBar");if(count)count.textContent=done+" / "+items.length+" completed";if(bar)bar.style.width=(items.length?done/items.length*100:0)+"%";try{localStorage.setItem(key,JSON.stringify(items.map(x=>x.checked)));}catch{}}
+items.forEach(x=>x.addEventListener("change",paint));document.getElementById("resetProject")?.addEventListener("click",()=>{items.forEach(x=>x.checked=false);paint();});paint();
+const form=document.getElementById("examForm");if(form){const qs=[...form.querySelectorAll(".question")],pass=6;function update(){document.getElementById("examIntro").textContent=qs.filter(q=>q.querySelector("input:checked")).length+"/8 answered · Pass mark: 6/8";}
+form.addEventListener("change",update);form.addEventListener("submit",e=>{e.preventDefault();let score=0;const answered=qs.filter(q=>q.querySelector("input:checked")).length;qs.forEach(q=>{const s=q.querySelector("input:checked");q.classList.remove("correct","incorrect");if(!s)return;const ok=s.value===q.dataset.answer;if(ok)score++;q.classList.add(ok?"correct":"incorrect");});document.getElementById("examResult").textContent=answered+"/8 answered · Score: "+score+"/8"+(score>=pass?" · Passed!":" · Pass mark: 6/8. Review and retry.");if(score>=pass&&window.AcademyProgress)window.AcademyProgress.markLesson(57,{score,total:8});});
+document.getElementById("retryExam")?.addEventListener("click",()=>{form.reset();qs.forEach(q=>q.classList.remove("correct","incorrect"));document.getElementById("examResult").textContent="Your result will appear here.";update();});update();}
+})();
