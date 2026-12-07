@@ -12,9 +12,9 @@ const months=[["Jan",120000],["Feb",135000],["Mar",128000],["Apr",160000],["May"
 function dashboard(){
  const department=$("dashDepartment").value, recent=$("dashRange").value==="recent";
  const rows=departments.filter(x=>department==="all"||x.name===department);
- const patients=rows.reduce((s,x)=>s+x.patients,0), completed=rows.reduce((s,x)=>s+x.completed,0), cancelled=rows.reduce((s,x)=>s+x.cancelled,0);
+ const factor=recent?0.5:1; const patients=Math.round(rows.reduce((s,x)=>s+x.patients,0)*factor), completed=Math.round(rows.reduce((s,x)=>s+x.completed,0)*factor), cancelled=Math.round(rows.reduce((s,x)=>s+x.cancelled,0)*factor);
  const total=completed+cancelled+Math.max(0,patients-completed-cancelled);
- const revenue=rows.reduce((s,x)=>s+x.revenue,0);
+ const revenue=Math.round(rows.reduce((s,x)=>s+x.revenue,0)*factor);
  $("kpiPatients").textContent=patients.toLocaleString("en-IN");
  $("kpiRevenue").textContent="₹"+revenue.toLocaleString("en-IN");
  $("kpiCompleted").textContent=completed.toLocaleString("en-IN");
@@ -72,7 +72,7 @@ function showStep(){
  $("wizardStepLabel").textContent="STEP "+(step+1)+" OF 4 · "+["PERSONAL","CONTACT","EMERGENCY","REVIEW"][step];
  $("wizardBar").style.width=((step+1)/4*100)+"%"; $("wizardBack").disabled=step===0;
  $("wizardNext").textContent=step===3?"Finish demo":"Next";
- if(step===3) $("reviewSummary").innerHTML=["demoName","demoDob","demoEmail","demoPhone","demoAddress","demoEmergencyName","demoEmergencyPhone"].map(id=>'<div><b>'+id.replace("demo","").replace(/([A-Z])/g," $1")+':</b> '+($ (id).value||"Not entered")+'</div>').join("");
+ if(step===3) { const summary=$("reviewSummary"); summary.replaceChildren(); ["demoName","demoDob","demoEmail","demoPhone","demoAddress","demoEmergencyName","demoEmergencyPhone"].forEach(id=>{const row=document.createElement("div");const label=document.createElement("b");label.textContent=id.replace("demo","").replace(/([A-Z])/g," $1")+": ";row.append(label,document.createTextNode($(id).value||"Not entered"));summary.append(row);}); }
 }
 function validStep(){
  const ids=fields[step];for(const id of ids){const el=$(id);if(!el.value.trim()){el.focus();$("wizardError").textContent="Complete "+id.replace("demo","").toLowerCase()+" before continuing.";return false;}}
