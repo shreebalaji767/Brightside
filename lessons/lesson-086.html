@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 086: data warehouses, ETL and ELT, dimensional modeling, CDC, incremental loading, materialized views and analytics engineering.">
+<title>Lesson 086 — Backend Analytics Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-086.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-086.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-085.html" class="back-link">← Lesson 085</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 086</p><h1>Advanced Backend Analytics Engineering: Data Warehousing, ETL Pipelines, OLAP, Materialized Views, Stream Processing &amp; Business Intelligence</h1><p>Build the backend systems that transform operational hospital records into reliable, secure and efficient analytical datasets.</p><div class="lesson-meta"><span>JavaScript</span><span>Node.js</span><span>PostgreSQL</span><span>Data Engineering</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · DATA ENGINEERING</p><h2>FROM OPERATIONAL RECORDS TO DECISIONS</h2><p>A hospital may hold millions of appointments, invoices, visits and inventory events. Downloading every row whenever a dashboard opens wastes network bandwidth and database resources. Data engineering creates a controlled path from source systems to curated analytical data.</p><div class="diagram">OPERATIONAL SYSTEMS → EXTRACT / TRANSFORM / LOAD → DATA WAREHOUSE → ANALYTICS API → REACT DASHBOARD</div><p>Operational systems remain responsible for day-to-day transactions. The analytical platform prepares data for historical questions, reporting and business intelligence.</p></section>
+<section class="chapter"><p class="label">02 · OLTP VS OLAP</p><h2>TRANSACTION PROCESSING AND ANALYTICAL PROCESSING</h2><div class="table-wrap"><table><thead><tr><th>Dimension</th><th>OLTP</th><th>OLAP</th></tr></thead><tbody><tr><td>Purpose</td><td>Run application workflows</td><td>Analyze business information</td></tr><tr><td>Workload</td><td>Frequent short reads and writes</td><td>Large scans and aggregations</td></tr><tr><td>Data focus</td><td>Current operational state</td><td>Historical and summarized data</td></tr><tr><td>Example</td><td>Create an appointment</td><td>Compare annual department volumes</td></tr></tbody></table></div><p>OLTP and OLAP describe workloads, not brands of database. PostgreSQL can support both, but heavy reporting may justify a separate warehouse or analytical engine so dashboards do not compete with patient registration and billing.</p></section>
+<section class="chapter"><p class="label">03 · DATA WAREHOUSE</p><h2>ANALYTICAL STORAGE WITH A PURPOSE</h2><p>A data warehouse centralizes selected, historical and organized information from one or more operational sources. Its schema and physical design are chosen for analytical queries, consistent definitions and traceable reporting.</p><ul><li><b>Data lake:</b> stores raw or lightly processed structured and unstructured files.</li><li><b>Data warehouse:</b> stores curated datasets designed for analysis.</li><li><b>Data mart:</b> a focused analytical area for a department such as finance or appointments.</li></ul><p>A lake, warehouse and marts can coexist. None should become an uncontrolled copy of every sensitive source record.</p></section>
+<section class="chapter"><p class="label">04 · ETL AND ELT</p><h2>MOVE AND TRANSFORM DATA DELIBERATELY</h2><div class="compare-grid"><div><h3>ETL</h3><p>Extract → Transform → Load</p><p>Clean and validate before writing the curated warehouse tables.</p></div><div><h3>ELT</h3><p>Extract → Load → Transform</p><p>Load raw data first, then use warehouse compute to transform it.</p></div></div><p>ETL can be useful when strict validation must happen before data enters a target. ELT can be efficient when the warehouse has scalable compute and raw data must remain available for reprocessing. The choice depends on governance, latency, tooling and cost.</p></section>
+<section class="chapter"><p class="label">05 · DIMENSIONAL MODELING</p><h2>FACTS, DIMENSIONS AND STAR SCHEMAS</h2><p>A fact table records measurable business events at a clearly defined grain. A dimension table describes the context used to filter or group those facts.</p><div class="diagram">dim_date ─────┐<br>dim_department ─┼── fact_appointments<br>dim_status ────┘</div><p>Example grain: one row per appointment. Facts may include appointment_count and duration_minutes. Dimensions may include date, department and status. Decide the grain before designing the columns; mixing daily totals and individual appointments in one fact table causes double counting.</p><p>Dimension keys often use surrogate IDs. Real pipelines look up dimension keys from validated business values rather than assuming a department always has key 1.</p></section>
+<section class="chapter"><p class="label">06 · POSTGRESQL WAREHOUSE</p><h2>CREATE A SMALL STAR SCHEMA</h2><pre><code>CREATE SCHEMA analytics;
+
+CREATE TABLE analytics.dim_department (
+  department_key BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  department_name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE analytics.dim_date (
+  date_key INTEGER PRIMARY KEY,
+  calendar_date DATE NOT NULL UNIQUE,
+  month_number INTEGER NOT NULL,
+  year_number INTEGER NOT NULL
+);
+
+CREATE TABLE analytics.fact_appointments (
+  appointment_id BIGINT PRIMARY KEY,
+  date_key INTEGER NOT NULL REFERENCES analytics.dim_date(date_key),
+  department_key BIGINT NOT NULL
+    REFERENCES analytics.dim_department(department_key),
+  appointment_count INTEGER NOT NULL DEFAULT 1,
+  duration_minutes NUMERIC(10,2)
+);</code></pre><p>Populate dimensions before facts, then load fact rows using resolved foreign keys. In a production model, consider source-system identifiers, event timestamps, status history, late-arriving dimensions and whether an appointment can change department or date.</p></section>
+<section class="chapter"><p class="label">07 · WAREHOUSE QUERIES</p><h2>AGGREGATE USING DIMENSION CONTEXT</h2><pre><code>SELECT
+  d.department_name,
+  SUM(f.appointment_count) AS total_appointments,
+  AVG(f.duration_minutes) AS average_duration
+FROM analytics.fact_appointments AS f
+JOIN analytics.dim_department AS d
+  ON d.department_key = f.department_key
+GROUP BY d.department_name
+ORDER BY total_appointments DESC;</code></pre><p>Use a consistent definition of duration, include only valid completed visits when appropriate, and make null handling explicit. A correct SQL query can still produce a misleading KPI if its business definition is wrong.</p></section>
+<section class="chapter"><p class="label">08 · JAVASCRIPT TRANSFORMATIONS</p><h2>NORMALIZE, CONVERT AND VALIDATE SOURCE DATA</h2><pre><code>const rawRecords = [
+  { id: "1001", department: " cardiology ", duration: "20" },
+  { id: "1002", department: "PEDIATRICS", duration: "30" }
+];
+
+function transformRecord(record) {
+  const id = Number(record.id);
+  const duration = Number(record.duration);
+  const department = String(record.department ?? "")
+    .trim().toLowerCase()
+    .replace(/\b\w/g, letter => letter.toUpperCase());
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("Invalid record ID");
+  }
+  if (!Number.isFinite(duration) || duration < 0) {
+    throw new Error("Invalid duration");
+  }
+  if (!["Cardiology", "Pediatrics", "General"].includes(department)) {
+    throw new Error("Unknown department");
+  }
+  return { id, department, durationMinutes: duration };
+}
+
+const cleanRecords = rawRecords.map(transformRecord);</code></pre><p>Type conversion alone is not validation. Define allowed values, required fields, ranges, timezone rules and business keys. Libraries such as Zod can make schemas explicit and reusable.</p></section>
+<section class="chapter"><p class="label">09 · BUILD AN ETL PIPELINE</p><h2>SEPARATE EXTRACTION, TRANSFORMATION AND LOADING</h2><pre><code>async function runPipeline() {
+  const batch = await extractSourceBatch();
+  const transformed = [];
+  const rejected = [];
+
+  for (const row of batch) {
+    try {
+      transformed.push(transformRecord(row));
+    } catch (error) {
+      rejected.push({ sourceId: row.id, reason: error.message });
+    }
+  }
+
+  await loadWarehouseBatch(transformed);
+  await storeRejectedRows(rejected);
+  return { extracted: batch.length,
+    loaded: transformed.length, rejected: rejected.length };
+}</code></pre><p>Production jobs need bounded batch sizes, transactions, retries with backoff, structured logs, monitoring, checkpoints and a recovery plan. Do not silently discard malformed records or mark a batch complete before its writes are durable.</p></section>
+<section class="chapter"><p class="label">10 · INCREMENTAL LOADING</p><h2>PROCESS CHANGES INSTEAD OF RELOADING EVERYTHING</h2><p>If a warehouse holds five million records but only a thousand have changed, reprocessing the entire history is wasteful. A common strategy uses a modification timestamp and a stable tie-breaker.</p><pre><code>SELECT *
+FROM appointments
+WHERE updated_at > $1
+   OR (updated_at = $1 AND id > $2)
+ORDER BY updated_at, id
+LIMIT $3;</code></pre><p>Persist both the last successful timestamp and ID. Use a consistent source snapshot or CDC where needed. Late-arriving updates, deleted records, timestamp precision and clock skew require an explicit strategy. A bounded lookback window can help, but duplicates must then be handled safely.</p><div class="callout"><b>Checkpoint rule</b><p>Advance the checkpoint only after the corresponding batch has committed successfully. Otherwise a crash can permanently skip data.</p></div></section>
+<section class="chapter"><p class="label">11 · CHANGE DATA CAPTURE</p><h2>CAPTURE INSERTS, UPDATES AND DELETES</h2><p>Change Data Capture (CDC) reads committed database changes and sends them downstream. PostgreSQL logical decoding and logical replication can expose changes derived from the write-ahead log. Tools such as Debezium can publish those changes to an event platform.</p><div class="diagram">PostgreSQL WAL → CDC connector → event broker → warehouse consumer → curated tables</div><p>CDC consumers must handle ordering, replay, duplicate delivery, deletes, schema evolution, transaction boundaries and retention of replication slots. CDC reduces repeated polling; it does not remove the need for validation or reconciliation.</p></section>
+<section class="chapter"><p class="label">12 · BATCH AND STREAM PROCESSING</p><h2>CHOOSE A LATENCY MODEL</h2><div class="table-wrap"><table><thead><tr><th>Batch</th><th>Stream</th></tr></thead><tbody><tr><td>Processes bounded groups</td><td>Processes events continuously</td></tr><tr><td>Often scheduled</td><td>Runs as events arrive</td></tr><tr><td>Good for daily finance reports</td><td>Good for live appointment activity</td></tr><tr><td>Usually simpler replay</td><td>Needs event-time and ordering design</td></tr></tbody></table></div><p>Kafka, Flink and Kafka Streams are common stream-processing technologies. A Node.js worker consuming broker messages can be appropriate for simpler workloads. Select tools based on throughput, latency, state, replay and operational expertise—not fashion.</p></section>
+<section class="chapter"><p class="label">13 · MATERIALIZED VIEWS</p><h2>PRECOMPUTE EXPENSIVE SUMMARIES</h2><pre><code>CREATE MATERIALIZED VIEW analytics.department_summary AS
+SELECT department_key,
+       SUM(appointment_count) AS total_appointments,
+       AVG(duration_minutes) AS average_duration
+FROM analytics.fact_appointments
+GROUP BY department_key;
+
+CREATE UNIQUE INDEX department_summary_key
+ON analytics.department_summary(department_key);
+
+REFRESH MATERIALIZED VIEW CONCURRENTLY
+analytics.department_summary;</code></pre><p>A materialized view stores query results and can make repeated dashboard reads faster. It is not automatically current: refresh strategy controls freshness. PostgreSQL concurrent refresh requires a qualifying unique index and the view must already be populated; concurrent refresh also has operational cost.</p></section>
+<section class="chapter"><p class="label">14 · DATA QUALITY</p><h2>MAKE TRUSTWORTHINESS MEASURABLE</h2><div class="table-wrap"><table><thead><tr><th>Dimension</th><th>Question</th></tr></thead><tbody><tr><td>Accuracy</td><td>Does the value represent reality?</td></tr><tr><td>Completeness</td><td>Are required values present?</td></tr><tr><td>Consistency</td><td>Do related systems agree?</td></tr><tr><td>Validity</td><td>Does the value follow defined rules?</td></tr><tr><td>Uniqueness</td><td>Are duplicates controlled?</td></tr><tr><td>Timeliness</td><td>Is the data sufficiently fresh?</td></tr></tbody></table></div><pre><code>function validateBatch(records) {
+  const seen = new Set();
+  const valid = [];
+  const rejected = [];
+
+  for (const record of records) {
+    if (seen.has(record.id)) {
+      rejected.push({ record, reason: "Duplicate ID" });
+      continue;
+    }
+    seen.add(record.id);
+
+    if (!Number.isFinite(record.durationMinutes) ||
+        record.durationMinutes < 0) {
+      rejected.push({ record, reason: "Invalid duration" });
+      continue;
+    }
+    valid.push(record);
+  }
+  return { valid, rejected };
+}</code></pre><p>Deduplication keys must match the event's real identity. A repeated source ID can mean a replay, a legitimate update or a separate event depending on the model.</p></section>
+<section class="chapter"><p class="label">15 · STORAGE AND PERFORMANCE</p><h2>ROWS, COLUMNS, PARTITIONS AND COMPRESSION</h2><p>Row-oriented storage keeps fields from one record together and suits many transactional lookups. Columnar storage groups values by column, often improving scans that read only a few columns across many rows. Columnar compression can be effective because adjacent values may share patterns.</p><pre><code>CREATE TABLE analytics.appointment_events (
+  event_id BIGINT,
+  event_time TIMESTAMPTZ NOT NULL,
+  department TEXT
+) PARTITION BY RANGE (event_time);
+
+CREATE TABLE analytics.appointment_events_2026_12
+PARTITION OF analytics.appointment_events
+FOR VALUES FROM ('2026-12-01')
+TO ('2027-01-01');</code></pre><p>Partition pruning can skip irrelevant partitions when queries filter on the partition key. Partitioning is not a magic speed switch: choose boundaries from retention, write volume and query patterns, and index within partitions as appropriate.</p></section>
+<section class="chapter"><p class="label">16 · ANALYTICS API</p><h2>EXPOSE CONTROLLED AGGREGATES, NOT RAW WAREHOUSE ACCESS</h2><pre><code>app.get("/api/analytics/department-summary",
+  requireAuthentication,
+  requireRole("analytics:read"),
+  async (req, res, next) => {
+    try {
+      const result = await db.query(
+        `SELECT d.department_name,
+                SUM(f.appointment_count) AS total
+         FROM analytics.fact_appointments f
+         JOIN analytics.dim_department d
+           ON d.department_key = f.department_key
+         GROUP BY d.department_name
+         ORDER BY total DESC`
+      );
+      res.json({
+        data: result.rows,
+        generatedAt: new Date().toISOString()
+      });
+    } catch (error) { next(error); }
+  }
+);</code></pre><p>Production endpoints need parameterized filters, tenant and department authorization, date-range limits, query timeouts, response validation, audit logging and data minimization. Never assume that authentication alone grants access to every department's information.</p></section>
+<section class="chapter"><p class="label">17 · MATHEMATICS OF DATA ENGINEERING</p><h2>ESTIMATE STORAGE, THROUGHPUT AND QUALITY</h2><p><b>Storage:</b> number of records × average record size. Five million × 1.2 KB = 6,000,000 KB ≈ 6 GB using decimal units, before indexes, replicas and metadata.</p><p><b>Annual growth:</b> 50,000 records/day × 365 = 18,250,000 records/year. At 1 KB each, that is approximately 18.25 GB/year before overhead.</p><p><b>Idealized processing time:</b> records ÷ records per second. Five million ÷ 100,000 = 50 seconds, excluding extraction, network, transformation and commit overhead.</p><p><b>Compression ratio:</b> original size ÷ compressed size. 100 GB ÷ 25 GB = 4:1; storage saved = (100 − 25) ÷ 100 × 100 = 75%.</p><p><b>Rejection rate:</b> rejected ÷ processed × 100. Fifty rejected out of 10,000 = 0.5%. Track the rate over time and alert on unexpected changes.</p></section>
+<section class="chapter" id="capacityLab"><p class="label">18 · INTERACTIVE ENGINEERING CALCULATOR</p><h2>MODEL A WAREHOUSE BATCH</h2><div class="calculator-grid"><label>Number of records<input id="recordCount" type="number" min="1" step="1000" value="5000000"></label><label>Average record size (KB)<input id="recordSize" type="number" min="0.001" step="0.1" value="1.2"></label><label>Processing throughput (records/s)<input id="throughput" type="number" min="1" step="1000" value="100000"></label><label>Compression ratio (e.g. 4 means 4:1)<input id="compression" type="number" min="1" step="0.5" value="4"></label></div><p id="calcError" class="error" role="alert"></p><div class="metric-grid"><div class="metric"><span>Raw storage</span><strong id="rawStorage">6.00 GB</strong></div><div class="metric"><span>Compressed storage</span><strong id="compressedStorage">1.50 GB</strong></div><div class="metric"><span>Idealized processing time</span><strong id="processingTime">50.00 sec</strong></div></div><p class="note">Decimal units are used (1 GB = 1,000,000 KB). The throughput estimate excludes overhead and is not a performance guarantee.</p><button type="button" id="resetCalculator" class="submit-quiz">Reset calculator</button></section>
+<section class="chapter"><p class="label">19 · RELIABLE PIPELINE OPERATIONS</p><h2>DESIGN FOR FAILURE AND RECOVERY</h2><ul><li><b>Idempotency:</b> repeated batch delivery does not duplicate facts.</li><li><b>Checkpointing:</b> durable progress marker after successful writes.</li><li><b>Retries:</b> bounded exponential backoff for transient errors.</li><li><b>Dead-letter handling:</b> isolate records that repeatedly fail.</li><li><b>Schema evolution:</b> detect incompatible source changes.</li><li><b>Lineage:</b> record source, transformation version and load time.</li><li><b>Observability:</b> measure records extracted/loaded/rejected, duration, freshness, lag and retries.</li></ul><pre><code>INSERT INTO analytics.fact_appointments (
+  appointment_id, date_key, department_key, appointment_count
+)
+VALUES ($1, $2, $3, 1)
+ON CONFLICT (appointment_id) DO UPDATE
+SET date_key = EXCLUDED.date_key,
+    department_key = EXCLUDED.department_key;</code></pre><p>This upsert is illustrative. If the fact table represents immutable events, updating an existing event may be incorrect; use an event identity and correction model that matches the business rules.</p></section>
+<section class="chapter"><p class="label">20 · SECURITY AND PRIVACY</p><h2>ANALYTICS MUST NOT BECOME A DATA LEAK</h2><p>Hospital warehouses can contain sensitive historical data even when dashboards display aggregate charts. Minimize collection, restrict raw datasets, enforce role and tenant boundaries, encrypt in transit and at rest, audit access, protect exports and backups, and define retention and deletion procedures.</p><p>A department manager may need a department total and average wait, not patient names or clinical records. Use synthetic data in development exercises and mask or tokenize identifiers where appropriate. Aggregate output can still reveal individuals in small groups, so apply minimum cohort sizes or disclosure controls when necessary.</p></section>
+<section class="chapter"><p class="label">21 · KNOWLEDGE TEST</p><h2>LESSON 086 QUIZ</h2><p id="quizProgress" class="note">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="b"><b>1. What is the primary purpose of a data warehouse?</b><label><input type="radio" name="q1" value="a"> Run every frontend interaction</label><label><input type="radio" name="q1" value="b"> Organize data for analysis</label><label><input type="radio" name="q1" value="c"> Replace every API</label></div>
+<div class="question" data-answer="a"><b>2. What does OLTP primarily handle?</b><label><input type="radio" name="q2" value="a"> Everyday transactions</label><label><input type="radio" name="q2" value="b"> Historical BI only</label><label><input type="radio" name="q2" value="c"> CSS rendering</label></div>
+<div class="question" data-answer="c"><b>3. What does ETL stand for?</b><label><input type="radio" name="q3" value="a"> Execute, Transfer, Link</label><label><input type="radio" name="q3" value="b"> Encode, Test, Launch</label><label><input type="radio" name="q3" value="c"> Extract, Transform, Load</label></div>
+<div class="question" data-answer="b"><b>4. What does a fact table usually contain?</b><label><input type="radio" name="q4" value="a"> CSS declarations</label><label><input type="radio" name="q4" value="b"> Measurable business events</label><label><input type="radio" name="q4" value="c"> Password reset tokens</label></div>
+<div class="question" data-answer="a"><b>5. What is a dimension table for?</b><label><input type="radio" name="q5" value="a"> Describing analytical context</label><label><input type="radio" name="q5" value="b"> Storing only database backups</label><label><input type="radio" name="q5" value="c"> Rendering charts</label></div>
+<div class="question" data-answer="c"><b>6. What does CDC mean?</b><label><input type="radio" name="q6" value="a"> Central Database Compression</label><label><input type="radio" name="q6" value="b"> Client Data Calculation</label><label><input type="radio" name="q6" value="c"> Change Data Capture</label></div>
+<div class="question" data-answer="b"><b>7. What is a materialized view?</b><label><input type="radio" name="q7" value="a"> A database user interface</label><label><input type="radio" name="q7" value="b"> A stored precomputed query result</label><label><input type="radio" name="q7" value="c"> A transaction rollback</label></div>
+<div class="question" data-answer="a"><b>8. Why use incremental loading?</b><label><input type="radio" name="q8" value="a"> Process changed or eligible records only</label><label><input type="radio" name="q8" value="b"> Reload every row every time</label><label><input type="radio" name="q8" value="c"> Disable data validation</label></div>
+<div class="question" data-answer="c"><b>9. What does idempotency protect against?</b><label><input type="radio" name="q9" value="a"> Every network failure</label><label><input type="radio" name="q9" value="b"> All storage costs</label><label><input type="radio" name="q9" value="c"> Duplicate processing corrupting results</label></div>
+<div class="question" data-answer="b"><b>10. At 100,000 records/second, how long for 1 million records ideally?</b><label><input type="radio" name="q10" value="a"> 1 second</label><label><input type="radio" name="q10" value="b"> 10 seconds</label><label><input type="radio" name="q10" value="c"> 100 seconds</label></div>
+<button class="submit-quiz" type="submit">Submit answers</button><p id="quizResult" class="quiz-result" role="status"></p></form></section>
+<section class="chapter"><p class="label">22 · PRACTICAL ASSIGNMENT</p><h2>BUILD A MINIATURE HOSPITAL ANALYTICS WAREHOUSE</h2><p>Complete each task as you build the project. Use synthetic records only.</p><div id="projectTasks" class="task-list">
+<label><input type="checkbox"> Create an analytics PostgreSQL schema.</label><label><input type="checkbox"> Create date and department dimensions.</label><label><input type="checkbox"> Create a fact table with a defined grain.</label><label><input type="checkbox"> Transform and validate source records in JavaScript.</label><label><input type="checkbox"> Implement incremental loading and checkpoints.</label><label><input type="checkbox"> Make loading idempotent and record rejected rows.</label><label><input type="checkbox"> Create and refresh a department materialized view.</label><label><input type="checkbox"> Build an authorized Express analytics endpoint.</label><label><input type="checkbox"> Connect a React dashboard to aggregate results.</label><label><input type="checkbox"> Monitor freshness, failures, throughput and data quality.</label></div><div class="task-footer"><span id="projectCount">0 / 10 completed</span><button type="button" id="resetProject" class="submit-quiz">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+<nav class="lesson-navigation"><a href="lesson-085.html">← Previous: Lesson 085</a><a href="lesson-087.html">Next: Lesson 087 →</a></nav>
+</main></body></html>
