@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 059: production API security, JWT, refresh-token rotation, sessions, OAuth 2.0, CSRF, CORS, rate limiting, webhook verification and zero-trust authorization."><title>Lesson 059 — Advanced API Security | JavaScript University</title><link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-059.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E"><script src="lesson-059.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head>
+<body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-058.html">Lesson 058</a><a href="#lab">Security lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 059 · ADVANCED API SECURITY &amp; PRODUCTION ENGINEERING</p><h1>Secure APIs. Protect <em>every patient record.</em></h1><p class="subtitle">Defend a hospital backend against stolen tokens, unauthorized access, brute-force attacks, fake payment webhooks, session hijacking and API abuse.</p><div class="lesson-meta"><span>Beginner → Advanced</span><span>Node.js + TypeScript + Express + PostgreSQL + Redis</span></div></section>
+<section class="chapter"><p class="label">PART 01</p><h2>WHY API SECURITY MATTERS</h2><p>Consider <code>GET /api/patients/100</code>. A receptionist changes the URL to <code>/api/patients/101</code>. Being logged in does not automatically grant access to another patient's record.</p><div class="callout"><strong>Authentication asks “Who are you?” Authorization asks “What are you allowed to do?”</strong> Every sensitive request needs both identity verification and a server-side permission decision.</div><div class="architecture"><div class="arch-node">REQUEST</div><b>↓</b><div class="arch-node">AUTHENTICATE IDENTITY</div><b>↓</b><div class="arch-node">AUTHORIZE ACTION + RESOURCE</div><b>↓</b><div class="arch-node">VALIDATE · AUDIT · RESPOND</div></div></section>
+<section class="chapter"><p class="label">PART 02</p><h2>PASSWORD SECURITY — ARGON2ID</h2><p>Never store plaintext passwords. Use a password-hashing function designed to resist guessing attacks, such as Argon2id. Unlike encryption, password hashing is intentionally one-way.</p><pre><code>npm install argon2</code></pre><pre><code>import argon2 from "argon2";
+
+const passwordHash = await argon2.hash(password, {
+  type: argon2.argon2id
+});
+
+const valid = await argon2.verify(passwordHash, enteredPassword);
+if (!valid) throw new Error("Invalid credentials");</code></pre><p>Store only the resulting hash. Use library defaults as a starting point, benchmark cost settings on production-class hardware, and rehash after successful login when parameters need upgrading. Never use MD5 or plain SHA-256 as password storage.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Hashing</th><th>Encryption</th></tr></thead><tbody><tr><td>One-way transformation</td><td>Reversible with the correct key</td></tr><tr><td>Password verification</td><td>Confidentiality of recoverable data</td></tr><tr><td>Example: Argon2id</td><td>Example: AES-256-GCM</td></tr></tbody></table></div></section>
+<section class="chapter"><p class="label">PART 03</p><h2>JWT — JSON WEB TOKENS</h2><p>A JWT carries signed claims in a compact format. Its three encoded sections are <code>HEADER.PAYLOAD.SIGNATURE</code>. A signed JWT is normally readable, not encrypted.</p><pre><code>{
+  "alg": "HS256",
+  "typ": "JWT"
+}
+
+{
+  "sub": "user-101",
+  "role": "DOCTOR",
+  "iat": 1796600000,
+  "exp": 1796600600
+}</code></pre><p>Common claims: <code>sub</code> subject, <code>iat</code> issued-at time, <code>exp</code> expiry, <code>iss</code> issuer, <code>aud</code> audience and <code>jti</code> token identifier. Never place passwords, patient details or medical records in an ordinary JWT payload.</p><div class="callout"><strong>Signature is not secrecy.</strong> Anyone holding a normal JWT can decode its header and payload. Protect the token itself and keep sensitive data server-side.</div></section>
+<section class="chapter"><p class="label">PART 04</p><h2>CREATE AND VERIFY A JWT WITH JOSE</h2><pre><code>npm install jose</code></pre><p><strong>src/security/tokens.ts</strong></p><pre><code>import { SignJWT, jwtVerify } from "jose";
+
+const rawSecret = process.env.JWT_SECRET;
+if (!rawSecret || rawSecret.length < 32) {
+  throw new Error("JWT_SECRET must be configured securely");
+}
+const secret = new TextEncoder().encode(rawSecret);
+
+export async function createAccessToken(userId: string, role: string) {
+  return new SignJWT({ role })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId)
+    .setIssuer("hospital-api")
+    .setAudience("hospital-frontend")
+    .setIssuedAt()
+    .setExpirationTime("10m")
+    .sign(secret);
+}
+
+export async function verifyAccessToken(token: string) {
+  const { payload } = await jwtVerify(token, secret, {
+    issuer: "hospital-api",
+    audience: "hospital-frontend",
+    algorithms: ["HS256"]
+  });
+  return payload;
+}</code></pre><p>Use a cryptographically random secret from a secrets manager. Pin accepted algorithms, validate issuer and audience, enforce expiry, rotate keys deliberately and never commit secrets. A 10-minute expiry limits exposure but does not itself revoke a token.</p></section>
+<section class="chapter"><p class="label">PART 05</p><h2>ACCESS TOKENS VS REFRESH TOKENS</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Access token</th><th>Refresh token</th></tr></thead><tbody><tr><td>Authorizes API requests</td><td>Obtains a replacement access token</td></tr><tr><td>Short lifetime</td><td>Longer, bounded lifetime</td></tr><tr><td>Sent to permitted APIs</td><td>Sent only to the refresh endpoint</td></tr><tr><td>Usually not individually revocable in a stateless design</td><td>Stored hashed server-side and revocable</td></tr></tbody></table></div><p>After login, the server issues a short-lived access token and a refresh credential. When access expires, the client uses the refresh credential to obtain a new pair. Choose a delivery strategy deliberately: secure HttpOnly cookies require CSRF defenses; browser storage has different XSS exposure.</p></section>
+<section class="chapter"><p class="label">PART 06</p><h2>REFRESH-TOKEN ROTATION &amp; REUSE DETECTION</h2><p>Each successful refresh consumes the old token and issues a new one: <code>A → B → C → D</code>. Store only a cryptographic hash of a high-entropy random refresh token, plus its session, family, expiry and use/revocation state.</p><pre><code>// Transactional outline — adapt locking and constraints to your database
+await db.transaction(async tx => {
+  const current = await tx.refreshToken.findForUpdate(tokenHash);
+  if (!current || current.revokedAt || current.expiresAt <= new Date()) {
+    throw new Error("Invalid refresh token");
+  }
+  if (current.usedAt) {
+    await tx.revokeTokenFamily(current.familyId);
+    throw new Error("Refresh-token reuse detected");
+  }
+  await tx.markUsed(current.id);
+  await tx.insertRefreshToken({
+    familyId: current.familyId,
+    tokenHash: hash(newRandomToken()),
+    expiresAt: nextExpiry
+  });
+});</code></pre><p>This is pseudocode: use an atomic conditional update or row lock, a unique token-hash constraint and a transaction. Handle simultaneous legitimate refreshes intentionally; a lost response can otherwise look like token theft. Reuse should trigger a documented family-revocation and reauthentication policy.</p></section>
+<section class="chapter"><p class="label">PART 07</p><h2>SERVER-SIDE SESSION MANAGEMENT</h2><div class="architecture"><div class="arch-node">USER SIGNS IN</div><b>↓</b><div class="arch-node">SERVER CREATES SESSION</div><b>↓</b><div class="arch-node">SESSION STORED SERVER-SIDE</div><b>↓</b><div class="arch-node">BROWSER SENDS SESSION COOKIE</div><b>↓</b><div class="arch-node">SERVER CHECKS SESSION + POLICY</div></div><pre><code>res.cookie("__Host-session", sessionId, {
+  httpOnly: true,
+  secure: true,
+  sameSite: "lax",
+  path: "/",
+  maxAge: 60 * 60 * 1000
+});</code></pre><p>Use HTTPS, a random opaque session identifier, server-side expiry, rotation after authentication or privilege changes, idle and absolute timeouts, and revocation. The <code>__Host-</code> prefix requires Secure, Path=/ and no Domain attribute. Logout must invalidate the server-side session; deleting a browser cookie alone does not revoke a stolen copy.</p></section>
+<section class="chapter"><p class="label">PART 08</p><h2>RBAC — ROLE-BASED ACCESS CONTROL</h2><p>Roles group permissions. A hospital may define ADMIN, DOCTOR, RECEPTIONIST, BILLING and LAB_TECHNICIAN, but the exact matrix must follow organizational policy and minimum-necessary access.</p><pre><code>type Permission =
+  | "USER_MANAGE"
+  | "PATIENT_READ"
+  | "PATIENT_CREATE"
+  | "APPOINTMENT_CREATE"
+  | "INVOICE_READ"
+  | "PAYMENT_CREATE"
+  | "LAB_RESULT_WRITE";
+
+const rolePermissions: Record&lt;string, Permission[]&gt; = {
+  ADMIN: ["USER_MANAGE", "PATIENT_READ", "PATIENT_CREATE",
+    "APPOINTMENT_CREATE", "INVOICE_READ", "PAYMENT_CREATE",
+    "LAB_RESULT_WRITE"],
+  DOCTOR: ["PATIENT_READ", "APPOINTMENT_CREATE"],
+  RECEPTIONIST: ["PATIENT_READ", "PATIENT_CREATE", "APPOINTMENT_CREATE"],
+  BILLING: ["INVOICE_READ", "PAYMENT_CREATE"],
+  LAB_TECHNICIAN: ["PATIENT_READ", "LAB_RESULT_WRITE"]
+};</code></pre><p>Do not blindly copy this illustrative matrix into production. Derive permissions from approved workflows, departments, patient relationships and jurisdictional requirements.</p><pre><code>function requirePermission(permission: Permission) {
+  return (req, res, next) => {
+    const role = req.user?.role;
+    const permissions = rolePermissions[role] ?? [];
+    if (!permissions.includes(permission)) {
+      return res.status(req.user ? 403 : 401).json({
+        message: req.user ? "Permission denied" : "Authentication required"
+      });
+    }
+    next();
+  };
+}</code></pre><p>Populate <code>req.user</code> only after trusted credential verification. Never accept a role sent by the browser.</p></section>
+<section class="chapter"><p class="label">PART 09</p><h2>RESOURCE-LEVEL AUTHORIZATION — STOP IDOR</h2><p>A doctor may have permission to read patient records but only for patients assigned to that doctor. Check the relationship in the database as part of the query.</p><pre><code>const patient = await prisma.patient.findFirst({
+  where: {
+    id: patientId,
+    appointments: {
+      some: { doctorId: authenticatedUser.doctorId }
+    }
+  }
+});
+
+if (!patient) {
+  return res.status(404).json({ message: "Patient not found" });
+}</code></pre><p>Choose 403 or 404 consistently according to disclosure policy. Apply authorization to every read, update, export, attachment and nested resource. Hiding IDs in the frontend is not a security control.</p></section>
+<section class="chapter"><p class="label">PART 10</p><h2>OAUTH 2.0 &amp; OPENID CONNECT</h2><p>OAuth 2.0 is an authorization framework for delegated access. OpenID Connect (OIDC) adds an identity layer and standardized user authentication claims. For sign-in, use OIDC rather than treating a bare OAuth access token as proof of identity.</p><div class="architecture"><div class="arch-node">APPLICATION</div><b>↓ redirect with state + PKCE challenge</b><div class="arch-node">IDENTITY PROVIDER</div><b>↓ authenticate user</b><div class="arch-node">AUTHORIZATION CODE</div><b>↓ exchange using PKCE verifier</b><div class="arch-node">TOKENS + VALIDATED IDENTITY</div></div><p>Authorization Code Flow with PKCE uses a client ID, exact redirect URI, state, code challenge and verifier. Validate issuer, audience, signature, nonce where applicable and token lifetime. Use a maintained identity provider or well-reviewed OIDC library; do not invent your own protocol.</p></section>
+<section class="chapter"><p class="label">PART 11</p><h2>CSRF — CROSS-SITE REQUEST FORGERY</h2><p>If a browser automatically attaches an authentication cookie, a malicious site may try to cause a state-changing request using the victim's authenticated browser.</p><div class="architecture"><div class="arch-node">USER HAS AUTHENTICATED COOKIE</div><b>↓</b><div class="arch-node">USER VISITS UNTRUSTED SITE</div><b>↓</b><div class="arch-node">BROWSER IS TRICKED INTO SENDING REQUEST</div><b>↓</b><div class="arch-node">SERVER MUST REJECT UNPROTECTED REQUEST</div></div><p>Use an appropriate CSRF token pattern, SameSite cookies, Origin/Referer validation where suitable, and never use GET for state changes. Reauthenticate for high-risk actions. SameSite reduces risk but is not a universal replacement for CSRF defenses.</p><pre><code>npm install csrf-csrf</code></pre><p>Configure middleware according to your cookie strategy, proxy topology and frontend origin. Protect login and logout flows too.</p></section>
+<section class="chapter"><p class="label">PART 12</p><h2>CORS — CROSS-ORIGIN RESOURCE SHARING</h2><p>CORS controls which browser origins may read cross-origin responses. It is not authentication and does not stop curl, Postman or server-to-server clients.</p><pre><code>npm install cors</code></pre><pre><code>import cors from "cors";
+
+app.use(cors({
+  origin: ["https://hospital.example.com"],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE"]
+}));</code></pre><p>Use an explicit origin allowlist. Do not combine wildcard origin with credentialed requests. Validate origins carefully and keep authentication and authorization on every protected endpoint.</p></section>
+<section class="chapter"><p class="label">PART 13</p><h2>RATE LIMITING &amp; BRUTE-FORCE DEFENSE</h2><pre><code>npm install express-rate-limit</code></pre><pre><code>import rateLimit from "express-rate-limit";
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false
+});
+
+app.use("/api/auth/login", loginLimiter);</code></pre><p>This illustrative in-memory limiter is per process. Multi-instance deployments need a shared store such as Redis. Combine per-IP and per-account signals, progressive delays, credential-stuffing detection and safe recovery. Avoid permanent account lockouts that attackers can weaponize into denial of service. Configure trusted proxies correctly before relying on client IPs.</p></section>
+<section class="chapter"><p class="label">PART 14</p><h2>API GATEWAYS — A CONTROLLED ENTRY POINT</h2><p>A gateway can route requests to patient, appointment, billing, laboratory and notification services. It may centralize TLS termination, routing, coarse rate limits, request size limits and observability.</p><div class="architecture"><div class="arch-node">WEB / MOBILE CLIENT</div><b>↓</b><div class="arch-node">API GATEWAY · ROUTING · EDGE POLICIES</div><b>↓</b><div class="arch-row"><div class="arch-node">PATIENT API</div><div class="arch-node">APPOINTMENT API</div><div class="arch-node">BILLING API</div><div class="arch-node">LAB API</div></div></div><p>A gateway does not replace authorization inside each service. Services must validate trusted identity context and enforce resource-level policy independently.</p></section>
+<section class="chapter"><p class="label">PART 15</p><h2>WEBHOOK SIGNATURE VERIFICATION</h2><p>Never mark an invoice paid merely because an incoming JSON body says <code>"status": "SUCCESS"</code>. Verify the provider's signature using the exact raw request bytes and its documented signing algorithm.</p><p>Conceptually: \[\text{Signature}=\operatorname{HMAC}(secret, rawBody)\]</p><pre><code>import crypto from "node:crypto";
+
+function verifyWebhook(rawBody: Buffer, receivedHex: string, secret: string) {
+  if (!/^[0-9a-f]{64}$/i.test(receivedHex)) return false;
+  const expected = crypto.createHmac("sha256", secret)
+    .update(rawBody).digest();
+  const received = Buffer.from(receivedHex, "hex");
+  return received.length === expected.length &&
+    crypto.timingSafeEqual(received, expected);
+}</code></pre><p>This is an HMAC-SHA256 example only. Follow the provider's exact signature format, encoding, timestamp and key-rotation rules. Verify timestamps, reject replays, deduplicate event IDs, validate amount/currency/order and independently retrieve payment state when required.</p><pre><code>// Register raw-body webhook before express.json()
+app.post("/api/webhooks/payment",
+  express.raw({ type: "application/json" }),
+  paymentWebhookHandler
+);
+app.use(express.json());</code></pre><p>Make processing idempotent with a unique provider event or transaction ID and a database transaction. Never log secrets or full sensitive payloads.</p></section>
+<section class="chapter"><p class="label">PART 16</p><h2>ZERO-TRUST SECURITY &amp; LEAST PRIVILEGE</h2><p>Do not trust a request because it came from an internal network or an already-authenticated browser. Re-evaluate identity, permission, resource relationship, context and policy for every sensitive action.</p><ul><li>Doctors access only authorized patient records.</li><li>Billing staff cannot edit laboratory results without explicit permission.</li><li>Receptionists cannot alter payment state.</li><li>Privileged actions are audited.</li><li>Terminated staff sessions and credentials are revoked promptly.</li></ul><div class="callout"><strong>Least privilege:</strong> each identity receives only the access required for its current work. Deny by default and grant narrowly.</div></section>
+<section class="chapter"><p class="label">PART 17</p><h2>INPUT VALIDATION WITH ZOD</h2><pre><code>npm install zod</code></pre><pre><code>import { z } from "zod";
+
+const paymentSchema = z.object({
+  invoiceId: z.string().uuid(),
+  amount: z.number().positive(),
+  paymentMethod: z.enum(["CASH", "CARD", "UPI"])
+});
+
+const parsed = paymentSchema.safeParse(req.body);
+if (!parsed.success) {
+  return res.status(400).json({
+    message: "Invalid request",
+    errors: parsed.error.issues
+  });
+}</code></pre><p>Validation checks shape, type and constraints. It does not prove the invoice exists or that the caller may collect payment. Load the invoice, verify amount/currency and account status, authorize the action, then record it transactionally. Never accept client-supplied <code>status: "PAID"</code> as proof of payment.</p></section>
+<section class="chapter"><p class="label">PART 18</p><h2>SECURE HTTP HEADERS</h2><pre><code>npm install helmet</code></pre><pre><code>import helmet from "helmet";
+app.use(helmet());</code></pre><p>Review Content Security Policy, HSTS, Referrer-Policy, X-Content-Type-Options and frame protections for your deployment. Test CSP against actual scripts, fonts and integrations before enforcing it. Always deploy behind correctly configured HTTPS and avoid leaking stack traces or internal headers.</p></section>
+<section class="chapter"><p class="label">PART 19</p><h2>BUILD A SAFE LOGIN FLOW</h2><p>A login handler must validate input, apply abuse controls, verify the password hash, check account status, establish a session or refresh-token family, and record a security event.</p><pre><code>const user = await prisma.user.findUnique({ where: { email } });
+
+if (!user || !(await argon2.verify(user.passwordHash, password))) {
+  return res.status(401).json({ message: "Invalid email or password" });
+}
+if (user.disabledAt) {
+  return res.status(401).json({ message: "Invalid email or password" });
+}
+
+// Create a server-side session / refresh-token family here.
+// Return only the approved credential or set the secure cookie.
+</code></pre><p>This is an outline, not a complete production handler. Use generic login errors, MFA where appropriate, audit logging, secure cookie or token delivery, revocation, safe recovery and monitoring. Never return password hashes or internal security fields.</p></section>
+<section class="chapter"><p class="label">PART 20</p><h2>MULTI-FACTOR AUTHENTICATION</h2><p>MFA requires an additional proof beyond a password. Options include authenticator-app TOTP, hardware security keys, passkeys and approved push authentication. Prefer phishing-resistant passkeys or security keys for privileged users when feasible.</p><p>\[\operatorname{TOTP}=\operatorname{HOTP}(K,T)\]</p><p>Protect enrollment, reset and removal with reauthentication. Store shared TOTP secrets encrypted with managed keys, provide securely generated recovery codes, and monitor changes to MFA settings.</p></section>
+<section class="chapter"><p class="label">PART 21</p><h2>SECURITY TESTING</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Test case</th><th>Expected result</th></tr></thead><tbody><tr><td>Missing, expired or invalid token</td><td>401 Unauthorized</td></tr><tr><td>Missing permission</td><td>403 Forbidden (or policy-based 404)</td></tr><tr><td>Unassigned patient access</td><td>Denied and audited</td></tr><tr><td>Invalid payment amount</td><td>400 Bad Request</td></tr><tr><td>Replayed webhook event</td><td>No duplicate payment effect</td></tr><tr><td>Reused refresh token</td><td>Reuse policy applied</td></tr><tr><td>Excessive login attempts</td><td>Rate limited</td></tr></tbody></table></div><pre><code>it("blocks unauthenticated patient access", async () => {
+  const response = await request(app).get("/api/patients/100");
+  expect(response.status).toBe(401);
+});
+
+it("denies a doctor access to an unassigned patient", async () => {
+  const response = await request(app)
+    .get("/api/patients/999")
+    .set("Authorization", `Bearer ${doctorToken}`);
+  expect([403, 404]).toContain(response.status);
+});</code></pre><p>Test both allowed and denied paths, tenant boundaries, exports, attachments, background jobs and race conditions. Use synthetic patient data in tests.</p></section>
+<section class="chapter"><p class="label">PART 22</p><h2>MATHEMATICS — PASSWORD ENTROPY</h2><p>For a uniformly random password of length \(L\) drawn independently from \(N\) possible characters, theoretical entropy is:</p><p>\[H=L\times\log_2(N)\]</p><p>For 12 characters selected uniformly from 72 possibilities:</p><p>\[H=12\times\log_2(72)\approx74.04\text{ bits}\]</p><p>This estimate assumes genuinely random independent choices. Human-created passwords are usually less predictable in theory because people use patterns. Use a password manager and generated passwords.</p></section>
+<section class="chapter" id="lab"><p class="label">PART 23 · INTERACTIVE LAB</p><h2>EXPLORE PASSWORD ENTROPY</h2><p>Change password length and character set. This calculator estimates theoretical entropy only; it does not measure the strength of a real password.</p><div class="calculator"><label for="entropyLength">Password length: <strong id="entropyLengthValue">12</strong></label><input id="entropyLength" type="range" min="1" max="40" value="12"><label for="entropyCharset">Character set</label><select id="entropyCharset"><option value="26">26 lowercase letters</option><option value="52">52 uppercase + lowercase letters</option><option value="62">Letters + digits (62)</option><option value="72" selected>Letters + digits + 10 symbols (72)</option><option value="94">94 printable non-space characters</option></select><div class="calc-results"><div><span>Theoretical entropy</span><strong id="entropyBits">74.0 bits</strong></div><div><span>Possible combinations</span><strong id="entropyCombinations">—</strong></div><div><span>Character choices</span><strong id="entropyChoices">72</strong></div></div><p class="calc-note" id="entropyFormula">H = 12 × log₂(72) ≈ 74.0 bits</p></div>
+<h3>Production API security checklist</h3><p id="checklistCount">0/18 complete</p><div class="progress-track"><span id="checklistBar"></span></div><div class="homework-list" id="securityChecklist">
+<label class="homework-item"><input type="checkbox" data-security><span>Hash passwords with Argon2id</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Use HTTPS everywhere</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Validate JWT signature, issuer, audience and expiry</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Implement secure refresh-token rotation</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Support session revocation and logout</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Enforce RBAC and resource-level authorization</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Validate all incoming data</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Configure restrictive CORS policies</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Protect cookie-authenticated endpoints against CSRF</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Apply distributed rate limiting</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Verify payment webhook signatures</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Make payment processing idempotent</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Use secure HTTP headers</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Protect secrets and encryption keys</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Audit sensitive patient-record access</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Use MFA for privileged accounts</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Monitor failed logins and suspicious activity</span></label>
+<label class="homework-item"><input type="checkbox" data-security><span>Test authorization boundaries automatically</span></label>
+</div><button type="button" class="reset-homework" id="resetSecurity">Reset checklist</button></section>
+<section class="chapter" id="exam"><p class="label">PART 24 · FINAL ASSESSMENT</p><h2>10-QUESTION SECURITY ASSESSMENT</h2><p id="examIntro">0/10 answered · Pass mark: 7/10</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What is authentication?</strong><label><input type="radio" name="q1" value="a"> Checking what a user can do</label><label><input type="radio" name="q1" value="b"> Verifying who a user is</label><label><input type="radio" name="q1" value="c"> Encrypting database records</label><label><input type="radio" name="q1" value="d"> Deleting a session</label></div>
+<div class="question" data-answer="c"><strong>2. Should a normal signed JWT contain patient medical records?</strong><label><input type="radio" name="q2" value="a"> Yes, always</label><label><input type="radio" name="q2" value="b"> Only if the token is short-lived</label><label><input type="radio" name="q2" value="c"> No, it is not encrypted by default</label><label><input type="radio" name="q2" value="d"> Only for doctors</label></div>
+<div class="question" data-answer="a"><strong>3. What is refresh-token rotation?</strong><label><input type="radio" name="q3" value="a"> Replacing a refresh token after use and invalidating the previous one</label><label><input type="radio" name="q3" value="b"> Extending every token forever</label><label><input type="radio" name="q3" value="c"> Sharing one token among all users</label><label><input type="radio" name="q3" value="d"> Changing the JWT algorithm on every request</label></div>
+<div class="question" data-answer="b"><strong>4. What does RBAC stand for?</strong><label><input type="radio" name="q4" value="a"> Redis Backend Access Cache</label><label><input type="radio" name="q4" value="b"> Role-Based Access Control</label><label><input type="radio" name="q4" value="c"> Remote Browser Authentication Control</label><label><input type="radio" name="q4" value="d"> Random Backend API Credentials</label></div>
+<div class="question" data-answer="b"><strong>5. What does resource-level authorization check?</strong><label><input type="radio" name="q5" value="a"> Only whether a user is logged in</label><label><input type="radio" name="q5" value="b"> Whether the user can access this specific resource</label><label><input type="radio" name="q5" value="c"> Whether the page is colorful</label><label><input type="radio" name="q5" value="d"> Whether the database is online</label></div>
+<div class="question" data-answer="a"><strong>6. What is CSRF?</strong><label><input type="radio" name="q6" value="a"> An attack that tricks a browser into making an unwanted authenticated request</label><label><input type="radio" name="q6" value="b"> A database index</label><label><input type="radio" name="q6" value="c"> A password hashing algorithm</label><label><input type="radio" name="q6" value="d"> A WebSocket protocol</label></div>
+<div class="question" data-answer="b"><strong>7. What does CORS control?</strong><label><input type="radio" name="q7" value="a"> Database transactions</label><label><input type="radio" name="q7" value="b"> Which origins browser code may access through cross-origin requests</label><label><input type="radio" name="q7" value="c"> Password complexity</label><label><input type="radio" name="q7" value="d"> Queue retries</label></div>
+<div class="question" data-answer="b"><strong>8. Why verify a payment webhook signature?</strong><label><input type="radio" name="q8" value="a"> To make JSON smaller</label><label><input type="radio" name="q8" value="b"> To confirm the request matches the provider's signing mechanism</label><label><input type="radio" name="q8" value="c"> To create a JWT</label><label><input type="radio" name="q8" value="d"> To avoid using HTTPS</label></div>
+<div class="question" data-answer="a"><strong>9. What is the purpose of rate limiting?</strong><label><input type="radio" name="q9" value="a"> Restricting request frequency</label><label><input type="radio" name="q9" value="b"> Encrypting passwords</label><label><input type="radio" name="q9" value="c"> Creating database indexes</label><label><input type="radio" name="q9" value="d"> Refreshing tokens</label></div>
+<div class="question" data-answer="b"><strong>10. What is least privilege?</strong><label><input type="radio" name="q10" value="a"> Give everyone administrator access</label><label><input type="radio" name="q10" value="b"> Give each user only the permissions required for their work</label><label><input type="radio" name="q10" value="c"> Disable all authentication</label><label><input type="radio" name="q10" value="d"> Store all credentials in the frontend</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div></form><p id="examResult" class="exam-result" aria-live="polite">Your result will appear here.</p></section>
+<section class="chapter"><p class="label">PART 25 · FINAL REVISION</p><h2>THE SECURITY ENGINEERING RULES</h2><ul><li>Hash passwords with Argon2id.</li><li>Validate JWT signatures, claims and expiry.</li><li>Rotate and revoke refresh tokens and sessions.</li><li>Enforce role and resource-level authorization.</li><li>Use OIDC correctly with OAuth 2.0 and PKCE.</li><li>Protect cookie flows against CSRF and configure CORS narrowly.</li><li>Rate-limit abuse with shared infrastructure.</li><li>Verify raw webhook signatures and prevent replay.</li><li>Validate input, audit sensitive access and test denial paths.</li><li>Use MFA, least privilege, secure secrets and monitoring.</li></ul><div class="callout"><strong>Never trust the browser. Never trust an unverified token. Never trust an unverified webhook. A user's role alone must never grant access to every patient record.</strong></div><h3>NEXT LESSON — 060</h3><p>Advanced Software Architecture &amp; Design Patterns: Clean Architecture, SOLID, Dependency Injection, Repository Pattern, Unit of Work, Domain-Driven Design, CQRS, Hexagonal Architecture and maintainable hospital systems.</p><a class="btn btn-primary" href="lesson-060.html">Continue to Lesson 060 <span>↗</span></a><p><a href="../campus.html#curriculum">← Back to the curriculum</a></p></section>
+</main></body></html>
