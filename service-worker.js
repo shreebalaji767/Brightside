@@ -58,6 +58,9 @@ const CORE = [
   "./lessons/lesson-054.html","./lessons/lesson-054.css","./lessons/lesson-054.js",
   "./lessons/lesson-055.html","./lessons/lesson-055.css","./lessons/lesson-055.js",
   "./lessons/lesson-056.html","./lessons/lesson-056.css","./lessons/lesson-056.js",
+  "./lessons/lesson-057.html","./lessons/lesson-057.css","./lessons/lesson-057.js",
+  "./lessons/lesson-058.html","./lessons/lesson-058.css","./lessons/lesson-058.js",
+  "./lessons/lesson-059.html","./lessons/lesson-059.css","./lessons/lesson-059.js",
   "./lesson.js"
 ];
 
