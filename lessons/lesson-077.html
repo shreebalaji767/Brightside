@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 077: browser rendering, event loop, long tasks, Web Workers, memory management, React rendering, virtualization, code splitting and performance engineering.">
+<title>Lesson 077 — Frontend Performance Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-077.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-077.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-076.html" class="back-link">← Lesson 076</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 077</p><h1>Advanced Frontend Performance Engineering, Web Workers, Memory Management &amp; Browser Runtime Optimization</h1><p>Make JavaScript applications fast, responsive, memory-efficient and scalable—even when they handle demanding dashboards and large datasets.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>Browser Internals</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · WHY PERFORMANCE MATTERS</p><h2>FAST IS A FEATURE</h2><p>Imagine a hospital dashboard with 50,000 synthetic patient records, appointments, doctors, charts, search and billing calculations. If typing freezes, scrolling stutters or memory grows without limit, the interface is not production-ready.</p><p>Frontend performance is a system property. Network delivery, JavaScript execution, rendering, memory, data volume and device capability all contribute. First measure the bottleneck; then choose the smallest effective change.</p><div class="callout"><b>Engineering rule:</b> Never optimize by intuition alone. Record a baseline, change one important factor, and measure again on representative devices.</div></section>
+<section class="chapter"><p class="label">02 · BROWSER RENDERING PIPELINE</p><h2>FROM HTML TO PIXELS</h2><ol><li><b>HTML parsing:</b> creates the DOM tree.</li><li><b>CSS parsing:</b> creates CSS rule structures (CSSOM).</li><li><b>Style calculation:</b> determines computed styles.</li><li><b>Layout:</b> calculates geometry and positions.</li><li><b>Paint:</b> records drawing operations.</li><li><b>Compositing:</b> combines layers for display.</li></ol><p>This is a useful simplified model; browsers can pipeline and parallelize parts of the work. Changing width or height can trigger layout. Transform and opacity may be composited efficiently, but layers consume memory and performance must still be profiled.</p><pre><code>// Geometry change may require layout
+element.style.width = "500px";
+
+// Often eligible for compositor handling
+element.style.transform = "translateX(20px)";</code></pre></section>
+<section class="chapter"><p class="label">03 · EVENT LOOP AND TASK QUEUES</p><h2>WHY SYNCHRONOUS WORK BLOCKS THE UI</h2><p>JavaScript execution uses a call stack. Browser tasks, promise microtasks and rendering opportunities are coordinated by the event loop. After a task completes, the browser drains the microtask queue before moving on, subject to scheduling rules.</p><pre><code>console.log("Start");
+setTimeout(() => console.log("Timer"), 0);
+Promise.resolve().then(() => console.log("Promise"));
+console.log("End");
+
+// Start, End, Promise, Timer</code></pre><p>A timer delay of zero does not mean immediate execution. It makes the callback eligible for a later task.</p><pre><code>console.log(1);
+setTimeout(() => console.log(2), 0);
+Promise.resolve().then(() => console.log(3));
+Promise.resolve().then(() => {
+  console.log(4);
+  queueMicrotask(() => console.log(5));
+});
+console.log(6);
+
+// 1, 6, 3, 4, 5, 2</code></pre></section>
+<section class="chapter"><p class="label">04 · LONG TASKS AND FRAME BUDGETS</p><h2>KEEP THE MAIN THREAD AVAILABLE</h2><p>A long task is a main-thread task lasting more than 50 ms. It can delay input handling and rendering. At 60 Hz, a frame interval is approximately:</p><div class="formula">1000 ÷ 60 = 16.67 ms per frame</div><p>This is a frame interval, not a guarantee that all application JavaScript gets 16.67 ms; style, layout, paint and browser work also need time. A 100 ms synchronous loop can block several frame opportunities.</p><pre><code>// Deliberately expensive: do not run this on a real UI thread
+function expensiveCalculation(limit) {
+  let total = 0;
+  for (let i = 0; i &lt; limit; i++) total += i;
+  return total;
+}</code></pre></section>
+<section class="chapter"><p class="label">05 · CHUNKING AND YIELDING</p><h2>BREAK WORK INTO SCHEDULABLE PIECES</h2><pre><code>async function yieldToBrowser() {
+  if (globalThis.scheduler?.yield) {
+    await globalThis.scheduler.yield();
+  } else {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+
+async function processInChunks(items, chunkSize = 500) {
+  const output = [];
+  for (let i = 0; i &lt; items.length; i += chunkSize) {
+    const chunk = items.slice(i, i + chunkSize);
+    output.push(...chunk.map(item => ({
+      ...item,
+      normalizedName: item.name.toLowerCase()
+    })));
+    await yieldToBrowser();
+  }
+  return output;
+}</code></pre><p>Chunking helps when work can be divided into independent batches. Choose a chunk size by measurement. For sustained CPU-heavy work, a Worker is usually a better fit.</p></section>
+<section class="chapter"><p class="label">06 · WEB WORKERS</p><h2>MOVE CPU-HEAVY WORK OFF THE UI THREAD</h2><p>A dedicated Web Worker runs in a separate execution context. It cannot directly access the page DOM. The main thread and worker exchange messages using structured cloning or transferable objects.</p><h3>patient-worker.js</h3><pre><code>self.addEventListener("message", event => {
+  const { patients, query, requestId } = event.data;
+  try {
+    const q = query.trim().toLowerCase();
+    const results = patients.filter(patient =>
+      patient.name.toLowerCase().includes(q)
+    );
+    self.postMessage({ requestId, results });
+  } catch (error) {
+    self.postMessage({
+      requestId,
+      error: error instanceof Error ? error.message : "Worker failed"
+    });
+  }
+});</code></pre><h3>React integration pattern</h3><pre><code>const worker = new Worker(
+  new URL("./patient-worker.js", import.meta.url),
+  { type: "module" }
+);
+
+worker.addEventListener("message", handleWorkerMessage);
+worker.addEventListener("error", handleWorkerError);
+worker.addEventListener("messageerror", handleMessageError);
+
+worker.postMessage({ patients, query, requestId });
+
+return () => {
+  worker.removeEventListener("message", handleWorkerMessage);
+  worker.removeEventListener("error", handleWorkerError);
+  worker.removeEventListener("messageerror", handleMessageError);
+  worker.terminate();
+};</code></pre><p>Workers suit parsing, image processing, search indexing and expensive calculations. They are usually unnecessary for tiny tasks or network-waiting operations. Include error handling, request identifiers and cleanup.</p></section>
+<section class="chapter"><p class="label">07 · STRUCTURED CLONE AND TRANSFERABLES</p><h2>MOVE LARGE BINARY BUFFERS EFFICIENTLY</h2><p>Ordinary postMessage data is structured-cloned. For transferable resources such as ArrayBuffer, ownership can be transferred instead of copying the underlying bytes.</p><pre><code>const buffer = new ArrayBuffer(1024 * 1024);
+worker.postMessage(buffer, [buffer]);
+// The sender's ArrayBuffer is detached after transfer.</code></pre><p>SharedArrayBuffer enables shared memory but requires cross-origin isolation in browsers and careful synchronization with Atomics. Shared memory creates race-condition risks; use it only when justified.</p></section>
+<section class="chapter"><p class="label">08 · MEMORY AND GARBAGE COLLECTION</p><h2>REACHABILITY DETERMINES WHAT CAN BE RECLAIMED</h2><p>JavaScript engines allocate memory for objects, arrays, functions and other values. Garbage collectors can reclaim objects that are no longer reachable from program roots. Becoming unreachable makes an object eligible for collection; collection timing is not immediate or guaranteed.</p><pre><code>let patient = { name: "Aarav", age: 35 };
+patient = null; // original object can be collected if no references remain</code></pre><p>Memory leaks occur when references are unintentionally retained—for example, event listeners, timers, subscriptions, caches, detached DOM nodes or long-lived closures.</p><pre><code>function mountDashboard() {
+  const largeData = new Array(100000).fill("synthetic");
+  function onResize() { console.log(largeData.length); }
+  window.addEventListener("resize", onResize);
+  return () => window.removeEventListener("resize", onResize);
+}</code></pre><p>Call the returned cleanup function when the dashboard is disposed. In React, return cleanup from effects.</p></section>
+<section class="chapter"><p class="label">09 · RESOURCE CLEANUP</p><h2>EVERY RESOURCE NEEDS A LIFECYCLE</h2><table class="lesson-table"><thead><tr><th>Resource</th><th>Cleanup</th></tr></thead><tbody><tr><td>Event listener</td><td>removeEventListener</td></tr><tr><td>Timer</td><td>clearTimeout / clearInterval</td></tr><tr><td>WebSocket</td><td>close()</td></tr><tr><td>Object URL</td><td>URL.revokeObjectURL()</td></tr><tr><td>Fetch request</td><td>AbortController.abort()</td></tr><tr><td>Subscription</td><td>unsubscribe()</td></tr><tr><td>Worker</td><td>terminate()</td></tr><tr><td>Cache</td><td>Bound size and evict old entries</td></tr></tbody></table><pre><code>const controller = new AbortController();
+const timeout = setTimeout(() => controller.abort(), 10000);
+try {
+  const response = await fetch("/api/demo-patients", {
+    signal: controller.signal
+  });
+  if (!response.ok) throw new Error("Request failed");
+  return await response.json();
+} finally {
+  clearTimeout(timeout);
+}</code></pre></section>
+<section class="chapter"><p class="label">10 · MEMORY ESTIMATION</p><h2>DATA VOLUME HAS A COST</h2><p>Suppose 20,000 synthetic objects average an estimated 500 bytes each. With a rough 30% allowance for additional structures:</p><div class="formula">20,000 × 500 × 1.3 = 13,000,000 bytes ≈ 13 MB</div><p>At 200,000 records the same rough model gives about 130 MB. This is only a planning estimate: engine object layouts, strings, indexes, arrays and duplicate representations vary widely. Use heap snapshots and real measurements rather than treating the estimate as a browser guarantee.</p><p>Prefer server-side filtering, pagination, virtualization and bounded caches over loading every record into memory.</p></section>
+<section class="chapter"><p class="label">11 · REACT RENDERING</p><h2>RE-RENDERING IS NORMAL; EXPENSIVE WORK IS THE TARGET</h2><p>State changes cause React components to render. A parent render can cause child components to render again. Optimize only after profiling identifies meaningful wasted work.</p><pre><code>import { memo, useMemo, useCallback } from "react";
+
+const PatientRow = memo(function PatientRow({ patient, onSelect }) {
+  return &lt;button onClick={() => onSelect(patient.id)}&gt;
+    {patient.name}
+  &lt;/button&gt;;
+});
+
+function PatientPanel({ patients, query, onSelect }) {
+  const visible = useMemo(() => {
+    const q = query.toLowerCase();
+    return patients.filter(p => p.name.toLowerCase().includes(q));
+  }, [patients, query]);
+
+  const select = useCallback(id => onSelect(id), [onSelect]);
+  return visible.map(patient => (
+    &lt;PatientRow key={patient.id} patient={patient} onSelect={select} /&gt;
+  ));
+}</code></pre><p><code>memo</code> compares props; newly created object/function references can defeat shallow comparison. <code>useMemo</code> and <code>useCallback</code> are performance optimizations, not correctness guarantees. They also add complexity and should be used when they avoid measured work.</p></section>
+<section class="chapter"><p class="label">12 · RESPONSIVE REACT SCHEDULING</p><h2>KEEP URGENT INPUTS RESPONSIVE</h2><p><code>useDeferredValue</code> lets a slower part of the UI lag behind an urgent value. <code>useTransition</code> marks state updates as non-urgent so React can prioritize more urgent work.</p><pre><code>const [query, setQuery] = useState("");
+const deferredQuery = useDeferredValue(query);
+
+const results = useMemo(() => filterPatients(patients, deferredQuery),
+  [patients, deferredQuery]);</code></pre><pre><code>const [isPending, startTransition] = useTransition();
+
+function applyResults(nextResults) {
+  startTransition(() => setResults(nextResults));
+}</code></pre><p>These APIs do not move CPU calculations to another thread. Use a Worker for CPU-heavy processing and measure whether deferred rendering improves the interaction.</p></section>
+<section class="chapter"><p class="label">13 · VIRTUALIZATION</p><h2>RENDER THE WINDOW, NOT THE ENTIRE DATASET</h2><p>A list of 100,000 DOM rows is expensive when a user can see only a few dozen. Virtualization renders the visible window plus a small overscan buffer. Install <code>@tanstack/react-virtual</code> for a maintained implementation.</p><pre><code>const virtualizer = useVirtualizer({
+  count: patients.length,
+  getScrollElement: () => parentRef.current,
+  estimateSize: () => 52,
+  overscan: 5
+});</code></pre><p>Render the virtual items in a scroll container using the virtualizer's measured offsets and total size. Stable row keys matter. Test keyboard navigation, focus retention, screen-reader semantics and row indexes. For accessible data tables, choose a virtualization strategy that preserves table semantics or offer pagination.</p></section>
+<section class="chapter"><p class="label">14 · CODE SPLITTING AND TREE SHAKING</p><h2>LOAD CODE WHEN IT IS NEEDED</h2><pre><code>const BillingPage = lazy(() => import("./BillingPage"));
+
+&lt;Suspense fallback={&lt;p&gt;Loading billing…&lt;/p&gt;}&gt;
+  &lt;BillingPage /&gt;
+&lt;/Suspense&gt;</code></pre><p>Route-based splitting can keep rarely used reports or administration code out of the initial bundle. Tree shaking removes unused exports when module structure and bundler configuration permit it. Analyze production output; a smaller bundle is useful when it improves real user experience. Frontend route hiding is not authorization—enforce permissions on the backend.</p></section>
+<section class="chapter"><p class="label">15 · IMAGES, FONTS AND ASSETS</p><h2>DELIVER THE RIGHT RESOURCE AT THE RIGHT SIZE</h2><pre><code>&lt;img
+  src="/images/report-800.webp"
+  srcset="/images/report-400.webp 400w, /images/report-800.webp 800w"
+  sizes="(max-width: 600px) 100vw, 50vw"
+  width="800" height="450"
+  loading="lazy"
+  alt="Synthetic report preview"
+/&gt;</code></pre><p>Use modern compressed formats, responsive dimensions and explicit width/height to reserve layout space. Lazy-load below-the-fold images, not the primary image needed for LCP. Subset fonts and use appropriate <code>font-display</code> behavior.</p></section>
+<section class="chapter"><p class="label">16 · CORE WEB VITALS</p><h2>MEASURE REAL USER EXPERIENCE</h2><table class="lesson-table"><thead><tr><th>Metric</th><th>Measures</th><th>Good threshold</th></tr></thead><tbody><tr><td>LCP</td><td>Loading performance</td><td>≤ 2.5 s</td></tr><tr><td>INP</td><td>Interaction responsiveness</td><td>≤ 200 ms</td></tr><tr><td>CLS</td><td>Visual stability</td><td>≤ 0.1</td></tr></tbody></table><p>These are “good” thresholds at the 75th percentile of page visits, evaluated separately for mobile and desktop. LCP can suffer from slow server response and oversized assets. INP can suffer from long handlers and expensive rendering. CLS can result from images or embeds without reserved dimensions.</p></section>
+<section class="chapter"><p class="label">17 · PERFORMANCE API</p><h2>TIME THE OPERATION YOU CARE ABOUT</h2><pre><code>performance.mark("search-start");
+const results = patients.filter(p => p.name.includes("Aarav"));
+performance.mark("search-end");
+performance.measure("patient-search", "search-start", "search-end");
+
+const measure = performance.getEntriesByName("patient-search").at(-1);
+console.log(measure?.duration);</code></pre><pre><code>if (PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
+  const observer = new PerformanceObserver(list => {
+    for (const entry of list.getEntries()) {
+      console.log("Main-thread long task:", entry.duration);
+    }
+  });
+  observer.observe({ type: "longtask", buffered: true });
+}</code></pre><p>Long-task observation support varies. Use Chrome DevTools Performance, Memory, Network, Lighthouse and React Profiler to identify causes, then repeat the same workflow after changes.</p></section>
+<section class="chapter"><p class="label">18 · PERFORMANCE MATHEMATICS</p><h2>MODEL SPEEDUP AND BOTTLENECKS</h2><p><b>Frame interval:</b> 1000 / 60 ≈ 16.67 ms.</p><p><b>Virtualization illustration:</b> 100,000 rows × 0.08 ms = 8,000 ms of simplified cumulative work. Forty mounted rows × 0.08 ms = 3.2 ms. Actual DOM and browser costs are not constant per row.</p><p><b>Transfer time:</b> a 2 MB bundle is 16 megabits. At 4 Mbps, ideal transfer time is 4 seconds before latency and other overhead. A 500 KB bundle is 4 megabits, or 1 second under the same assumptions.</p><p><b>Improvement:</b> reducing 800 ms to 200 ms is (800 − 200) / 800 × 100 = 75%.</p><p><b>Amdahl's Law:</b></p><div class="formula">Speedup = 1 ÷ ((1 − P) + P/N)</div><p>If 80% is parallelizable across four workers: 1 ÷ (0.2 + 0.8/4) = 2.5× theoretical speedup. Worker startup, messaging and sequential work reduce real gains.</p></section>
+<section class="chapter"><p class="label">19 · PERFORMANCE LAB</p><h2>INTERACTIVE CALCULATORS</h2><div class="calculator"><h3>Optimization improvement</h3><div class="calc-fields"><label>Original duration (ms)<input id="originalMs" type="number" min="0" value="900"></label><label>Optimized duration (ms)<input id="optimizedMs" type="number" min="0" value="200"></label></div><div class="calc-result"><span>Time reduction</span><strong id="improvementResult">77.8%</strong></div></div><div class="calculator"><h3>Virtualization impact</h3><div class="calc-fields"><label>Total rows<input id="totalRows" type="number" min="0" value="100000"></label><label>Visible rows<input id="visibleRows" type="number" min="0" value="40"></label></div><div class="calc-result"><span>Rows not mounted</span><strong id="virtualResult">99.96%</strong></div></div><div class="calculator"><h3>Parallel speedup (Amdahl's Law)</h3><div class="calc-fields"><label>Parallelizable portion (%)<input id="parallelPercent" type="number" min="0" max="100" value="80"></label><label>Worker count<input id="workerCount" type="number" min="1" value="4"></label></div><div class="calc-result"><span>Theoretical speedup</span><strong id="amdahlResult">2.50×</strong></div></div></section>
+<section class="chapter" id="homework"><p class="label">20 · ENGINEERING ASSIGNMENT</p><h2>BUILD A HIGH-PERFORMANCE HOSPITAL TABLE</h2><p>Use synthetic records only. Check off each completed task; progress is saved locally in this browser.</p><div class="project-progress"><strong id="projectCount">0 / 12 completed</strong><div class="progress-track"><span id="projectBar"></span></div><button type="button" id="resetProject">Reset checklist</button></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-project> Generate 10,000 synthetic patient records</label>
+<label class="homework-item"><input type="checkbox" data-project> Build searchable patient results</label>
+<label class="homework-item"><input type="checkbox" data-project> Measure search duration with Performance API</label>
+<label class="homework-item"><input type="checkbox" data-project> Compare normal rendering with virtualization</label>
+<label class="homework-item"><input type="checkbox" data-project> Move expensive processing into a Web Worker</label>
+<label class="homework-item"><input type="checkbox" data-project> Handle worker errors and terminate it on cleanup</label>
+<label class="homework-item"><input type="checkbox" data-project> Add debounced server-side search</label>
+<label class="homework-item"><input type="checkbox" data-project> Profile React renders</label>
+<label class="homework-item"><input type="checkbox" data-project> Add route-based code splitting</label>
+<label class="homework-item"><input type="checkbox" data-project> Inspect production bundle size</label>
+<label class="homework-item"><input type="checkbox" data-project> Find and fix a simulated memory leak</label>
+<label class="homework-item"><input type="checkbox" data-project> Record LCP, INP and CLS before and after</label>
+</div><p><b>Privacy:</b> never use real patient information in this lab or in performance logs.</p></section>
+<section class="chapter" id="exam"><p class="label">21 · KNOWLEDGE TEST</p><h2>LESSON 077 FINAL EXAM</h2><p>Answer all 10 questions. Pass mark: 7/10.</p><form id="examForm">
+<div class="question" data-answer="b"><h3>1. What is the approximate frame interval at 60 Hz?</h3><label><input type="radio" name="q1" value="a"> 1 ms</label><label><input type="radio" name="q1" value="b"> 16.67 ms</label><label><input type="radio" name="q1" value="c"> 100 ms</label><label><input type="radio" name="q1" value="d"> 1000 ms</label></div>
+<div class="question" data-answer="a"><h3>2. What is a long task?</h3><label><input type="radio" name="q2" value="a"> A main-thread task longer than 50 ms</label><label><input type="radio" name="q2" value="b"> Any network request</label><label><input type="radio" name="q2" value="c"> A one-second CSS animation</label><label><input type="radio" name="q2" value="d"> A database backup</label></div>
+<div class="question" data-answer="b"><h3>3. Can a dedicated Web Worker directly manipulate the page DOM?</h3><label><input type="radio" name="q3" value="a"> Yes, always</label><label><input type="radio" name="q3" value="b"> No</label><label><input type="radio" name="q3" value="c"> Only through React</label><label><input type="radio" name="q3" value="d"> Only in Chrome</label></div>
+<div class="question" data-answer="a"><h3>4. What does virtualization do?</h3><label><input type="radio" name="q4" value="a"> Renders the visible window of a large list</label><label><input type="radio" name="q4" value="b"> Encrypts browser data</label><label><input type="radio" name="q4" value="c"> Loads every row immediately</label><label><input type="radio" name="q4" value="d"> Converts JS into CSS</label></div>
+<div class="question" data-answer="c"><h3>5. When can garbage collection reclaim an object?</h3><label><input type="radio" name="q5" value="a"> Immediately after assignment</label><label><input type="radio" name="q5" value="b"> Only after page refresh</label><label><input type="radio" name="q5" value="c"> When it is no longer reachable</label><label><input type="radio" name="q5" value="d"> Whenever a variable is declared</label></div>
+<div class="question" data-answer="b"><h3>6. What is a common memory leak cause?</h3><label><input type="radio" name="q6" value="a"> Semantic HTML</label><label><input type="radio" name="q6" value="b"> Forgotten event listeners</label><label><input type="radio" name="q6" value="c"> CSS Grid</label><label><input type="radio" name="q6" value="d"> Button elements</label></div>
+<div class="question" data-answer="c"><h3>7. Which React API marks updates as non-urgent?</h3><label><input type="radio" name="q7" value="a"> useEffect</label><label><input type="radio" name="q7" value="b"> useRef</label><label><input type="radio" name="q7" value="c"> useTransition</label><label><input type="radio" name="q7" value="d"> createContext</label></div>
+<div class="question" data-answer="c"><h3>8. Which Core Web Vital measures interaction responsiveness?</h3><label><input type="radio" name="q8" value="a"> CLS</label><label><input type="radio" name="q8" value="b"> LCP</label><label><input type="radio" name="q8" value="c"> INP</label><label><input type="radio" name="q8" value="d"> DNS</label></div>
+<div class="question" data-answer="a"><h3>9. What does code splitting provide?</h3><label><input type="radio" name="q9" value="a"> Smaller loadable code chunks</label><label><input type="radio" name="q9" value="b"> Automatic authentication</label><label><input type="radio" name="q9" value="c"> Deletes CSS</label><label><input type="radio" name="q9" value="d"> Prevents all rendering</label></div>
+<div class="question" data-answer="d"><h3>10. What does Amdahl's Law estimate?</h3><label><input type="radio" name="q10" value="a"> CSS contrast</label><label><input type="radio" name="q10" value="b"> Image dimensions</label><label><input type="radio" name="q10" value="c"> Database record counts</label><label><input type="radio" name="q10" value="d"> Theoretical speedup from parallelization</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered · Pass mark: 7/10</p></form></section>
+<section class="next-lesson"><p class="label">LESSON 077 COMPLETE</p><h2>Measure. Optimize. Verify.</h2><p>You have studied browser rendering, event-loop scheduling, Web Workers, memory cleanup, React rendering, virtualization, code splitting, Core Web Vitals, profiling and performance mathematics.</p><a class="back-link" href="lesson-076.html">← Lesson 076</a><a class="next-link" href="lesson-078.html">Next: Lesson 078 →</a><p><b>COMING NEXT:</b> Advanced Frontend Architecture, Micro-Frontends, Module Federation &amp; Large-Scale Application Engineering.</p></section>
+</main></body></html>
