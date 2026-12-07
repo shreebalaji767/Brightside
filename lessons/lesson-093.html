@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 093: production security, Zero Trust, threat modeling, encryption, circuit breakers, disaster recovery and reliability mathematics.">
+<title>Lesson 093 — Production Security & Reliability Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-093.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-093.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body><header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-092.html" class="back-link">← Lesson 092</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 093 OF 100</p><h1>Advanced Production Security & Reliability Engineering: Zero Trust, Threat Modeling, Encryption, Circuit Breakers, Fault Tolerance & Disaster Recovery</h1><p>Protect applications from attacks, prevent data leaks, handle failures and keep critical systems running in production.</p><div class="lesson-meta"><span>JavaScript</span><span>Node.js</span><span>React</span><span>PostgreSQL</span><span>Redis</span><span>Cloud Security</span><span>Probability</span><span>Reliability Engineering</span></div><div class="course-progress"><strong>93 / 100 lessons</strong><span>93% complete · 7 lessons remain · Lesson 100 is the final lesson</span><div class="course-track"><i style="width:93%"></i></div></div></section>
+<section class="chapter"><p class="label">01 · WHY PRODUCTION SECURITY MATTERS</p><h2>PROTECT PEOPLE, DATA AND OPERATIONS</h2><p>A hospital platform may hold patient registrations, appointments, clinical records, billing, staff accounts, laboratory results and pharmacy inventory. A stolen administrator password, cross-tenant API leak, exposed backup, login flood or database outage can cause real harm.</p><p><b>Security</b> protects confidentiality, integrity and availability against unauthorized access, disclosure, modification or destruction. <b>Reliability</b> means the system performs its intended function consistently, including when components fail.</p><div class="diagram">THREAT PREVENTION → DETECTION → CONTAINMENT → RECOVERY → LEARNING</div><p>Use synthetic data for exercises. Real clinical systems require formal risk assessment, professional security review, governance and applicable regulatory compliance.</p></section>
+<section class="chapter"><p class="label">02 · CIA SECURITY TRIAD</p><h2>CONFIDENTIALITY, INTEGRITY, AVAILABILITY</h2><div class="table-wrap"><table><thead><tr><th>Principle</th><th>Meaning</th><th>Hospital example</th></tr></thead><tbody><tr><td>Confidentiality</td><td>Only authorized people can read data</td><td>Reception cannot view restricted clinical notes</td></tr><tr><td>Integrity</td><td>Data remains accurate and trustworthy</td><td>An invoice cannot silently change after payment</td></tr><tr><td>Availability</td><td>Services are accessible when needed</td><td>Appointment service recovers after a server failure</td></tr></tbody></table></div><p>Security controls often support more than one property. For example, signed audit events can help protect integrity and support accountability.</p></section>
+<section class="chapter"><p class="label">03 · THREAT MODELING</p><h2>FIND WEAKNESSES BEFORE ATTACKERS DO</h2><p>Threat modeling is a structured way to identify assets, trust boundaries, entry points, threats, mitigations and residual risks. STRIDE is one useful classification framework.</p><div class="table-wrap"><table><thead><tr><th>STRIDE</th><th>Threat</th><th>Example</th></tr></thead><tbody><tr><td>S — Spoofing</td><td>Pretending to be another identity</td><td>Stolen login credentials</td></tr><tr><td>T — Tampering</td><td>Unauthorized modification</td><td>Changing invoice amounts</td></tr><tr><td>R — Repudiation</td><td>Denying an action</td><td>Missing or unreliable audit trail</td></tr><tr><td>I — Information disclosure</td><td>Exposing private information</td><td>Patient record leakage</td></tr><tr><td>D — Denial of service</td><td>Making a service unavailable</td><td>Excessive API requests</td></tr><tr><td>E — Elevation of privilege</td><td>Gaining excessive permissions</td><td>Reception account gains administrator access</td></tr></tbody></table></div><div class="diagram">BROWSER / STAFF DEVICE → FRONTEND → API GATEWAY → SERVICES → DATABASE<br>　　　　　　　　　　　　　　↘ FILE STORAGE · IDENTITY · PAYMENT PROVIDER<br>Trust boundaries exist at every network and privilege transition.</div><h3>Prioritize risk</h3><p>A simple illustrative score is <code>Risk = Likelihood × Impact</code>. If likelihood is 4/5 and impact is 5/5, score = 20/25. This is a prioritization aid, not a universal standard; document assumptions, exposure, existing controls and uncertainty.</p></section>
+<section class="chapter"><p class="label">04 · ZERO TRUST ARCHITECTURE</p><h2>NEVER TRUST A REQUEST JUST BECAUSE IT IS INSIDE</h2><p>Zero Trust means verifying identity and authorization for each access request, applying least privilege and considering context such as device posture, session risk and resource sensitivity. Network location alone is not proof of trust.</p><ul><li>Verify user and workload identities.</li><li>Authorize the specific action on the specific resource.</li><li>Use short-lived credentials where practical.</li><li>Segment networks and limit service-to-service permissions.</li><li>Monitor important access and revoke compromised sessions.</li></ul><pre><code>const permissions = {
+  receptionist: ["patient:read-basic", "appointment:create", "appointment:read"],
+  doctor: ["patient:read-basic", "clinical:read", "clinical:write", "appointment:read"],
+  administrator: ["user:manage", "system:configure"]
+};
+
+function hasPermission(user, required) {
+  return user?.permissions?.includes(required) ?? false;
+}
+
+const user = {
+  id: "USER-101",
+  permissions: permissions.receptionist
+};
+
+console.log(hasPermission(user, "appointment:read")); // true
+console.log(hasPermission(user, "clinical:write"));   // false</code></pre><p>This is a teaching example. In production, derive permissions from trusted server-side identity and policy data, never from client-submitted role fields.</p><pre><code>function requirePermission(permission) {
+  return (req, res, next) => {
+    const user = req.authenticatedUser;
+    if (!user) return res.status(401).json({ error: "Authentication required" });
+    if (!hasPermission(user, permission)) {
+      return res.status(403).json({ error: "Insufficient permissions" });
+    }
+    next();
+  };
+}
+
+app.get("/appointments", requirePermission("appointment:read"), getAppointments);</code></pre><p><b>401</b> means authentication is missing or invalid. <b>403</b> means the identity is known but the operation is not permitted. Add resource-level checks for ownership, tenant, department and record sensitivity.</p></section>
+<section class="chapter"><p class="label">05 · AUTHENTICATION AND AUTHORIZATION</p><h2>WHO ARE YOU — AND WHAT MAY YOU DO?</h2><p><b>Authentication</b> verifies identity. <b>Authorization</b> decides whether that identity may perform a specific action on a specific resource. A successful login does not grant access to every patient or endpoint.</p><h3>Password storage</h3><p>Never store plaintext passwords. Use a password-hashing algorithm designed for this purpose, such as Argon2id, with a maintained library and sensible parameters.</p><pre><code>import argon2 from "argon2";
+
+const hash = await argon2.hash(password, {
+  type: argon2.argon2id
+});
+
+const valid = await argon2.verify(hash, submittedPassword);</code></pre><p>Hashing is one-way verification, not reversible encryption. Do not invent your own password hashing scheme or use fast general-purpose hashes such as plain SHA-256 for password storage.</p></section>
+<section class="chapter"><p class="label">06 · SESSION AND TOKEN SECURITY</p><h2>PROTECT EVERY AUTHENTICATED REQUEST</h2><p>Common approaches include server-side sessions, secure cookies, short-lived access tokens and rotating refresh tokens. Choose a coherent design and threat model rather than mixing mechanisms casually.</p><pre><code>res.cookie("session", sessionId, {
+  httpOnly: true,
+  secure: true,
+  sameSite: "lax",
+  path: "/",
+  maxAge: 30 * 60 * 1000
+});</code></pre><div class="table-wrap"><table><thead><tr><th>Setting</th><th>Purpose</th></tr></thead><tbody><tr><td>HttpOnly</td><td>Prevents JavaScript from reading the cookie</td></tr><tr><td>Secure</td><td>Restricts cookie transmission to HTTPS</td></tr><tr><td>SameSite</td><td>Controls cross-site cookie sending</td></tr><tr><td>Max-Age</td><td>Sets cookie lifetime</td></tr></tbody></table></div><p>Cookie authentication also needs CSRF defenses appropriate to the architecture. Refresh-token rotation should invalidate old tokens, detect reuse and revoke the affected token family. Avoid storing long-lived sensitive tokens in browser local storage when a safer design is available.</p></section>
+<section class="chapter"><p class="label">07 · SQL INJECTION PREVENTION</p><h2>KEEP DATA SEPARATE FROM SQL CODE</h2><p>Never concatenate untrusted input into SQL statements.</p><pre><code>// UNSAFE — do not do this
+const sql = `SELECT * FROM patients WHERE name = '${req.query.name}'`;
+
+// SAFE — parameterized query
+const result = await db.query(
+  "SELECT id, name FROM patients WHERE name = $1",
+  [req.query.name]
+);</code></pre><p>Also validate inputs, restrict database privileges, avoid exposing raw database errors, use transactions and enforce tenant/resource policies. Parameterization protects values; dynamic identifiers such as column names need allowlists or safe query-builder APIs.</p></section>
+<section class="chapter"><p class="label">08 · CROSS-SITE SCRIPTING</p><h2>RENDER UNTRUSTED CONTENT SAFELY</h2><p>XSS happens when attacker-controlled content is interpreted as executable browser code. React escapes ordinary text rendering by default.</p><pre><code>function PatientNote({ note }) {
+  return &lt;p&gt;{note}&lt;/p&gt;;
+}</code></pre><p>Avoid <code>dangerouslySetInnerHTML</code> with untrusted content. If rich HTML is required, sanitize it with a maintained allowlist-based sanitizer. Add context-aware output encoding, a tested Content Security Policy and dependency controls.</p><pre><code>Content-Security-Policy:
+  default-src 'self';
+  script-src 'self';
+  object-src 'none';
+  base-uri 'self';
+  frame-ancestors 'none';</code></pre><p>This is a starting policy; adapt it to legitimate resources and test in report-only mode before enforcement.</p></section>
+<section class="chapter"><p class="label">09 · CSRF AND CORS</p><h2>DIFFERENT PROBLEMS, DIFFERENT DEFENSES</h2><p><b>CSRF</b> tricks a browser into sending an unwanted authenticated request. Defenses may include CSRF tokens, SameSite cookies, Origin validation and re-authentication for sensitive operations.</p><p><b>CORS</b> controls whether browser JavaScript from one origin may read a response from another origin. It is not authentication and does not stop non-browser clients from calling an API.</p><pre><code>app.use(cors({
+  origin: ["https://hospital.example.com"],
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true
+}));</code></pre><p>Do not combine credentialed requests with a wildcard origin. Allow only trusted origins and required methods/headers.</p></section>
+<section class="chapter"><p class="label">10 · ENCRYPTION</p><h2>PROTECT DATA IN TRANSIT AND AT REST</h2><p><b>In transit:</b> use HTTPS with modern TLS configuration between browsers, services and infrastructure. <b>At rest:</b> protect database disks, object storage and backups; consider application-level encryption for selected highly sensitive fields.</p><p>Symmetric encryption uses the same secret key to encrypt and decrypt. AES-256-GCM provides authenticated encryption: changing ciphertext or its authentication tag causes verification to fail.</p><pre><code>import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+
+function encrypt(plainText, key) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const data = Buffer.concat([cipher.update(plainText, "utf8"), cipher.final()]);
+  return {
+    iv: iv.toString("base64"),
+    tag: cipher.getAuthTag().toString("base64"),
+    data: data.toString("base64")
+  };
+}
+
+function decrypt(payload, key) {
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(payload.iv, "base64"));
+  decipher.setAuthTag(Buffer.from(payload.tag, "base64"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(payload.data, "base64")),
+    decipher.final()
+  ]).toString("utf8");
+}</code></pre><p>Use a cryptographically random 32-byte key, unique random IV per encryption under a given key, and a managed key service. Store key identifiers with ciphertext so keys can be rotated. Never hardcode keys or log plaintext.</p></section>
+<section class="chapter"><p class="label">11 · SECRETS MANAGEMENT</p><h2>KEEP CREDENTIALS OUT OF SOURCE CODE</h2><p>Database passwords, API keys, OAuth secrets, signing keys and encryption keys are production credentials. Never commit real secrets to Git.</p><pre><code>// .env — local development only; keep out of version control
+DATABASE_URL=postgresql://localhost/hospital
+API_SECRET=development-only-placeholder
+
+import "dotenv/config";
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL is required");
+}</code></pre><ul><li>Use managed secret storage in production.</li><li>Scope each credential to one service and environment.</li><li>Rotate compromised or expiring secrets.</li><li>Use short-lived credentials where supported.</li><li>Audit key access and prevent secrets from entering logs.</li><li>Plan recovery access for encryption keys and backups.</li></ul></section>
+<section class="chapter"><p class="label">12 · RATE LIMITING AND ABUSE PREVENTION</p><h2>CONTROL REQUEST RATES AND RESOURCE USE</h2><p>A sudden jump from dozens to tens of thousands of requests per minute can exhaust application workers, database connections and cloud budgets. Rate limiting should be combined with request-size limits, concurrency limits, quotas and abuse detection.</p><pre><code>import rateLimit from "express-rate-limit";
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many attempts. Try again later." }
+});
+
+app.use("/login", loginLimiter);</code></pre><p>For multiple instances, use a shared store such as Redis. Apply appropriate account-based and network-based controls; account for trusted proxies carefully so client IPs cannot be spoofed.</p></section>
+<section class="chapter"><p class="label">13 · CIRCUIT BREAKERS</p><h2>STOP A FAILING DEPENDENCY FROM TAKING DOWN EVERYTHING</h2><p>A circuit breaker protects callers from repeatedly waiting on an unhealthy dependency. <b>CLOSED</b> allows calls; <b>OPEN</b> fails fast; <b>HALF-OPEN</b> permits a limited recovery probe.</p><div class="diagram">CLOSED ── failure threshold reached ──▶ OPEN<br>OPEN ── recovery timeout expires ──▶ HALF-OPEN<br>HALF-OPEN ── successful probe ──▶ CLOSED<br>HALF-OPEN ── failed probe ──▶ OPEN</div><pre><code>class CircuitBreaker {
+  constructor({ threshold = 3, resetTimeout = 5000 } = {}) {
+    this.threshold = threshold;
+    this.resetTimeout = resetTimeout;
+    this.failures = 0;
+    this.state = "CLOSED";
+    this.nextAttempt = 0;
+  }
+
+  async execute(action) {
+    if (this.state === "OPEN") {
+      if (Date.now() < this.nextAttempt) throw new Error("Circuit is open");
+      this.state = "HALF_OPEN";
+    }
+    try {
+      const result = await action();
+      this.failures = 0;
+      this.state = "CLOSED";
+      return result;
+    } catch (error) {
+      this.failures++;
+      if (this.failures >= this.threshold || this.state === "HALF_OPEN") {
+        this.state = "OPEN";
+        this.nextAttempt = Date.now() + this.resetTimeout;
+      }
+      throw error;
+    }
+  }
+}</code></pre><p>This teaching version omits concurrency control, failure classification, timeouts and metrics. Production implementations must limit half-open probes and distinguish transient dependency errors from business errors.</p></section>
+<section class="chapter"><p class="label">14 · RETRIES, TIMEOUTS AND BACKOFF</p><h2>RETRY CAREFULLY, NOT FOREVER</h2><p>Transient network failures may recover. Exponential backoff increases the wait between attempts:</p><div class="formula">Delayₙ = min(MaxDelay, BaseDelay × 2ⁿ)</div><p>With a 500 ms base: 500 ms, 1,000 ms, 2,000 ms, 4,000 ms. Add random jitter to prevent many clients retrying simultaneously.</p><pre><code>const delay = Math.min(maxDelay, baseDelay * 2 ** attempt);
+const jitter = Math.random() * delay * 0.25;
+await sleep(delay + jitter);</code></pre><p>Set request timeouts and an overall deadline. Retry only transient failures, honor cancellation and avoid blindly retrying non-idempotent payment operations. Use idempotency keys for operations that may be repeated.</p></section>
+<section class="chapter"><p class="label">15 · IDEMPOTENCY</p><h2>MAKE REPEATED REQUESTS SAFE</h2><p>If a user submits a payment and the browser times out, they may retry. The server must not create duplicate charges. An idempotency key identifies one logical operation.</p><pre><code>CREATE TABLE idempotency_keys (
+  key TEXT PRIMARY KEY,
+  response JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre><p>Reserve the key, perform the operation and persist its result in a carefully designed transaction. Concurrent requests with the same key must not both execute the operation. For external payment providers, use their supported idempotency mechanism too.</p></section>
+<section class="chapter"><p class="label">16 · BULKHEADS AND GRACEFUL DEGRADATION</p><h2>ISOLATE FAILURES AND PROTECT ESSENTIAL WORK</h2><p>Bulkheads isolate resource pools so one overloaded component cannot consume all capacity. Examples include separate connection pools, worker queues and concurrency limits for critical versus noncritical tasks.</p><p>Graceful degradation keeps essential functions available when optional features fail. If analytics is down, staff may still need to log in, register patients and view appointments. Fallbacks must be explicit, safe and visible; never silently show stale or incomplete clinical information as current.</p></section>
+<section class="chapter"><p class="label">17 · DISASTER RECOVERY</p><h2>BACKUPS MUST BE RESTORABLE</h2><p>A backup is not a recovery plan until restoration has been tested. Define backup frequency, retention, encryption, off-site or separate-account copies, access controls, recovery procedures and scheduled restore drills.</p><div class="table-wrap"><table><thead><tr><th>Metric</th><th>Meaning</th><th>Example target</th></tr></thead><tbody><tr><td>RPO</td><td>Maximum acceptable data-loss window</td><td>15 minutes</td></tr><tr><td>RTO</td><td>Maximum acceptable recovery duration</td><td>2 hours</td></tr></tbody></table></div><div class="diagram">PRODUCTION DATABASE → AUTOMATED BACKUP / WAL ARCHIVE → ENCRYPTED SEPARATE STORAGE → ISOLATED RECOVERY ENVIRONMENT → RESTORE VERIFICATION</div><p>PostgreSQL options include <code>pg_dump</code> logical backups, physical backups, WAL archiving and point-in-time recovery. Protect recovery keys as carefully as the backups; encrypted data without its key may be unrecoverable.</p></section>
+<section class="chapter"><p class="label">18 · OBSERVABILITY AND INCIDENT RESPONSE</p><h2>UNDERSTAND WHAT FAILED AND WHY</h2><div class="table-wrap"><table><thead><tr><th>Signal</th><th>Question answered</th></tr></thead><tbody><tr><td>Logs</td><td>What happened?</td></tr><tr><td>Metrics</td><td>How often, how long and how much?</td></tr><tr><td>Traces</td><td>Where did a request spend time or fail?</td></tr></tbody></table></div><pre><code>console.log(JSON.stringify({
+  timestamp: new Date().toISOString(),
+  level: "error",
+  service: "appointment-service",
+  operation: "createAppointment",
+  requestId: "req-example-101",
+  errorCode: "DATABASE_TIMEOUT"
+}));</code></pre><p>Never log passwords, tokens, encryption keys, full payment card data or unnecessary personal/clinical details. Use correlation IDs, access controls, retention policies and redaction.</p><ol><li>Detect and declare the incident.</li><li>Assess severity, scope and user impact.</li><li>Contain the issue without destroying evidence.</li><li>Restore safe service.</li><li>Investigate root causes.</li><li>Document actions and communicate appropriately.</li><li>Implement preventive improvements and review the response.</li></ol></section>
+<section class="chapter"><p class="label">19 · SLI, SLO AND SLA</p><h2>MAKE RELIABILITY MEASURABLE</h2><p>An <b>SLI</b> is the measurement, an <b>SLO</b> is the target and an <b>SLA</b> is a formal service-level agreement. Example SLOs might specify that 99.9% of valid appointment requests succeed or 95% complete within 300 ms. Define measurement windows, exclusions and user-visible success precisely.</p><p>Availability = Uptime ÷ Total time × 100. In a 30-day month there are 43,200 minutes. At 99.9% availability, the error budget is:</p><div class="formula">43,200 × (1 − 0.999) = 43.2 minutes</div><p>Higher availability targets require increasingly careful engineering, operational readiness and investment.</p></section>
+<section class="chapter"><p class="label">20 · INTERACTIVE RELIABILITY CALCULATOR</p><h2>HOW DEPENDENCIES COMPOUND</h2><p>If all three services are required and their failures are independent, combined availability is the product of their availabilities. Adjust the values to explore the model.</p><div class="calculator"><label for="patientAvailability">Patient service <output id="patientAvailabilityValue">99.90%</output></label><input id="patientAvailability" type="range" min="95" max="100" step="0.01" value="99.9"><label for="appointmentAvailability">Appointment service <output id="appointmentAvailabilityValue">99.90%</output></label><input id="appointmentAvailability" type="range" min="95" max="100" step="0.01" value="99.9"><label for="billingAvailability">Billing service <output id="billingAvailabilityValue">99.50%</output></label><input id="billingAvailability" type="range" min="95" max="100" step="0.01" value="99.5"><div class="result-panel"><span>Combined availability</span><strong id="combinedAvailability">99.3011%</strong><span>Estimated downtime / 30-day month</span><strong id="combinedDowntime">301.9 minutes</strong></div><p class="note" id="reliabilityAssumption">Assumes independent failures and that all three services are required. Real systems may have correlated failures and additional dependencies.</p></div></section>
+<section class="chapter"><p class="label">21 · PRODUCTION SECURITY CHECKLIST</p><h2>VERIFY BEFORE RELEASE</h2><div class="checklist"><div class="checklist-top"><strong>Security readiness</strong><span id="securityProgress">0 / 12 complete</span></div><div class="progress-track"><i id="securityProgressBar"></i></div><label><input type="checkbox"> Authentication and session security</label><label><input type="checkbox"> Role and resource-level authorization</label><label><input type="checkbox"> Parameterized SQL queries</label><label><input type="checkbox"> Input validation and output encoding</label><label><input type="checkbox"> CSRF and CORS protections</label><label><input type="checkbox"> Rate limits and request-size limits</label><label><input type="checkbox"> Secure password hashing</label><label><input type="checkbox"> Encryption in transit and at rest</label><label><input type="checkbox"> Managed secrets and key rotation</label><label><input type="checkbox"> Dependency vulnerability scanning</label><label><input type="checkbox"> Audit logging and access monitoring</label><label><input type="checkbox"> Tenant isolation and database policies</label><button class="action-button secondary" id="resetChecklist" type="button">Reset checklist</button></div></section>
+<section class="chapter"><p class="label">22 · PRACTICAL ASSIGNMENT</p><h2>SECURE THE HOSPITAL PLATFORM</h2><p>Build a production-readiness layer around a synthetic hospital application. Complete these engineering tasks:</p><ul><li>Implement authentication and permission middleware.</li><li>Add resource-level and tenant-isolation checks.</li><li>Secure login endpoints with shared-store rate limiting.</li><li>Hash passwords with Argon2id and parameterize PostgreSQL queries.</li><li>Configure secure session cookies and CSRF defenses.</li><li>Encrypt a sample sensitive field with authenticated encryption.</li><li>Add request validation, payload limits and structured security logs.</li><li>Implement bounded retries, timeouts, a circuit breaker and idempotency.</li><li>Design PostgreSQL backup, WAL archiving and restore verification.</li><li>Define SLO, RPO and RTO; simulate dependency failure and recovery.</li></ul><p>Deliver a threat model, architecture diagram, automated tests, operational runbook and a short explanation of residual risks. Use synthetic data only.</p></section>
+<section class="chapter quiz-section"><p class="label">23 · KNOWLEDGE EXAMINATION</p><h2>SECURITY &amp; RELIABILITY QUIZ</h2><p id="quizProgress">0 / 8 answered</p><form id="lessonQuiz">
+<div class="question" data-answer="a"><h3>1. What are the three elements of the CIA triad?</h3><label><input type="radio" name="q1" value="a"> Confidentiality, Integrity, Availability</label><label><input type="radio" name="q1" value="b"> Cloud, Internet, Application</label><label><input type="radio" name="q1" value="c"> Control, Identity, Authentication</label></div>
+<div class="question" data-answer="b"><h3>2. What does Zero Trust mean?</h3><label><input type="radio" name="q2" value="a"> Trust every internal user</label><label><input type="radio" name="q2" value="b"> Verify every access request</label><label><input type="radio" name="q2" value="c"> Disable all authentication</label></div>
+<div class="question" data-answer="b"><h3>3. Which algorithm is designed for password hashing?</h3><label><input type="radio" name="q3" value="a"> AES-GCM</label><label><input type="radio" name="q3" value="b"> Argon2id</label><label><input type="radio" name="q3" value="c"> Base64</label></div>
+<div class="question" data-answer="b"><h3>4. What helps prevent SQL injection in parameterized queries?</h3><label><input type="radio" name="q4" value="a"> String concatenation</label><label><input type="radio" name="q4" value="b"> Parameterized SQL</label><label><input type="radio" name="q4" value="c"> Disabling the frontend</label></div>
+<div class="question" data-answer="b"><h3>5. What does a circuit breaker do?</h3><label><input type="radio" name="q5" value="a"> Compresses database rows</label><label><input type="radio" name="q5" value="b"> Stops repeated calls to an unhealthy dependency</label><label><input type="radio" name="q5" value="c"> Encrypts passwords</label></div>
+<div class="question" data-answer="a"><h3>6. What is RPO?</h3><label><input type="radio" name="q6" value="a"> Maximum acceptable data-loss window</label><label><input type="radio" name="q6" value="b"> Maximum acceptable recovery duration</label><label><input type="radio" name="q6" value="c"> Average API latency</label></div>
+<div class="question" data-answer="b"><h3>7. What does exponential backoff do?</h3><label><input type="radio" name="q7" value="a"> Retries immediately forever</label><label><input type="radio" name="q7" value="b"> Increases delay between retries</label><label><input type="radio" name="q7" value="c"> Disables network requests</label></div>
+<div class="question" data-answer="a"><h3>8. Why test backup restoration?</h3><label><input type="radio" name="q8" value="a"> To verify data can actually be recovered</label><label><input type="radio" name="q8" value="b"> To increase application animations</label><label><input type="radio" name="q8" value="c"> To improve CSS performance</label></div>
+<button class="action-button" type="submit">Submit examination</button><p class="quiz-result" id="quizResult" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">24 · WHAT YOU LEARNED</p><h2>PRODUCTION SECURITY AND RESILIENCE</h2><div class="table-wrap"><table><thead><tr><th>Area</th><th>Skills</th></tr></thead><tbody><tr><td>Security foundations</td><td>CIA, STRIDE and threat modeling</td></tr><tr><td>Identity</td><td>Authentication, authorization and Zero Trust</td></tr><tr><td>Application security</td><td>SQL injection, XSS, CSRF and CORS</td></tr><tr><td>Cryptography</td><td>Password hashing, AES-GCM and TLS</td></tr><tr><td>Infrastructure</td><td>Secrets management and rate limiting</td></tr><tr><td>Reliability</td><td>Circuit breakers, retries, bulkheads and idempotency</td></tr><tr><td>Recovery</td><td>Backups, RPO and RTO</td></tr><tr><td>Operations</td><td>Logs, metrics, traces, SLI, SLO and incident response</td></tr><tr><td>Mathematics</td><td>Availability, downtime and dependency probability</td></tr></tbody></table></div></section>
+<section class="chapter"><p class="label">NEXT · LESSON 094</p><h2>ADVANCED CLOUD INFRASTRUCTURE &amp; SCALING ENGINEERING</h2><p>Cloud architecture, Docker, Kubernetes, load balancers, horizontal and vertical scaling, autoscaling, CDN and edge computing, object storage, Infrastructure as Code, multi-region design, cloud cost optimization and distributed capacity mathematics.</p><div class="diagram">LESSON 093 COMPLETE · 7 LESSONS REMAIN · FINAL LESSON 100</div></section>
+</main><footer class="lesson-footer"><a href="lesson-092.html">← Previous: Lesson 092</a><a href="lesson-094.html">Next: Lesson 094 →</a><a href="../campus.html">Back to curriculum</a></footer></body></html>
