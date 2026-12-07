@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 061: Event-driven architecture, message queues, Redis, RabbitMQ, Kafka, event sourcing, transactional outbox, Saga, retries and dead-letter queues for hospital systems.">
+<title>Lesson 061 — Advanced Event-Driven Architecture | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-061.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-061.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-060.html">Lesson 060</a><a href="#project">Pipeline project</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 061 · ADVANCED EVENT-DRIVEN ARCHITECTURE</p><h1>Build systems that <em>keep moving.</em></h1><p class="subtitle">Use message queues, independent workers and reliable event workflows so appointments, payments, laboratory reports and notifications do not all have to wait on one HTTP request.</p><div class="lesson-meta"><span>Beginner → Advanced</span><span>TypeScript + Node.js + Redis + RabbitMQ + Kafka + PostgreSQL</span></div></section>
+<section class="chapter"><p class="label">PART 01</p><h2>WHY EVENT-DRIVEN ARCHITECTURE?</h2><p>A patient books an appointment. The system must save it, generate an invoice, send email and SMS, notify the doctor, schedule a reminder and update reporting statistics. The appointment API should not have to wait for every external service to finish.</p><p><strong>Event-driven architecture (EDA)</strong> lets components communicate by producing and consuming events. An event is a fact describing something that has already happened: <code>PatientRegistered</code>, <code>AppointmentBooked</code>, <code>PaymentReceived</code> or <code>LabResultApproved</code>.</p><div class="architecture"><div class="arch-node">Patient → Appointment API → PostgreSQL</div><b>↓</b><div class="arch-node">Durably recorded AppointmentBooked event</div><b>↓</b><div class="arch-node">Message broker</div><div class="arch-row"><div class="arch-node">Email worker</div><div class="arch-node">SMS worker</div><div class="arch-node">Doctor notification</div><div class="arch-node">Reporting worker</div></div></div><p>The API can respond after the appointment and its event have been safely recorded. Consumers process work independently. The producer does not need to know every consumer.</p><div class="callout"><strong>Command vs event:</strong> <code>BookAppointment</code> asks the system to do something. <code>AppointmentBooked</code> announces that it has happened. Commands express intent; events express facts.</div></section>
+<section class="chapter"><p class="label">PART 02</p><h2>MESSAGE BROKERS</h2><p>A message broker receives messages from producers and distributes them to consumers. Think of it as a post office for software: producers send messages, and independent consumers receive work without direct service-to-service calls.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Technology</th><th>Main model</th><th>Common fit</th></tr></thead><tbody><tr><td>RabbitMQ</td><td>Message broker with exchanges, queues and routing</td><td>Background jobs, routing and work distribution</td></tr><tr><td>Apache Kafka</td><td>Distributed event log / stream</td><td>High-throughput streams, replay and independent consumer groups</td></tr><tr><td>Redis</td><td>In-memory data store plus messaging features</td><td>Caching, lightweight Pub/Sub and Streams</td></tr></tbody></table></div><p>These technologies are not interchangeable in every situation. Compare delivery, retention, replay, routing, operational complexity and throughput before choosing one.</p></section>
+<section class="chapter"><p class="label">PART 03</p><h2>PUBLISHER–SUBSCRIBER PATTERN</h2><p>A publisher emits an event to a broker or event bus. Subscribers express interest in that event and handle it independently.</p><div class="architecture"><div class="arch-node">Appointment Service · AppointmentBooked</div><b>↓</b><div class="arch-node">Event Broker</div><div class="arch-row"><div class="arch-node">Email worker</div><div class="arch-node">SMS worker</div><div class="arch-node">Analytics worker</div></div></div><pre><code>type EventHandler&lt;T&gt; = (event: T) =&gt; void;
+
+class EventBus {
+  private handlers = new Map&lt;string, EventHandler&lt;any&gt;[]&gt;();
+
+  subscribe&lt;T&gt;(name: string, handler: EventHandler&lt;T&gt;) {
+    const handlers = this.handlers.get(name) ?? [];
+    handlers.push(handler);
+    this.handlers.set(name, handlers);
+  }
+
+  publish&lt;T&gt;(name: string, event: T) {
+    for (const handler of this.handlers.get(name) ?? []) {
+      handler(event);
+    }
+  }
+}
+
+const bus = new EventBus();
+bus.subscribe("AppointmentBooked", event =&gt; {
+  console.log("Send confirmation email", event);
+});
+bus.publish("AppointmentBooked", {
+  appointmentId: "APT-101",
+  patientId: "PAT-201"
+});</code></pre><p>This in-memory example is only a demonstration. It has no persistence, cross-process delivery, retries or crash recovery, and invokes handlers synchronously. Production messaging requires explicit delivery and failure guarantees.</p></section>
+<section class="chapter"><p class="label">PART 04</p><h2>MESSAGE QUEUES &amp; BACKGROUND WORKERS</h2><p>A queue stores work until a worker can process it. If 10,000 appointment reminders must be sent, the API should enqueue jobs rather than send every SMS inside one HTTP request.</p><pre><code>type ReminderJob = {
+  appointmentId: string;
+  phoneNumber: string;
+  message: string;
+};
+
+async function processReminder(job: ReminderJob) {
+  console.log("Sending reminder to:", job.phoneNumber);
+  // Call the SMS provider here.
+}</code></pre><ul><li>HTTP requests can return sooner.</li><li>Expensive operations run independently.</li><li>Failed jobs can be retried.</li><li>Concurrency can be controlled.</li><li>Workers can scale independently.</li></ul><div class="callout"><strong>Important:</strong> A background job is not automatically executed exactly once. Workers can crash, messages can be redelivered, and duplicate processing must be expected.</div></section>
+<section class="chapter"><p class="label">PART 05</p><h2>REDIS PUB/SUB VS REDIS STREAMS</h2><h3>Redis Pub/Sub</h3><p>A publisher sends a message to a channel. Subscribers receive it only while they are listening. Redis Pub/Sub does not retain messages for disconnected subscribers, so it is unsuitable when missing an event is unacceptable.</p><pre><code>await subscriber.subscribe("appointment-events", message =&gt; {
+  console.log("Received:", message);
+});
+
+await publisher.publish("appointment-events", JSON.stringify({
+  type: "AppointmentBooked",
+  appointmentId: "APT-101"
+}));</code></pre><h3>Redis Streams</h3><p>Streams store messages and support message IDs, consumer groups, pending messages, acknowledgements and history/replay subject to retention.</p><pre><code>await publisher.xAdd("appointment-events", "*", {
+  type: "AppointmentBooked",
+  appointmentId: "APT-101"
+});</code></pre><p>Production consumers should use consumer groups, acknowledge completed messages and recover abandoned pending messages.</p></section>
+<section class="chapter"><p class="label">PART 06</p><h2>RABBITMQ — EXCHANGES, QUEUES &amp; ROUTING</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Producer</td><td>Sends messages</td></tr><tr><td>Exchange</td><td>Receives and routes messages</td></tr><tr><td>Queue</td><td>Stores messages</td></tr><tr><td>Binding</td><td>Connects an exchange to a queue</td></tr><tr><td>Routing key</td><td>Helps determine where a message goes</td></tr><tr><td>Consumer</td><td>Processes messages</td></tr></tbody></table></div><ul><li><strong>Direct exchange:</strong> routes by an exact routing key, such as <code>appointment.booked</code>.</li><li><strong>Fanout exchange:</strong> broadcasts to every bound queue.</li><li><strong>Topic exchange:</strong> routes by patterns such as <code>appointment.*</code>.</li><li><strong>Headers exchange:</strong> routes using message headers.</li></ul><pre><code>import amqp from "amqplib";
+
+const connection = await amqp.connect(process.env.RABBITMQ_URL!);
+const channel = await connection.createChannel();
+
+await channel.assertExchange("hospital.events", "topic", {
+  durable: true
+});
+
+const event = {
+  eventId: crypto.randomUUID(),
+  type: "AppointmentBooked",
+  appointmentId: "APT-101",
+  occurredAt: new Date().toISOString()
+};
+
+channel.publish(
+  "hospital.events",
+  "appointment.booked",
+  Buffer.from(JSON.stringify(event)),
+  { persistent: true, contentType: "application/json" }
+);</code></pre><p>This demonstrates publishing, not a complete production guarantee. Production code should manage long-lived connections, publisher confirms, backpressure, reconnection and graceful shutdown. A durable exchange and persistent message alone are not sufficient for end-to-end delivery guarantees.</p></section>
+<section class="chapter"><p class="label">PART 07</p><h2>APACHE KAFKA — TOPICS, PARTITIONS &amp; OFFSETS</h2><p>A <strong>topic</strong> is a named stream of records, such as <code>appointment-events</code>, <code>payment-events</code> or <code>laboratory-events</code>. A topic is divided into <strong>partitions</strong> to allow parallel processing. An <strong>offset</strong> is a record's position within its partition.</p><div class="architecture"><div class="arch-node">appointment-events</div><div class="arch-row"><div class="arch-node">Partition 0<br>Consumer A</div><div class="arch-node">Partition 1<br>Consumer B</div><div class="arch-node">Partition 2<br>Consumer C</div></div></div><p>A consumer group shares the work of reading topic partitions. One partition is assigned to one consumer within a given group at a time. Separate groups, such as Email, Analytics and Reporting, can each read the same event stream independently.</p><p>Kafka ordering is guaranteed within a partition, not across an entire topic. Use a stable key such as <code>appointmentId</code> to route events for the same appointment to the same partition. Consumers must still handle retries, duplicates and stale events.</p></section>
+<section class="chapter"><p class="label">PART 08</p><h2>DELIVERY GUARANTEES</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Model</th><th>Meaning</th><th>Main risk</th></tr></thead><tbody><tr><td>At-most-once</td><td>Delivered zero or one times</td><td>Message loss</td></tr><tr><td>At-least-once</td><td>Delivered one or more times</td><td>Duplicate processing</td></tr><tr><td>Exactly-once</td><td>Effect occurs once within a defined guarantee boundary</td><td>Hard to guarantee end-to-end across systems</td></tr></tbody></table></div><p>A broker's exactly-once feature does not automatically make an external payment provider, database and SMS service execute an operation exactly once. A practical business workflow commonly combines durable messages, at-least-once delivery, idempotent consumers, database uniqueness constraints and provider-supported idempotency keys.</p></section>
+<section class="chapter"><p class="label">PART 09</p><h2>IDEMPOTENCY — PREVENT DUPLICATE EFFECTS</h2><p>An operation is idempotent when repeating it produces the same intended final result as performing it once:</p><p>\[ f(f(x)) = f(x) \]</p><p>Setting an appointment to <code>CANCELLED</code> can be idempotent if repeated requests safely handle an already-cancelled appointment. Incrementing a payment balance is not naturally idempotent.</p><pre><code>model ProcessedEvent {
+  eventId     String   @id
+  processedAt DateTime @default(now())
+}
+
+await prisma.$transaction(async tx =&gt; {
+  const existing = await tx.processedEvent.findUnique({
+    where: { eventId: event.eventId }
+  });
+  if (existing) return;
+
+  await tx.payment.update({
+    where: { id: event.paymentId },
+    data: { status: "COMPLETED" }
+  });
+
+  await tx.processedEvent.create({
+    data: { eventId: event.eventId }
+  });
+});</code></pre><p>The processed-event record and business update belong in one transaction. A unique constraint on <code>eventId</code> also protects against concurrent duplicate deliveries; production code must handle uniqueness conflicts and validate the payment state transition.</p></section>
+<section class="chapter"><p class="label">PART 10</p><h2>TRANSACTIONAL OUTBOX — SOLVE THE DUAL-WRITE PROBLEM</h2><p>Suppose the appointment is committed to PostgreSQL, then the application crashes before publishing <code>AppointmentBooked</code>. The appointment exists, but no event was sent. This is the dual-write problem.</p><div class="architecture"><div class="arch-node">One PostgreSQL transaction</div><div class="arch-row"><div class="arch-node">Save appointment</div><div class="arch-node">Save outbox event</div></div><b>↓ COMMIT</b><div class="arch-node">Outbox publisher → Message broker</div></div><p>Store the business record and an outbox event in the same database transaction. A separate worker publishes pending events.</p><pre><code>model OutboxEvent {
+  id          String    @id @default(uuid())
+  eventType   String
+  aggregateId String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+  attempts    Int       @default(0)
+
+  @@index([publishedAt, createdAt])
+}
+
+async function bookAppointment(input: AppointmentInput) {
+  return prisma.$transaction(async tx =&gt; {
+    const appointment = await tx.appointment.create({ data: input });
+    await tx.outboxEvent.create({
+      data: {
+        eventType: "AppointmentBooked",
+        aggregateId: appointment.id,
+        payload: {
+          appointmentId: appointment.id,
+          patientId: appointment.patientId,
+          doctorId: appointment.doctorId
+        }
+      }
+    });
+    return appointment;
+  });
+}</code></pre><p>Both records commit or both roll back. A worker can publish pending events, but two workers may read the same event, or a worker may publish and crash before marking it published. Use a claim/lease or row locking such as PostgreSQL <code>FOR UPDATE SKIP LOCKED</code>, publisher confirmations and idempotent consumers.</p><div class="callout"><strong>The outbox provides reliable event recording, not automatic exactly-once delivery.</strong></div></section>
+<section class="chapter"><p class="label">PART 11</p><h2>SAGA PATTERN — DISTRIBUTED TRANSACTIONS</h2><p>A hospital admission may reserve a room, create an admission, generate an invoice, notify a ward and authorize payment. Separate services and databases cannot usually share one ordinary PostgreSQL transaction. A Saga coordinates a sequence of local transactions.</p><div class="architecture"><div class="arch-node">Reserve room → Create admission → Generate invoice → Authorize payment</div><b>↓ if payment authorization fails</b><div class="arch-node">Cancel invoice → Cancel admission → Release room</div></div><p>These are <strong>compensating actions</strong>. They do not erase history; they perform new business operations that restore an acceptable state.</p><h3>Choreography vs orchestration</h3><p><strong>Choreography:</strong> services react to events and coordinate without one central controller. <strong>Orchestration:</strong> a central Saga coordinator directs the workflow. For complex workflows, orchestration can make sequence and failure handling easier to understand.</p></section>
+<section class="chapter"><p class="label">PART 12</p><h2>RETRIES &amp; EXPONENTIAL BACKOFF</h2><p>If an SMS provider temporarily fails, retrying may succeed. Fixed retry waits the same interval each time. Exponential backoff increases the delay:</p><p>\[ delay = baseDelay \times 2^{attempt} \]</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Attempt</th><th>Delay (base 1 second)</th></tr></thead><tbody><tr><td>0</td><td>1 second</td></tr><tr><td>1</td><td>2 seconds</td></tr><tr><td>2</td><td>4 seconds</td></tr><tr><td>3</td><td>8 seconds</td></tr><tr><td>4</td><td>16 seconds</td></tr><tr><td>5</td><td>32 seconds</td></tr></tbody></table></div><p>Add random jitter to avoid many workers retrying simultaneously.</p><pre><code>function retryDelay(attempt: number): number {
+  const base = 1000;
+  const maximum = 60_000;
+  const exponential = Math.min(base * 2 ** attempt, maximum);
+  const jitter = Math.random() * 500;
+  return exponential + jitter;
+}</code></pre><p>Also define maximum attempts, retryable versus permanent errors, overall deadlines, provider rate-limit handling, idempotency and monitoring. Do not retry an invalid phone number repeatedly; the phone number will not become valid through motivational speeches.</p></section>
+<section class="chapter"><p class="label">PART 13</p><h2>DEAD-LETTER QUEUES (DLQ)</h2><p>A message that repeatedly fails should not retry forever. A Dead-Letter Queue stores messages that could not be processed under the configured policy.</p><div class="architecture"><div class="arch-node">Main queue → Worker</div><b>↓</b><div class="arch-row"><div class="arch-node">Success → Acknowledge</div><div class="arch-node">Failure → Retry</div></div><b>↓ retry limit reached</b><div class="arch-node">Dead-letter queue → Inspect → Correct issue → Safe replay</div></div><pre><code>{
+  "eventId": "evt-101",
+  "type": "AppointmentReminder",
+  "attempts": 5,
+  "lastError": "SMS provider unavailable"
+}</code></pre><p>Operations staff can inspect failed messages and replay them after correcting the issue. Never replay blindly if a message could create duplicate payments or duplicate clinical actions.</p></section>
+<section class="chapter"><p class="label">PART 14</p><h2>EVENT SOURCING</h2><p>Event sourcing stores application state as a sequence of events rather than storing only the latest state. Traditional storage might show <code>status: COMPLETED</code>; event sourcing retains <code>AppointmentCreated</code>, <code>AppointmentConfirmed</code>, <code>AppointmentRescheduled</code>, <code>AppointmentCheckedIn</code> and <code>AppointmentCompleted</code>.</p><p>Current state is reconstructed by replaying events.</p><pre><code>type AppointmentEvent =
+  | { type: "CREATED"; date: string }
+  | { type: "CONFIRMED" }
+  | { type: "CANCELLED"; reason: string };
+
+type AppointmentState = {
+  status: "NEW" | "CONFIRMED" | "CANCELLED";
+  date?: string;
+};
+
+function applyEvent(
+  state: AppointmentState,
+  event: AppointmentEvent
+): AppointmentState {
+  switch (event.type) {
+    case "CREATED":
+      return { status: "NEW", date: event.date };
+    case "CONFIRMED":
+      return { ...state, status: "CONFIRMED" };
+    case "CANCELLED":
+      return { ...state, status: "CANCELLED" };
+  }
+}</code></pre><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Event-driven architecture</th><th>Event sourcing</th></tr></thead><tbody><tr><td>Components communicate through events</td><td>Events are the primary record of state changes</td></tr><tr><td>Can use ordinary database tables</td><td>Rebuilds state from event history</td></tr><tr><td>Does not require replay</td><td>Replay is fundamental</td></tr><tr><td>Can be relatively simple</td><td>Requires event evolution, projections and snapshots planning</td></tr></tbody></table></div><p>Event sourcing may help when full history, auditability and historical reconstruction matter. It adds complexity around event versioning, projections, snapshots, replay and corrections; it is not automatically right for every hospital database.</p></section>
+<section class="chapter"><p class="label">PART 15</p><h2>EVENT VERSIONING &amp; SCHEMA EVOLUTION</h2><p>Consumers may still expect an older event shape when a producer adds fields. Use stable event identifiers, explicit types, schema versions, backward-compatible changes where possible, boundary validation and clear ownership.</p><pre><code>type AppointmentBookedV1 = {
+  eventId: string;
+  type: "AppointmentBooked";
+  version: 1;
+  appointmentId: string;
+};
+
+type AppointmentBookedV2 = {
+  eventId: string;
+  type: "AppointmentBooked";
+  version: 2;
+  appointmentId: string;
+  locationId: string;
+};</code></pre><p>Do not silently change the meaning of an existing field. A field that meant appointment creation time should not suddenly mean doctor check-in time.</p></section>
+<section class="chapter"><p class="label">PART 16</p><h2>COMPLETE HOSPITAL EVENT PLATFORM</h2><div class="architecture"><div class="arch-node">API / application services<br><small>Patients · Appointments · Billing · Payments</small></div><b>↓</b><div class="arch-node">PostgreSQL transaction<br><small>Business records + outbox events</small></div><b>↓</b><div class="arch-node">Outbox publisher / message broker</div><div class="arch-row"><div class="arch-node">Email worker</div><div class="arch-node">SMS worker</div><div class="arch-node">Billing worker</div><div class="arch-node">Analytics worker</div><div class="arch-node">Lab worker</div><div class="arch-node">Audit worker</div></div></div><p>Every worker needs its own failure handling, idempotency and observability strategy.</p><h3>Production checklist</h3><ul><li>Durable event publishing and transactional outbox</li><li>Idempotent consumers and bounded retries</li><li>Dead-letter queues and safe replay</li><li>Event schema versioning</li><li>Monitoring, alerting and distributed tracing</li><li>Graceful worker shutdown and concurrency limits</li><li>Correlation IDs and access controls</li></ul><div class="callout"><strong>Healthcare privacy warning:</strong> Do not place unnecessary patient-identifying information, clinical notes or sensitive medical details in broadly accessible event streams. Prefer minimal identifiers and retrieve protected information through authorized services. Encrypt data in transit and at rest, restrict access and establish retention policies.</div></section>
+<section class="chapter"><p class="label">PART 17</p><h2>MATHEMATICS OF MESSAGE PROCESSING</h2><p>Suppose a queue contains 12,000 jobs. One worker processes 20 jobs per second and there are five workers.</p><p>\[ Throughput = 20 \times 5 = 100\ jobs/second \]</p><p>\[ T = \frac{12000}{100} = 120\ seconds = 2\ minutes \]</p><p>This estimate assumes sustained throughput without major bottlenecks or retries.</p><p>Now suppose jobs arrive at 150 per second but workers process 100 per second:</p><p>\[ QueueGrowth = ArrivalRate - ProcessingRate = 150 - 100 = 50\ jobs/second \]</p><p>After ten minutes, the queue has approximately <strong>30,000 additional pending messages</strong>. Processing capacity must keep up with incoming work over time or queue latency grows.</p><div class="calculator"><label for="jobCount">Pending jobs</label><input id="jobCount" type="number" min="0" value="12000"><label for="workerRate">Jobs per worker per second</label><input id="workerRate" type="number" min="0.1" step="0.1" value="20"><label for="workerCount">Number of workers</label><input id="workerCount" type="number" min="1" value="5"><div class="calc-results"><div><span>Total throughput</span><strong id="throughputResult">100 jobs/s</strong></div><div><span>Estimated processing time</span><strong id="durationResult">120 seconds</strong></div><div><span>Queue arrival balance</span><strong id="balanceResult">—</strong></div></div><p class="calc-note">Estimates only; real throughput depends on provider latency, concurrency, retries and bottlenecks.</p></div></section>
+<section class="chapter" id="project"><p class="label">PART 18</p><h2>PRACTICAL CODING CHALLENGE — APPOINTMENT EVENT PIPELINE</h2><p>Build a reliable pipeline using the architecture from this lesson.</p><div class="progress-track"><span id="projectBar"></span></div><p id="projectCount">0 / 10 completed</p><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project><span>Patient books an appointment and business data is validated.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Appointment and outbox event are stored in one transaction.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Publisher sends the event to a message broker.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Email worker consumes the event.</span></label><label class="homework-item"><input type="checkbox" data-project><span>SMS worker consumes the event.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Each consumer records processed event IDs.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Failed messages retry with exponential backoff.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Messages beyond the retry limit go to a DLQ.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Administrator can inspect failed jobs.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Duplicate delivery cannot create duplicate business effects.</span></label></div><button class="reset-homework" id="resetProject" type="button">Reset project checklist</button><h3>Suggested structure</h3><pre><code>src/
+├── modules/
+│   └── appointments/
+│       ├── application/
+│       ├── domain/
+│       └── infrastructure/
+├── messaging/
+│   ├── event-types.ts
+│   ├── publisher.ts
+│   ├── consumer.ts
+│   ├── outbox-worker.ts
+│   └── retry-policy.ts
+├── workers/
+│   ├── email.worker.ts
+│   └── sms.worker.ts
+└── infrastructure/
+    ├── rabbitmq/
+    └── database/</code></pre></section>
+<section class="chapter"><p class="label">PART 19</p><h2>HOMEWORK</h2><ol><li>Explain event-driven architecture.</li><li>What is the difference between a command and an event?</li><li>Explain the publisher-subscriber pattern.</li><li>Compare RabbitMQ, Kafka and Redis Streams.</li><li>What is a Kafka partition?</li><li>What is a consumer group?</li><li>Explain at-most-once and at-least-once delivery.</li><li>Why is idempotency essential?</li><li>Explain the dual-write problem.</li><li>How does the transactional outbox pattern solve it?</li><li>What is the Saga Pattern?</li><li>Differentiate choreography and orchestration.</li><li>Explain exponential backoff.</li><li>What is a Dead-Letter Queue?</li><li>Differentiate event sourcing and event-driven architecture.</li><li>Why should sensitive patient data be minimized in event payloads?</li></ol></section>
+<section class="chapter" id="exam"><p class="label">FINAL EXAM</p><h2>INTERACTIVE QUIZ — LESSON 061</h2><p>10 questions · Pass mark 7/10</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What does an event represent?</strong><label><input type="radio" name="q1" value="a"> Something that should happen</label><label><input type="radio" name="q1" value="b"> Something that already happened</label><label><input type="radio" name="q1" value="c"> A database password</label><label><input type="radio" name="q1" value="d"> An HTTP route</label></div>
+<div class="question" data-answer="b"><strong>2. What is the main purpose of a message broker?</strong><label><input type="radio" name="q2" value="a"> Render HTML</label><label><input type="radio" name="q2" value="b"> Distribute and manage messages</label><label><input type="radio" name="q2" value="c"> Compile TypeScript</label><label><input type="radio" name="q2" value="d"> Store CSS</label></div>
+<div class="question" data-answer="b"><strong>3. Which Redis feature does not retain messages for disconnected subscribers?</strong><label><input type="radio" name="q3" value="a"> Redis Streams</label><label><input type="radio" name="q3" value="b"> Redis Pub/Sub</label><label><input type="radio" name="q3" value="c"> PostgreSQL</label><label><input type="radio" name="q3" value="d"> RabbitMQ</label></div>
+<div class="question" data-answer="b"><strong>4. What is a Kafka offset?</strong><label><input type="radio" name="q4" value="a"> A database index</label><label><input type="radio" name="q4" value="b"> A record's position in a partition</label><label><input type="radio" name="q4" value="c"> A retry delay</label><label><input type="radio" name="q4" value="d"> A user role</label></div>
+<div class="question" data-answer="a"><strong>5. Which delivery model can produce duplicate processing?</strong><label><input type="radio" name="q5" value="a"> At-least-once</label><label><input type="radio" name="q5" value="b"> At-most-once only</label><label><input type="radio" name="q5" value="c"> No delivery</label><label><input type="radio" name="q5" value="d"> None</label></div>
+<div class="question" data-answer="b"><strong>6. What problem does the transactional outbox address?</strong><label><input type="radio" name="q6" value="a"> CSS loading</label><label><input type="radio" name="q6" value="b"> Dual writes between database and message broker</label><label><input type="radio" name="q6" value="c"> Password complexity</label><label><input type="radio" name="q6" value="d"> Browser caching</label></div>
+<div class="question" data-answer="a"><strong>7. What does a Saga use when a later step fails?</strong><label><input type="radio" name="q7" value="a"> Compensating actions</label><label><input type="radio" name="q7" value="b"> CSS selectors</label><label><input type="radio" name="q7" value="c"> Browser cookies</label><label><input type="radio" name="q7" value="d"> SQL comments</label></div>
+<div class="question" data-answer="b"><strong>8. What is a DLQ?</strong><label><input type="radio" name="q8" value="a"> A database query language</label><label><input type="radio" name="q8" value="b"> A place for messages that failed processing repeatedly</label><label><input type="radio" name="q8" value="c"> A load balancer</label><label><input type="radio" name="q8" value="d"> A password manager</label></div>
+<div class="question" data-answer="b"><strong>9. What is event sourcing?</strong><label><input type="radio" name="q9" value="a"> Saving only the latest state</label><label><input type="radio" name="q9" value="b"> Reconstructing state from stored events</label><label><input type="radio" name="q9" value="c"> Sending emails</label><label><input type="radio" name="q9" value="d"> Using Redis as a cache</label></div>
+<div class="question" data-answer="b"><strong>10. What should a payment consumer use to avoid duplicate effects?</strong><label><input type="radio" name="q10" value="a"> A larger font</label><label><input type="radio" name="q10" value="b"> Idempotency and unique event tracking</label><label><input type="radio" name="q10" value="c"> More HTTP routes</label><label><input type="radio" name="q10" value="d"> A longer email</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" class="secondary" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered · Pass mark: 7/10</p></form></section>
+<section class="chapter"><p class="label">NEXT LESSON</p><h2>LESSON 062 — ADVANCED CLOUD-NATIVE ENGINEERING</h2><p>Docker, containers, Docker Compose, Kubernetes, Pods, Deployments, Services, Ingress, ConfigMaps, Secrets, autoscaling, health checks, container networking and deploying the hospital system to production.</p><a class="lesson-link" href="lesson-062.html">Continue to Lesson 062 <span>↗</span></a></section>
+</main>
+<footer class="lesson-footer"><a href="../campus.html#curriculum">← Back to curriculum</a><span>JavaScript University · Lesson 061</span></footer>
+</body></html>
