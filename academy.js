@@ -62,7 +62,8 @@
       if (number <= 9) return "foundation";
       if (number <= 20) return "core";
       if (number <= 31) return "advanced";
-      return "fullstack";
+      if (number <= 60) return "fullstack";
+      return "frontend";
     };
     const filterLessons = () => {
       const query = lessonSearch.value.trim().toLocaleLowerCase();
