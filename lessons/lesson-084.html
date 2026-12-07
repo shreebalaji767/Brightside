@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 084: real-time frontend engineering with WebSockets, SSE, Socket.IO, reconnection, presence, event ordering, security and distributed systems.">
+<title>Lesson 084 — Advanced Frontend Real-Time Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-084.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-084.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-083.html" class="back-link">← Lesson 083</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 084</p><h1>Advanced Frontend Real-Time Engineering: WebSockets, Server-Sent Events, Live Notifications, Presence &amp; Collaborative Applications</h1><p>Build applications that update without reloading by combining persistent connections, event protocols, reconnection, authorized delivery and distributed event infrastructure.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>Node.js</span><span>WebSockets</span><span>Distributed Systems</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · REAL-TIME ENGINEERING</p><h2>FROM REQUEST-RESPONSE TO LIVE UPDATES</h2><p>In a traditional request-response application, the browser asks for data and the server replies. If another employee changes an appointment, the first browser does not automatically know. Polling can refresh it, but repeated requests create overhead.</p><div class="callout"><b>Hospital example</b><p>A receptionist creates an appointment. After the database transaction commits, the doctor's dashboard, queue counter and authorized administrator view receive a small event. Each screen updates without a manual refresh.</p></div><p>Real-time describes how quickly changes are delivered; it does not mean instant, perfectly reliable or automatically consistent. The backend database remains authoritative.</p></section>
+<section class="chapter"><p class="label">02 · FOUR COMMUNICATION PATTERNS</p><h2>POLLING, LONG POLLING, SSE AND WEBSOCKETS</h2><div class="table-wrap"><table><thead><tr><th>Pattern</th><th>Direction</th><th>Connection model</th><th>Typical use</th></tr></thead><tbody><tr><td>Polling</td><td>Request / response</td><td>Repeated HTTP requests</td><td>Simple periodic refresh</td></tr><tr><td>Long polling</td><td>Request / response</td><td>Server holds request until event or timeout</td><td>Legacy push-like delivery</td></tr><tr><td>SSE</td><td>Server → browser</td><td>Persistent HTTP stream</td><td>Notifications, progress, live feeds</td></tr><tr><td>WebSocket</td><td>Two-way</td><td>Persistent upgraded connection</td><td>Chat, presence, collaboration</td></tr></tbody></table></div><pre><code>// Polling example
+setInterval(async () =&gt; {
+  const response = await fetch("/api/appointments");
+  if (!response.ok) return;
+  renderAppointments(await response.json());
+}, 5000);</code></pre><p>Choose the simplest transport that satisfies the interaction. A one-way dashboard feed often needs SSE, not a bidirectional socket.</p></section>
+<section class="chapter"><p class="label">03 · WEBSOCKET FUNDAMENTALS</p><h2>THE PERSISTENT TWO-WAY CONNECTION</h2><p>A browser begins with an HTTP handshake asking to upgrade the connection. If accepted, the connection switches to the WebSocket protocol and both endpoints can send messages independently.</p><ul><li><code>CONNECTING</code> (0): handshake in progress.</li><li><code>OPEN</code> (1): ready to send and receive.</li><li><code>CLOSING</code> (2): closing handshake underway.</li><li><code>CLOSED</code> (3): connection ended.</li></ul><p><code>ws://</code> is unencrypted; <code>wss://</code> uses TLS. Production applications should use WSS and validate the connection's identity and permissions.</p><pre><code>const socket = new WebSocket("wss://example.com/realtime");
+socket.addEventListener("open", () =&gt; {
+  socket.send(JSON.stringify({ type: "subscribe", channel: "queue" }));
+});
+socket.addEventListener("message", event =&gt; {
+  const message = JSON.parse(event.data);
+  console.log(message.type, message.data);
+});
+socket.addEventListener("close", () =&gt; console.log("Disconnected"));</code></pre></section>
+<section class="chapter"><p class="label">04 · NODE.JS SERVER</p><h2>CREATE A BASIC WEBSOCKET SERVER</h2><pre><code>npm init -y
+npm install ws</code></pre><p>Set <code>"type": "module"</code> in package.json, then create server.js:</p><pre><code>import { WebSocketServer } from "ws";
+
+const wss = new WebSocketServer({ port: 8080 });
+
+wss.on("connection", socket =&gt; {
+  socket.on("message", raw =&gt; {
+    let message;
+    try {
+      message = JSON.parse(raw.toString());
+    } catch {
+      socket.close(1007, "Invalid JSON");
+      return;
+    }
+    socket.send(JSON.stringify({
+      type: "ack",
+      receivedType: message.type
+    }));
+  });
+  socket.on("error", error =&gt; console.error(error));
+});
+
+console.log("WebSocket server listening on :8080");</code></pre><p>This is a learning server, not production-ready. Add authentication, authorization, schema validation, rate limits, message-size limits, heartbeat handling and connection caps before deployment.</p></section>
+<section class="chapter"><p class="label">05 · EVENT PROTOCOL</p><h2>SEND VERSIONED, IDENTIFIABLE EVENTS</h2><pre><code>{
+  "type": "appointment.created",
+  "eventId": "evt_001",
+  "version": 1,
+  "occurredAt": "2026-12-07T10:30:00.000Z",
+  "data": {
+    "appointmentId": "APT-1001",
+    "status": "scheduled"
+  }
+}</code></pre><ul><li><b>type:</b> event meaning.</li><li><b>eventId:</b> unique identity for deduplication.</li><li><b>version:</b> protocol/schema evolution.</li><li><b>occurredAt:</b> event timestamp.</li><li><b>data:</b> minimum required payload.</li></ul><p>Do not send a full patient record when a small status-change notification is sufficient. Keep payloads explicit and validate them against a schema.</p></section>
+<section class="chapter"><p class="label">06 · DEDUPLICATION</p><h2>ASSUME DELIVERY CAN REPEAT</h2><p>Networks, retries and broker redelivery can produce duplicate messages. Consumers should make processing idempotent where possible.</p><pre><code>const processed = new Set();
+
+function handleEvent(event) {
+  if (processed.has(event.eventId)) return;
+  processed.add(event.eventId);
+  updateDashboard(event);
+}</code></pre><p>An in-memory Set is only a teaching example: it disappears on reload and can grow forever. Bound its size or use a durable deduplication record when the operation requires durable exactly-once effects. Most distributed delivery systems provide at-least-once delivery plus idempotent processing, not magical exactly-once execution.</p></section>
+<section class="chapter"><p class="label">07 · REACT LIFECYCLE</p><h2>CREATE AND CLEAN UP CONNECTIONS</h2><pre><code>import { useEffect, useState } from "react";
+
+function LiveDashboard() {
+  const [status, setStatus] = useState("Connecting");
+  const [events, setEvents] = useState([]);
+
+  useEffect(() =&gt; {
+    const socket = new WebSocket("wss://example.com/realtime");
+    socket.addEventListener("open", () =&gt; setStatus("Connected"));
+    socket.addEventListener("message", event =&gt; {
+      try {
+        const message = JSON.parse(event.data);
+        setEvents(previous =&gt; [message, ...previous].slice(0, 100));
+      } catch { console.error("Invalid event payload"); }
+    });
+    socket.addEventListener("close", () =&gt; setStatus("Disconnected"));
+    return () =&gt; socket.close();
+  }, []);
+
+  return &lt;section&gt;&lt;p&gt;{status}&lt;/p&gt;
+    {events.map(item =&gt; &lt;pre key={item.eventId}&gt;
+      {JSON.stringify(item, null, 2)}
+    &lt;/pre&gt;)}
+  &lt;/section&gt;;
+}</code></pre><p>Effects own external connections and cleanup. React Strict Mode may perform an extra setup/cleanup cycle in development, so the connection logic must tolerate it. For larger apps, centralize the socket in a service or provider rather than opening one connection per tiny component.</p></section>
+<section class="chapter"><p class="label">08 · RECONNECTION</p><h2>USE EXPONENTIAL BACKOFF AND JITTER</h2><p>Immediate retries from thousands of clients can create a reconnection storm. Increase the delay after each failure and add random jitter.</p><p class="formula">dₙ = min(dₘₐₓ, d₀ × 2ⁿ) + J</p><pre><code>function reconnectDelay(attempt) {
+  const base = 1000;
+  const maximum = 30000;
+  const exponential = Math.min(maximum, base * 2 ** attempt);
+  const jitter = Math.random() * 500;
+  return exponential + jitter;
+}</code></pre><p>For a 1-second base, the capped sequence is 1, 2, 4, 8, 16, 30, 30… seconds, before jitter. A real reconnect manager also needs cancellation, a maximum policy, reset after success, credential renewal, resubscription and snapshot recovery.</p></section>
+<section class="chapter"><p class="label">09 · SERVER-SENT EVENTS</p><h2>STREAM SERVER EVENTS OVER HTTP</h2><p>SSE is a good fit when the browser receives events but does not need to send arbitrary messages over the same connection.</p><pre><code>const stream = new EventSource("/api/events");
+stream.onmessage = event =&gt; {
+  const update = JSON.parse(event.data);
+  console.log(update);
+};
+stream.onerror = () =&gt; console.log("Stream interrupted");</code></pre><p>Express server example:</p><pre><code>app.get("/api/events", (req, res) =&gt; {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.write("retry: 3000\n\n");
+
+  const send = event =&gt; res.write(
+    "data: " + JSON.stringify(event) + "\n\n"
+  );
+  const unsubscribe = eventBus.subscribe(send);
+  req.on("close", unsubscribe);
+});</code></pre><p>In production, the event source should be tied to real committed changes. SSE supports event IDs and the Last-Event-ID header, but replay works only if the server retains and can retrieve the relevant event history. Native EventSource has limited custom-header support; design authentication accordingly.</p></section>
+<section class="chapter"><p class="label">10 · SOCKET.IO</p><h2>HIGHER-LEVEL REAL-TIME FEATURES</h2><p>Socket.IO provides named events, rooms, namespaces, acknowledgments, reconnection and fallback transports. It is not wire-compatible with a plain native WebSocket client: use Socket.IO client with Socket.IO server.</p><pre><code>import { Server } from "socket.io";
+const io = new Server(httpServer, {
+  cors: { origin: "https://app.example.com" }
+});
+
+io.on("connection", socket =&gt; {
+  socket.on("join-department", async department =&gt; {
+    if (!await canAccessDepartment(socket.data.user, department)) {
+      return socket.emit("access-denied");
+    }
+    socket.join("department:" + department);
+  });
+});</code></pre><p>Always authenticate the socket and authorize each room subscription on the server. Validate the requested department against the authenticated user's permissions.</p></section>
+<section class="chapter"><p class="label">11 · ROOMS AND AUTHORIZATION</p><h2>DELIVER ONLY TO THE RIGHT PEOPLE</h2><p>A hospital may have reception, doctor, nurse and administrator audiences. Rooms are a routing convenience, not a security boundary.</p><pre><code>io.to("department:cardiology").emit(
+  "appointment.created",
+  { appointmentId: "APT-1001", status: "scheduled" }
+);</code></pre><p>Never trust a client that asks to join <code>admin-room</code>. Verify the authenticated identity, tenant, department and current permissions before joining. Revoke or refresh subscriptions when roles change. Do not broadcast confidential patient details to all connected employees.</p></section>
+<section class="chapter"><p class="label">12 · MULTI-SERVER DISTRIBUTION</p><h2>SHARE EVENTS ACROSS INSTANCES</h2><p>If a doctor is connected to server A while a receptionist writes through server B, a local in-memory event on B cannot reach the socket on A. A shared adapter or broker distributes events across instances.</p><div class="architecture"><div>React clients</div><div>Load balancer</div><div class="architecture-pair"><span>Socket server A</span><span>Socket server B</span></div><div>Redis Pub/Sub · message broker</div><div>Backend services + PostgreSQL</div></div><ul><li><b>Sticky sessions:</b> may be required for transports/configurations that rely on repeated requests reaching the same instance.</li><li><b>Shared adapter:</b> coordinates Socket.IO room broadcasts across servers.</li><li><b>Horizontal scaling:</b> add instances to handle more connections.</li><li><b>Backpressure:</b> bound queues for slow consumers.</li></ul><p>Redis Pub/Sub is fast but not durable: disconnected subscribers can miss messages. Use a retained stream or durable broker such as Redis Streams, RabbitMQ or Kafka when replay and durable processing are requirements.</p></section>
+<section class="chapter"><p class="label">13 · ORDERING AND CONSISTENCY</p><h2>DELIVERY ORDER IS NOT BUSINESS TRUTH</h2><p>Appointment events may be created, confirmed and cancelled. If a stale confirmation arrives after cancellation, blindly applying it can display the wrong status.</p><pre><code>{
+  "eventId": "evt_105",
+  "aggregateId": "APT-1001",
+  "sequence": 105,
+  "type": "appointment.updated",
+  "data": { "status": "confirmed" }
+}</code></pre><p>Use sequence numbers or record versions scoped to an aggregate or stream. Ignore stale versions, detect gaps and fetch an authoritative snapshot or replay missing events. Do not assume a single global sequence across unrelated records. The database remains the source of truth.</p></section>
+<section class="chapter"><p class="label">14 · PRESENCE AND HEARTBEATS</p><h2>MODEL USERS AND THEIR SESSIONS</h2><p>Presence can show online, away or offline. A heartbeat periodically confirms a connection is alive. If heartbeats stop beyond a timeout, mark that session inactive.</p><pre><code>{
+  "userId": "STAFF-101",
+  "sessionId": "SESSION-7",
+  "status": "online",
+  "lastSeen": "2026-12-07T10:30:00Z"
+}</code></pre><p>Track sessions per device, not just one Boolean per user. A staff member with a desktop and phone should remain online if one session disconnects. Account for mobile network changes, browser suspension, delayed heartbeats and server restarts. Presence is an estimate, not proof that a person is actively looking at the screen.</p></section>
+<section class="chapter"><p class="label">15 · SECURITY ENGINEERING</p><h2>PROTECT CONNECTIONS AND EVENT PAYLOADS</h2><div class="table-wrap"><table><thead><tr><th>Risk</th><th>Defense</th></tr></thead><tbody><tr><td>Unauthorized connection</td><td>Authenticate during handshake</td></tr><tr><td>Unauthorized subscription</td><td>Authorize every room/channel</td></tr><tr><td>Malformed messages</td><td>Validate schemas and types</td></tr><tr><td>Message flooding</td><td>Rate limits and quotas</td></tr><tr><td>Oversized payload</td><td>Strict maximum message size</td></tr><tr><td>Interception</td><td>TLS and WSS</td></tr><tr><td>Malicious browser origin</td><td>Validate Origin; do not treat CORS as authorization</td></tr><tr><td>Sensitive data leakage</td><td>Minimal payloads and scoped delivery</td></tr><tr><td>Expired permission</td><td>Revalidate and revoke sessions</td></tr></tbody></table></div><p>Do not place long-lived secrets in query strings. Secure cookies require appropriate SameSite, Secure and HttpOnly settings. The backend must enforce permissions independently of the frontend.</p></section>
+<section class="chapter"><p class="label">16 · BACKPRESSURE</p><h2>WHEN EVENTS ARRIVE FASTER THAN THEY CAN BE PROCESSED</h2><p>If a client receives 1,000 updates per second but can process only 100, its queue grows. Memory and latency rise until the application becomes unstable.</p><pre><code>const latestByAppointment = new Map();
+
+function receive(update) {
+  latestByAppointment.set(update.appointmentId, update);
+}
+function flush() {
+  const batch = [...latestByAppointment.values()];
+  latestByAppointment.clear();
+  renderBatch(batch);
+}</code></pre><p>Coalescing is safe for replaceable state snapshots such as the latest queue count. It is unsafe for events that must all be processed, such as payments, audit records or medication orders. Use bounded queues, batching, throttling and snapshot recovery where appropriate.</p></section>
+<section class="chapter"><p class="label">17 · REAL-TIME MATHEMATICS</p><h2>THROUGHPUT, BANDWIDTH, FANOUT AND LATENCY</h2><p><b>Messages per second:</b> M = C × r. For 2,000 connections receiving 3 messages each per second: 2,000 × 3 = 6,000 messages/s.</p><p><b>Payload bandwidth:</b> B = C × r × s. At 500 bytes per message: 2,000 × 3 × 500 = 3,000,000 bytes/s = 24 Mbps (multiply bytes by 8 and divide by 1,000,000).</p><p><b>Broadcast fanout:</b> 500 subscribers × 2 KB = 1,000 KB, approximately 1 MB of payload per broadcast. One hundred such broadcasts per second means roughly 100 MB/s delivered across subscribers.</p><p><b>Latency budget:</b> database 20 ms + publishing 8 ms + broker 12 ms + socket delivery 15 ms + frontend 5 ms = 60 ms under the stated sequential assumptions.</p><p>These are payload estimates. Real traffic includes protocol framing, TLS, acknowledgments, retransmissions, compression and uneven subscription patterns.</p></section>
+<section class="chapter"><p class="label">18 · INTERACTIVE CAPACITY LAB</p><h2>CALCULATE LIVE MESSAGE LOAD</h2><div class="lab-grid"><label>Concurrent connections<input id="connections" type="number" min="1" max="1000000" value="2000"></label><label>Messages per connection / second<input id="rate" type="number" min="0" max="100000" value="3"></label><label>Average payload (bytes)<input id="payload" type="number" min="1" max="10000000" value="500"></label></div><div class="metric-grid"><div class="metric"><span>Messages / second</span><strong id="messagesPerSecond">6,000</strong></div><div class="metric"><span>Payload bandwidth</span><strong id="bandwidth">24.00 Mbps</strong></div><div class="metric"><span>Payload volume / second</span><strong id="megabytes">3.00 MB/s</strong></div><div class="metric"><span>Payload / minute</span><strong id="perMinute">180.00 MB</strong></div></div><p class="note">Assumes every connection receives the configured message rate. Excludes protocol overhead, compression and traffic imbalance.</p><button type="button" id="resetCalculator" class="submit-quiz">Reset calculator</button></section>
+<section class="chapter"><p class="label">19 · TESTING</p><h2>TEST FAILURE, NOT ONLY THE HAPPY PATH</h2><ul><li>Successful connection and authentication.</li><li>Server restart and client reconnection.</li><li>Malformed JSON and oversized payload rejection.</li><li>Unauthorized room subscription denied.</li><li>Duplicate and out-of-order event handling.</li><li>Missed event followed by snapshot recovery.</li><li>Slow consumer and bounded queue behavior.</li><li>Expired authentication and revoked permissions.</li><li>Multiple server instances and broker interruption.</li></ul><pre><code>function isNewEvent(eventId, processed) {
+  if (processed.has(eventId)) return false;
+  processed.add(eventId);
+  return true;
+}
+// Test the first delivery returns true;
+// test a repeated event ID returns false.</code></pre><p>Use unit tests for protocol logic, integration tests with real socket connections, and load tests with synthetic clients.</p></section>
+<section class="chapter"><p class="label">20 · HOSPITAL REAL-TIME PROJECT</p><h2>BUILD THE COMPLETE LIVE DASHBOARD</h2><p>Use synthetic records only. Required features: appointment notifications, live queue count, staff presence, reconnection, deduplication and role-based subscriptions.</p><ol><li>Backend validates the command and checks permissions.</li><li>Database transaction commits the appointment change.</li><li>An event is recorded and published.</li><li>Real-time infrastructure routes it to authorized subscribers.</li><li>React updates the visible dashboard.</li><li>If an event is missed, the client fetches an authoritative snapshot.</li></ol><p>Study the transactional outbox pattern: write the business change and an event-outbox row in the same database transaction. A background publisher sends pending events and marks them delivered, with idempotent consumers handling retries.</p><div class="task-list" id="projectTasks"><label><input type="checkbox"> Build a Node.js WebSocket server with schema validation</label><label><input type="checkbox"> Connect a React dashboard and clean up connections</label><label><input type="checkbox"> Add exponential backoff, jitter and resubscription</label><label><input type="checkbox"> Build a live queue using synthetic appointments</label><label><input type="checkbox"> Deduplicate events and detect sequence gaps</label><label><input type="checkbox"> Authorize department and role subscriptions</label><label><input type="checkbox"> Track presence per user session</label><label><input type="checkbox"> Design Redis Pub/Sub or durable broker distribution</label><label><input type="checkbox"> Add snapshot recovery and transactional outbox</label></div><div class="task-footer"><span id="projectCount">0 / 9 completed</span><button type="button" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+<section class="chapter"><p class="label">21 · KNOWLEDGE CHECK</p><h2>LESSON 084 QUIZ</h2><p id="quizProgress" class="note">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="c"><b>1. Which technology supports two-way persistent communication?</b><label><input type="radio" name="q1" value="a"> Polling</label><label><input type="radio" name="q1" value="b"> SSE</label><label><input type="radio" name="q1" value="c"> WebSockets</label><label><input type="radio" name="q1" value="d"> Static HTTP</label></div>
+<div class="question" data-answer="a"><b>2. Which technology is primarily server-to-browser streaming?</b><label><input type="radio" name="q2" value="a"> SSE</label><label><input type="radio" name="q2" value="b"> WebSocket</label><label><input type="radio" name="q2" value="c"> FTP</label><label><input type="radio" name="q2" value="d"> DNS</label></div>
+<div class="question" data-answer="b"><b>3. Why use exponential backoff?</b><label><input type="radio" name="q3" value="a"> Increase database size</label><label><input type="radio" name="q3" value="b"> Reduce repeated reconnection pressure</label><label><input type="radio" name="q3" value="c"> Encrypt messages</label><label><input type="radio" name="q3" value="d"> Delete old events</label></div>
+<div class="question" data-answer="b"><b>4. What does WSS provide?</b><label><input type="radio" name="q4" value="a"> Database indexing</label><label><input type="radio" name="q4" value="b"> Encrypted WebSocket transport</label><label><input type="radio" name="q4" value="c"> Image compression</label><label><input type="radio" name="q4" value="d"> Presence</label></div>
+<div class="question" data-answer="b"><b>5. Why do event IDs matter?</b><label><input type="radio" name="q5" value="a"> Styling</label><label><input type="radio" name="q5" value="b"> Deduplication</label><label><input type="radio" name="q5" value="c"> CSS loading</label><label><input type="radio" name="q5" value="d"> Routing</label></div>
+<div class="question" data-answer="a"><b>6. What does a broker help with in a multi-server design?</b><label><input type="radio" name="q6" value="a"> Sharing events between instances</label><label><input type="radio" name="q6" value="b"> Drawing charts</label><label><input type="radio" name="q6" value="c"> Rendering React</label><label><input type="radio" name="q6" value="d"> Replacing authentication</label></div>
+<div class="question" data-answer="b"><b>7. Can a client join an admin room merely by requesting it?</b><label><input type="radio" name="q7" value="a"> Yes</label><label><input type="radio" name="q7" value="b"> No</label></div>
+<div class="question" data-answer="b"><b>8. What is backpressure?</b><label><input type="radio" name="q8" value="a"> A database backup</label><label><input type="radio" name="q8" value="b"> Incoming work exceeds processing capacity</label><label><input type="radio" name="q8" value="c"> A password reset</label><label><input type="radio" name="q8" value="d"> A browser theme</label></div>
+<div class="question" data-answer="c"><b>9. Where is authoritative appointment status stored?</b><label><input type="radio" name="q9" value="a"> Only in browser memory</label><label><input type="radio" name="q9" value="b"> Only in a WebSocket message</label><label><input type="radio" name="q9" value="c"> In the backend database</label><label><input type="radio" name="q9" value="d"> In CSS</label></div>
+<div class="question" data-answer="c"><b>10. 2,000 connections each receive 3 messages per second. Total?</b><label><input type="radio" name="q10" value="a"> 600</label><label><input type="radio" name="q10" value="b"> 2,003</label><label><input type="radio" name="q10" value="c"> 6,000</label><label><input type="radio" name="q10" value="d"> 60,000</label></div>
+<button class="submit-quiz" type="submit">Submit answers</button><p id="quizResult" class="quiz-result" role="status" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">22 · HOMEWORK AND NEXT</p><h2>ENGINEER A RESILIENT LIVE SYSTEM</h2><ol><li>Build a Node.js WebSocket server using <code>ws</code>.</li><li>Connect a React dashboard.</li><li>Implement exponential backoff and jitter.</li><li>Create a synthetic live appointment queue.</li><li>Calculate bandwidth for 5,000 clients × 4 messages/s × 800 bytes.</li></ol><p><b>Bonus:</b> Design multi-server event distribution with Redis Pub/Sub and PostgreSQL.</p><div class="callout"><b>Next lesson — Lesson 085</b><p>Advanced Frontend Data Visualization, Analytics Dashboards, Charts &amp; Statistical Engineering: Chart.js, Recharts, D3, distributions, percentiles, regression, live visualization and hospital analytics.</p></div></section>
+<nav class="lesson-navigation"><a href="lesson-083.html">← Previous: Lesson 083</a><span>Lesson 084 of the curriculum</span><a href="../campus.html">Back to Campus</a></nav>
+</main></body></html>
