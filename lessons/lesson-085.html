@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 085: React data visualization, analytics dashboards, statistics, SQL aggregation, time series, percentiles and statistical engineering.">
+<title>Lesson 085 — Data Visualization & Statistical Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-085.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-085.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-084.html" class="back-link">← Lesson 084</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 085</p><h1>Advanced Frontend Data Visualization, Analytics Dashboards, Charts &amp; Statistical Engineering</h1><p>Transform raw hospital records into useful decisions with React charts, JavaScript aggregation, statistics, SQL, time-series analysis and real-time updates.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>Recharts</span><span>PostgreSQL</span><span>Statistics</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · DATA VISUALIZATION</p><h2>TURN RECORDS INTO ANSWERS</h2><p>A database stores facts; a dashboard makes patterns easier to see. Hospital administrators may ask how many appointments happen each day, which department is busiest, what fraction is cancelled and how waiting times are changing.</p><div class="callout"><b>Start with a question</b><p>Choose a chart only after deciding what question it must answer. A chart that looks attractive but cannot support a clear interpretation is decoration, not analytics.</p></div><pre><code>const appointments = [
+  { day: "Monday", count: 42 },
+  { day: "Tuesday", count: 55 },
+  { day: "Wednesday", count: 38 },
+  { day: "Thursday", count: 67 },
+  { day: "Friday", count: 72 },
+  { day: "Saturday", count: 48 }
+];</code></pre></section>
+<section class="chapter"><p class="label">02 · CHART SELECTION</p><h2>BAR, LINE, PIE, SCATTER AND AREA</h2><div class="table-wrap"><table><thead><tr><th>Chart</th><th>Best question</th><th>Example</th><th>Watch out for</th></tr></thead><tbody><tr><td>Bar</td><td>Which category is larger?</td><td>Appointments by department</td><td>Too many categories</td></tr><tr><td>Line</td><td>How does a value change over time?</td><td>Daily appointment trend</td><td>Irregular time intervals</td></tr><tr><td>Pie / donut</td><td>How does a whole divide?</td><td>Status share</td><td>Many small slices</td></tr><tr><td>Scatter</td><td>Are two numeric variables associated?</td><td>Wait time vs visit duration</td><td>Overplotting and confounding</td></tr><tr><td>Area</td><td>How does magnitude accumulate or vary?</td><td>Daily workload by service</td><td>Stacking can hide series</td></tr></tbody></table></div><p>Always label axes, units, time zones and reporting periods. Do not use a truncated axis to exaggerate small differences without clearly communicating it.</p></section>
+<section class="chapter"><p class="label">03 · DESCRIPTIVE STATISTICS</p><h2>MEAN, MEDIAN AND MODE</h2><p>For waiting times 10, 12, 15, 18 and 20 minutes:</p><p class="formula">Mean = Σxᵢ / n = 75 / 5 = 15</p><p>The median is the middle sorted value: 15. The mode is the most frequent value; if every value occurs once, there is no mode.</p><p>With 10, 12, 15, 18 and 120, the mean becomes 35 while the median remains 15. An extreme value can pull the mean, so report multiple summaries and inspect the distribution.</p><pre><code>function mean(values) {
+  if (!values.length) return null;
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+function median(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+function mode(values) {
+  if (!values.length) return [];
+  const counts = new Map();
+  values.forEach(value => counts.set(value, (counts.get(value) || 0) + 1));
+  const highest = Math.max(...counts.values());
+  return [...counts].filter(([, count]) => count === highest && highest > 1).map(([value]) => value);
+}</code></pre></section>
+<section class="chapter"><p class="label">04 · VARIANCE AND STANDARD DEVIATION</p><h2>MEASURE HOW SPREAD OUT DATA IS</h2><p>Two departments can have the same average waiting time but very different consistency. Population variance averages squared deviations from the population mean:</p><p class="formula">σ² = Σ(xᵢ − μ)² / N &nbsp; and &nbsp; σ = √σ²</p><p>For 10, 12, 14, 16, 18, the mean is 14. Squared deviations are 16, 4, 0, 4 and 16. Population variance is 40/5 = 8 and standard deviation is √8 ≈ 2.83 minutes.</p><p>Sample variance estimates a larger population from a sample and divides by n − 1. State which convention you use.</p><pre><code>function populationVariance(values) {
+  if (!values.length) return null;
+  const average = mean(values);
+  return mean(values.map(value => (value - average) ** 2));
+}
+function populationStdDev(values) {
+  const variance = populationVariance(values);
+  return variance === null ? null : Math.sqrt(variance);
+}</code></pre></section>
+<section class="chapter"><p class="label">05 · PERCENTILES</p><h2>UNDERSTAND P50, P90, P95 AND P99</h2><p>P50 is the median. P90 is a threshold at or below which 90% of observations fall under the selected percentile convention. P95 and P99 reveal the slower tail of response or waiting times.</p><p>Percentile algorithms differ between tools. This lesson uses linear interpolation at position (p / 100) × (n − 1), after sorting.</p><pre><code>function percentile(values, p) {
+  if (!values.length) return null;
+  if (!Number.isFinite(p) || p < 0 || p > 100) {
+    throw new RangeError("p must be between 0 and 100");
+  }
+  const sorted = [...values].sort((a, b) => a - b);
+  const position = (p / 100) * (sorted.length - 1);
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  const weight = position - lower;
+  return sorted[lower] * (1 - weight) + sorted[upper] * weight;
+}</code></pre><p>For operational reporting, show sample size and time window beside percentiles. A P95 based on six observations is much less stable than one based on thousands.</p></section>
+<section class="chapter"><p class="label">06 · REACT AND RECHARTS</p><h2>BUILD RESPONSIVE CHARTS</h2><p>Install Recharts with <code>npm install recharts</code>. It provides composable React chart components for common business visualizations.</p><pre><code>import {
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis,
+  CartesianGrid, Tooltip
+} from "recharts";
+
+const data = [
+  { day: "Mon", appointments: 42 },
+  { day: "Tue", appointments: 55 },
+  { day: "Wed", appointments: 38 },
+  { day: "Thu", appointments: 67 },
+  { day: "Fri", appointments: 72 }
+];
+
+export function AppointmentChart() {
+  return (
+    <ResponsiveContainer width="100%" height={300}>
+      <LineChart data={data}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey="day" />
+        <YAxis />
+        <Tooltip />
+        <Line dataKey="appointments" type="monotone"
+          stroke="#d4a017" strokeWidth={3} />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}</code></pre><div class="callout"><b>Component map</b><p>ResponsiveContainer adapts to its parent; LineChart defines the plot; XAxis and YAxis map fields to coordinates; Tooltip reveals values; Line draws a series. Give the chart container a real height.</p></div></section>
+<section class="chapter"><p class="label">07 · KPI ENGINEERING</p><h2>DEFINE METRICS BEFORE DISPLAYING THEM</h2><p>Key Performance Indicators summarize outcomes. Examples include total appointments, completed visits, cancellation rate, average wait and new registrations.</p><p class="formula">Cancellation rate = cancelled / eligible appointments × 100%</p><p>For 30 cancelled out of 300 eligible appointments, the rate is 10%. If completed = 180, completion rate is 60%. Define the cohort and denominator: should pending appointments be included? Are rescheduled appointments counted once or twice?</p><pre><code>const stats = { total: 300, completed: 180, cancelled: 30 };
+const cancellationRate = stats.total
+  ? stats.cancelled / stats.total * 100
+  : 0;
+const completionRate = stats.total
+  ? stats.completed / stats.total * 100
+  : 0;</code></pre><p>Do not confuse a count with a rate. A department with more cancellations may simply have more appointments; compare rates and sample sizes.</p></section>
+<section class="chapter"><p class="label">08 · JAVASCRIPT AGGREGATION</p><h2>GROUP RAW RECORDS INTO CHART DATA</h2><pre><code>const records = [
+  { department: "Cardiology", amount: 500 },
+  { department: "General", amount: 300 },
+  { department: "Cardiology", amount: 700 },
+  { department: "Pediatrics", amount: 400 },
+  { department: "General", amount: 200 }
+];
+
+const totals = records.reduce((result, item) => {
+  result[item.department] =
+    (result[item.department] || 0) + item.amount;
+  return result;
+}, {});
+
+const chartData = Object.entries(totals).map(
+  ([department, amount]) => ({ department, amount })
+);</code></pre><p>For untrusted keys, prefer a Map or a null-prototype object to avoid special object-property names. Validate numeric values and handle missing departments explicitly.</p></section>
+<section class="chapter"><p class="label">09 · SQL ANALYTICS</p><h2>AGGREGATE CLOSE TO THE DATA</h2><pre><code>SELECT department, COUNT(*) AS appointment_count
+FROM appointments
+WHERE created_at >= NOW() - INTERVAL '30 days'
+GROUP BY department
+ORDER BY appointment_count DESC;</code></pre><p>Daily totals:</p><pre><code>SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,
+       COUNT(*) AS total
+FROM appointments
+WHERE created_at >= NOW() - INTERVAL '30 days'
+GROUP BY day
+ORDER BY day;</code></pre><p>Average wait in minutes:</p><pre><code>SELECT AVG(EXTRACT(EPOCH FROM
+  (consultation_started_at - check_in_at)) / 60.0)
+  AS average_wait_minutes
+FROM appointments
+WHERE check_in_at IS NOT NULL
+  AND consultation_started_at IS NOT NULL
+  AND consultation_started_at >= check_in_at;</code></pre><p>Large datasets should normally be filtered and aggregated in the database. Define time-zone boundaries, status inclusion, missing values and outlier policies consistently. Index filter and join columns based on actual query plans.</p></section>
+<section class="chapter"><p class="label">10 · TIME SERIES</p><h2>TRENDS, CHANGE AND MOVING AVERAGES</h2><p>A time series is a sequence of observations indexed by time. Absolute change = new − old. Percentage change = (new − old) / old × 100%, provided old is non-zero.</p><p>From 20 to 40 appointments, absolute change is +20 and percentage change is +100%.</p><p class="formula">MAₜ = (xₜ + xₜ₋₁ + … + xₜ₋ₖ₊₁) / k</p><p>A three-period moving average for 20, 30, 40, 50, 60 produces 30, 40, 50. Moving averages smooth short-term noise but introduce lag and can hide sudden changes.</p></section>
+<section class="chapter"><p class="label">11 · CORRELATION AND REGRESSION</p><h2>INVESTIGATE RELATIONSHIPS CAREFULLY</h2><p>Pearson's r measures linear association and ranges from −1 to +1. Positive values indicate that larger x values tend to accompany larger y values; negative values indicate the opposite. Near zero means little linear association, not necessarily no relationship.</p><p class="formula">r = Σ[(xᵢ − x̄)(yᵢ − ȳ)] / √(Σ(xᵢ − x̄)² Σ(yᵢ − ȳ)²)</p><p>Simple linear regression predicts y using y = mx + b. If y = 2x + 10 and x = 15, predicted y = 40. Validate assumptions, inspect residuals and test on held-out data.</p><div class="callout"><b>Correlation is not causation.</b><p>Waiting time and visit duration may move together because of department complexity, staffing or patient mix. A correlation alone cannot identify the cause.</p></div></section>
+<section class="chapter"><p class="label">12 · FILTERING</p><h2>INTERACTIVE DATE AND DEPARTMENT FILTERS</h2><pre><code>import { useMemo, useState } from "react";
+
+function DepartmentDashboard({ records }) {
+  const [department, setDepartment] = useState("All");
+  const filtered = useMemo(() => department === "All"
+    ? records
+    : records.filter(row => row.department === department),
+    [records, department]);
+
+  return (
+    <>
+      <select value={department}
+        onChange={event => setDepartment(event.target.value)}>
+        <option>All</option>
+        <option>Cardiology</option>
+        <option>General</option>
+      </select>
+      <p>Records: {filtered.length}</p>
+    </>
+  );
+}</code></pre><p>useMemo can skip recalculation when dependencies are unchanged, but it is not a substitute for server-side filtering, pagination or pre-aggregation on very large datasets. Treat URL query parameters as shareable filter state where useful.</p></section>
+<section class="chapter"><p class="label">13 · REAL-TIME ANALYTICS</p><h2>CONNECT THE DASHBOARD TO LIVE EVENTS</h2><p>Lesson 084 introduced WebSockets and SSE. When an appointment event arrives, the dashboard can update a small counter or invalidate a cached analytics query.</p><pre><code>function handleAppointmentEvent(event) {
+  if (event.type === "appointment.created") {
+    setTotal(previous => previous + 1);
+  }
+}</code></pre><p>Production flow: receive event → deduplicate → validate sequence/version → update or invalidate relevant data → periodically reconcile with authoritative server aggregates. Missed or duplicated events must not permanently corrupt KPI totals.</p></section>
+<section class="chapter"><p class="label">14 · D3.JS AND SCALES</p><h2>MAP DATA VALUES TO VISUAL COORDINATES</h2><p>D3 is useful for custom scales, axes, network diagrams, geographic graphics and specialized interactions. A linear scale maps an input domain to an output range.</p><pre><code>import * as d3 from "d3";
+
+const scale = d3.scaleLinear()
+  .domain([0, 100])
+  .range([0, 500]);
+
+console.log(scale(50)); // 250</code></pre><p class="formula">y = ((x − xₘᵢₙ) / (xₘₐₓ − xₘᵢₙ)) × (yₘₐₓ − yₘᵢₙ) + yₘᵢₙ</p><p>For x = 50 in the domain 0–100 and range 0–500, y = 250. Handle a zero-width domain separately to avoid division by zero.</p></section>
+<section class="chapter"><p class="label">15 · ANALYTICS API</p><h2>DESIGN PURPOSE-BUILT REPORTING ENDPOINTS</h2><pre><code>GET /api/analytics/appointments?from=2026-12-01&to=2026-12-07
+
+{
+  "summary": { "total": 300, "completed": 180, "cancelled": 30 },
+  "daily": [
+    { "date": "2026-12-01", "count": 42 },
+    { "date": "2026-12-02", "count": 55 }
+  ],
+  "generatedAt": "2026-12-07T10:30:00Z"
+}</code></pre><p>Validate date ranges, enforce role/tenant/department boundaries, use consistent response schemas and avoid exposing patient-level information in aggregate reports. Consider materialized views, summary tables, read replicas or a separate analytics store for heavy reporting.</p></section>
+<section class="chapter"><p class="label">16 · DATA VOLUME AND COMPLEXITY</p><h2>WHY AGGREGATION SAVES NETWORK AND CPU</h2><p>10,000 records × 1.5 KB = 15,000 KB, approximately 15 MB. If 100 administrators each refresh 20 times, 2,000 requests transfer roughly 30 GB of raw data under these assumptions.</p><p>If a pre-aggregated response is 5 KB, the same 2,000 requests transfer about 10 MB. The exact reduction depends on compression, response shape and cache hit rate.</p><div class="table-wrap"><table><thead><tr><th>Operation</th><th>Typical complexity</th></tr></thead><tbody><tr><td>Sum / mean / count</td><td>O(n)</td></tr><tr><td>Variance (two-pass)</td><td>O(n)</td></tr><tr><td>Sorting</td><td>O(n log n)</td></tr><tr><td>Median after sorting</td><td>O(n log n)</td></tr><tr><td>Hash grouping</td><td>O(n) average</td></tr></tbody></table></div><p>Choose algorithms based on data size and measurement. Streaming or approximate quantile algorithms may help when retaining and sorting every observation is too expensive.</p></section>
+<section class="chapter"><p class="label">17 · INTERACTIVE STATISTICS LAB</p><h2>CALCULATE REAL STATISTICS</h2><p>Enter comma-separated numeric observations. The lab reports population variance, population standard deviation and interpolated percentiles.</p><label class="stats-input">Waiting-time observations (minutes)<textarea id="observations" rows="3">10, 12, 15, 18, 20, 25, 30</textarea></label><p id="statsError" class="error" role="alert"></p><div class="metric-grid"><div class="metric"><span>Mean</span><strong id="statMean">18.57</strong></div><div class="metric"><span>Median</span><strong id="statMedian">18.00</strong></div><div class="metric"><span>Population variance</span><strong id="statVariance">43.39</strong></div><div class="metric"><span>Standard deviation</span><strong id="statStd">6.59</strong></div><div class="metric"><span>P90</span><strong id="statP90">27.00</strong></div><div class="metric"><span>Observation count</span><strong id="statCount">7</strong></div></div><p class="note">Percentiles use linear interpolation. Variance uses the population formula. Values must be finite numbers.</p><button type="button" id="resetStats" class="submit-quiz">Reset example</button></section>
+<section class="chapter"><p class="label">18 · DASHBOARD ASSIGNMENT</p><h2>BUILD A HOSPITAL ANALYTICS DASHBOARD</h2><ul><li>Appointment KPI cards with explicit denominators.</li><li>Daily appointment line chart.</li><li>Department comparison bar chart.</li><li>Appointment status distribution.</li><li>Mean, median and P95 waiting-time calculations.</li><li>Date, department and status filters.</li><li>Backend SQL aggregation and authorization.</li><li>Real-time updates with reconciliation.</li><li>Loading, empty, error and accessible chart states.</li></ul><p>Use synthetic records only. Include timezone rules, units, data freshness and sample sizes in the interface.</p></section>
+<section class="chapter"><p class="label">19 · KNOWLEDGE TEST</p><h2>LESSON 085 QUIZ</h2><p id="quizProgress" class="note">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="b"><b>1. Which chart is generally suitable for a trend over time?</b><label><input type="radio" name="q1" value="a"> Pie chart</label><label><input type="radio" name="q1" value="b"> Line chart</label><label><input type="radio" name="q1" value="c"> Network graph</label></div>
+<div class="question" data-answer="b"><b>2. What is the median of 10, 20, 30?</b><label><input type="radio" name="q2" value="a"> 10</label><label><input type="radio" name="q2" value="b"> 20</label><label><input type="radio" name="q2" value="c"> 30</label></div>
+<div class="question" data-answer="c"><b>3. What is the mean of 10, 20, 30?</b><label><input type="radio" name="q3" value="a"> 10</label><label><input type="radio" name="q3" value="b"> 15</label><label><input type="radio" name="q3" value="c"> 20</label></div>
+<div class="question" data-answer="a"><b>4. What does standard deviation measure?</b><label><input type="radio" name="q4" value="a"> Data spread</label><label><input type="radio" name="q4" value="b"> Number of columns</label><label><input type="radio" name="q4" value="c"> Database size</label></div>
+<div class="question" data-answer="b"><b>5. What does P95 represent?</b><label><input type="radio" name="q5" value="a"> Maximum value</label><label><input type="radio" name="q5" value="b"> 95th percentile</label><label><input type="radio" name="q5" value="c"> Mean</label></div>
+<div class="question" data-answer="c"><b>6. Which SQL clause groups records?</b><label><input type="radio" name="q6" value="a"> ORDER BY</label><label><input type="radio" name="q6" value="b"> LIMIT</label><label><input type="radio" name="q6" value="c"> GROUP BY</label></div>
+<div class="question" data-answer="b"><b>7. What does correlation describe?</b><label><input type="radio" name="q7" value="a"> Causation automatically</label><label><input type="radio" name="q7" value="b"> Association between variables</label><label><input type="radio" name="q7" value="c"> Guaranteed prediction</label></div>
+<div class="question" data-answer="b"><b>8. Which operation commonly takes O(n log n)?</b><label><input type="radio" name="q8" value="a"> Simple sum</label><label><input type="radio" name="q8" value="b"> Sorting</label><label><input type="radio" name="q8" value="c"> Array length</label></div>
+<div class="question" data-answer="a"><b>9. Why aggregate large datasets in the backend?</b><label><input type="radio" name="q9" value="a"> Send less data and reduce client work</label><label><input type="radio" name="q9" value="b"> Eliminate authorization</label><label><input type="radio" name="q9" value="c"> Disable databases</label></div>
+<div class="question" data-answer="c"><b>10. What is the authoritative source for appointment status?</b><label><input type="radio" name="q10" value="a"> A chart</label><label><input type="radio" name="q10" value="b"> Browser variable</label><label><input type="radio" name="q10" value="c"> Backend database</label></div>
+<button type="submit" class="submit-quiz">Submit answers</button><p id="quizResult" class="quiz-result" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">20 · HOMEWORK</p><h2>FIVE ENGINEERING TASKS</h2><div id="projectTasks" class="task-list"><label><input type="checkbox"> Build a daily appointments line chart from synthetic records.</label><label><input type="checkbox"> Create a department comparison bar chart.</label><label><input type="checkbox"> Implement mean, median, population standard deviation and P95.</label><label><input type="checkbox"> Add date and department filters.</label><label><input type="checkbox"> Write a PostgreSQL aggregate query and explain its timezone.</label><label><input type="checkbox"> Connect live events and reconcile with server totals.</label></div><div class="task-footer"><span id="projectCount">0 / 6 completed</span><button type="button" id="resetProject">Reset tasks</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+<section class="chapter"><p class="label">21 · WHAT YOU LEARNED</p><h2>FROM RAW RECORDS TO TRUSTWORTHY INSIGHT</h2><ul><li>Bar, line, pie, scatter and area chart selection.</li><li>Mean, median, mode, variance and standard deviation.</li><li>Percentiles and tail analysis.</li><li>React chart engineering with Recharts and D3 scales.</li><li>KPI definitions, SQL aggregation and time-series trends.</li><li>Correlation, regression and interactive filters.</li><li>Real-time reconciliation, API design and computational complexity.</li></ul><div class="callout"><b>Next: Lesson 086</b><p>Advanced Backend Analytics Engineering: Data Warehousing, ETL Pipelines, OLAP, Materialized Views, Stream Processing &amp; Business Intelligence.</p></div></section>
+<nav class="lesson-navigation"><a href="lesson-084.html">← Previous: Lesson 084</a><a href="../campus.html">Back to Campus</a><a href="lesson-086.html">Next: Lesson 086 →</a></nav>
+</main></body></html>
