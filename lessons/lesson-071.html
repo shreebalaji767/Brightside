@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 071: browser architecture, same-origin policy, CORS, DOM security, XSS prevention, secure React, browser storage, CSP, WebSockets and frontend performance.">
+<title>Lesson 071 — Frontend Security & Browser Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-071.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-071.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-070.html">Lesson 070</a><a href="#project">Project</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 071 · ADVANCED FRONTEND SECURITY & BROWSER ENGINEERING</p><h1>Secure the browser. <em>Protect the experience.</em></h1><p class="subtitle">Understand browser trust boundaries, prevent script injection, secure React interfaces and real-time channels, protect sensitive browser data, and keep every screen responsive.</p><div class="lesson-meta"><span>Zero → Advanced</span><span>JavaScript + Browser APIs + React + Security + Mathematics</span></div></section>
+<section class="chapter"><p class="label">PART 01 · BROWSER ARCHITECTURE</p><h2>THE BROWSER IS AN APPLICATION RUNTIME</h2><p>When a user opens a page, the browser resolves DNS, establishes a connection, negotiates TLS, requests resources, parses HTML and CSS, executes JavaScript and renders pixels. It also exposes powerful APIs for storage, networking, graphics and device capabilities. A frontend is therefore an execution environment with security boundaries, not merely a picture on a screen.</p><div class="architecture"><div class="arch-node">01 · DNS lookup and network connection</div><div class="arch-node">02 · TLS negotiation and HTTP response</div><div class="arch-node">03 · HTML → DOM · CSS → CSSOM</div><div class="arch-node">04 · DOM + styles → render information</div><div class="arch-node">05 · Layout → paint → compositing</div><div class="arch-node">06 · JavaScript, events and Web APIs</div></div><p>The rendering pipeline is simplified: modern browsers may perform style, layout and paint work incrementally, and compositing can happen on separate threads. Long JavaScript tasks can delay input handling and rendering. Treat user-provided content as data throughout the pipeline.</p></section>
+<section class="chapter"><p class="label">PART 02 · SAME-ORIGIN POLICY</p><h2>UNDERSTAND THE BROWSER'S TRUST BOUNDARY</h2><p>An origin is the combination of scheme, host and port. The path does not form part of the origin.</p><div class="formula">Origin = Scheme + Host + Port</div><pre><code>https://hospital.example.com:443/patients</code></pre><table class="lesson-table"><tr><th>URL A</th><th>URL B</th><th>Same origin?</th></tr><tr><td>https://site.example/a</td><td>https://site.example/b</td><td>Yes</td></tr><tr><td>https://site.example</td><td>http://site.example</td><td>No · scheme differs</td></tr><tr><td>https://site.example</td><td>https://api.site.example</td><td>No · host differs</td></tr><tr><td>https://site.example:443</td><td>https://site.example</td><td>Yes · default port</td></tr><tr><td>https://site.example:8443</td><td>https://site.example</td><td>No · port differs</td></tr></table><p>The Same-Origin Policy restricts scripts from freely reading data across origins. It does not block every cross-origin request. Some requests can be sent even when JavaScript cannot read the response. CORS provides a controlled way for a server to grant browser scripts access to selected cross-origin responses.</p></section>
+<section class="chapter"><p class="label">PART 03 · CORS</p><h2>ALLOW ONLY THE FRONTENDS YOU TRUST</h2><p>For example, <code>https://hospital.example.com</code> and <code>https://api.hospital.example.com</code> are different origins. The API can explicitly allow the frontend to read eligible responses.</p><pre><code>Access-Control-Allow-Origin: https://hospital.example.com</code></pre><p>Some requests trigger a browser preflight. The browser asks the server whether a method and headers are permitted before sending the actual request.</p><pre><code>OPTIONS /api/patients
+Origin: https://hospital.example.com
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type
+
+HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://hospital.example.com
+Access-Control-Allow-Methods: GET, POST
+Access-Control-Allow-Headers: Authorization, Content-Type</code></pre><pre><code>app.use(cors({
+  origin: "https://hospital.example.com",
+  credentials: true,
+  methods: ["GET", "POST", "PATCH"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));</code></pre><p>Credentialed CORS requires an explicit origin; it cannot use <code>*</code> as the allowed origin. CORS is not authentication, authorization or a firewall. Non-browser clients are not constrained by browser CORS enforcement. Validate every request on the server.</p></section>
+<section class="chapter"><p class="label">PART 04 · DOM SECURITY</p><h2>RENDER UNTRUSTED VALUES AS TEXT</h2><p>The Document Object Model is a tree representation of the page. JavaScript can query and update it. Safe text rendering is the default choice for names, comments, search queries and other user-generated values.</p><pre><code>const heading = document.querySelector("h1");
+heading.textContent = "Patient Dashboard";
+
+const comment = document.querySelector("#comment");
+comment.textContent = untrustedComment;</code></pre><p>Be careful with APIs that parse strings as HTML or code, including <code>innerHTML</code>, <code>outerHTML</code>, <code>insertAdjacentHTML</code>, <code>document.write</code>, <code>eval</code> and <code>new Function</code>. Do not pass attacker-controlled strings to them.</p><pre><code>// Unsafe when the value is untrusted
+output.innerHTML = patientComment;
+
+// Safe for plain text
+output.textContent = patientComment;</code></pre><p>Never use <code>eval()</code> as a shortcut for parsing data. Use JSON parsing for JSON and explicit functions for application behavior.</p></section>
+<section class="chapter"><p class="label">PART 05 · XSS DEFENSE</p><h2>PREVENT STORED, REFLECTED AND DOM-BASED XSS</h2><table class="lesson-table"><tr><th>Type</th><th>How it happens</th></tr><tr><td>Stored XSS</td><td>Malicious content is saved and later rendered to other users.</td></tr><tr><td>Reflected XSS</td><td>Untrusted request data is reflected into an immediate response.</td></tr><tr><td>DOM-based XSS</td><td>Client-side code moves untrusted data into a dangerous DOM sink.</td></tr></table><p>Defenses depend on the output context. HTML text, attributes, URLs, JavaScript and CSS are not interchangeable contexts. Prefer safe framework bindings and avoid building markup with string concatenation.</p><ul><li>Use <code>textContent</code> for plain text.</li><li>Validate URL schemes and allowed destinations before using links.</li><li>Do not insert untrusted values into inline JavaScript or CSS.</li><li>Keep frameworks and sanitizers updated.</li><li>Use a strict Content Security Policy as defense in depth.</li></ul><p>If rich HTML is genuinely required, use a maintained sanitizer with a strict allowlist.</p><pre><code>import DOMPurify from "dompurify";
+
+const clean = DOMPurify.sanitize(untrustedHtml, {
+  ALLOWED_TAGS: ["p", "strong", "em", "ul", "ol", "li"],
+  ALLOWED_ATTR: []
+});
+
+container.innerHTML = clean;</code></pre><p>Sanitization does not replace authorization, safe URL handling or secure application design. Revisit the allowlist whenever requirements change.</p></section>
+<section class="chapter"><p class="label">PART 06 · SECURE REACT</p><h2>FRAMEWORK ESCAPING HELPS — IT IS NOT A COMPLETE SECURITY MODEL</h2><p>React escapes ordinary text interpolation, so this is the preferred way to display a patient name:</p><pre><code>function PatientName({ name }) {
+  return &lt;h2&gt;{name}&lt;/h2&gt;;
+}</code></pre><p>Risks remain when using <code>dangerouslySetInnerHTML</code>, unsafe URLs, third-party packages, exposed secrets, insecure storage or missing backend authorization. Never put private API keys or signing secrets in frontend code or public build-time environment variables. Anything shipped to the browser can be inspected.</p><pre><code>function ProtectedRoute({ user, children }) {
+  if (!user) return &lt;Navigate to="/login" replace /&gt;;
+  return children;
+}</code></pre><p>A protected route is a user-interface convenience, not an API security boundary. The backend must independently authenticate the caller and authorize every operation.</p><pre><code>const canCreate = user?.permissions?.includes("prescription:create");
+return canCreate ? &lt;button&gt;Create prescription&lt;/button&gt; : null;</code></pre><p>Hide unavailable controls to make the interface clear, but enforce the same permission on the server. Never trust a role or permission sent by the browser.</p></section>
+<section class="chapter"><p class="label">PART 07 · BROWSER STORAGE</p><h2>CHOOSE STORAGE BY SENSITIVITY AND LIFETIME</h2><table class="lesson-table"><tr><th>Feature</th><th>Cookies</th><th>localStorage</th><th>sessionStorage</th></tr><tr><td>Readable by page JS</td><td>No when HttpOnly; otherwise yes</td><td>Yes</td><td>Yes</td></tr><tr><td>Automatically sent with matching requests</td><td>Yes</td><td>No</td><td>No</td></tr><tr><td>Typical lifetime</td><td>Configurable</td><td>Persistent</td><td>Tab/session scoped</td></tr><tr><td>Best fit</td><td>Server-managed session cookie</td><td>Non-sensitive preferences</td><td>Temporary UI state</td></tr></table><pre><code>localStorage.setItem("theme", "light");
+const theme = localStorage.getItem("theme");
+
+sessionStorage.setItem("activeTab", "appointments");</code></pre><p>JavaScript executing in the origin can read localStorage and sessionStorage. Avoid storing long-lived authentication secrets or patient information there. A server-managed session cookie can use attributes such as:</p><pre><code>Set-Cookie: __Host-session=opaque-value;
+  Path=/; Secure; HttpOnly; SameSite=Lax</code></pre><p>The <code>__Host-</code> prefix requires Secure, Path=/ and no Domain attribute. SameSite must fit the application's cross-site navigation and authentication flows. HttpOnly blocks ordinary script reads but cannot stop an XSS payload from performing actions as the logged-in user. Cookie-based state changes still need CSRF defenses.</p></section>
+<section class="chapter"><p class="label">PART 08 · CONTENT SECURITY POLICY</p><h2>RESTRICT WHERE ACTIVE CONTENT CAN LOAD</h2><p>CSP is a browser-enforced policy that can restrict scripts, styles, images, fonts, frames, connections and embedded objects. A starting policy might be:</p><pre><code>Content-Security-Policy:
+  default-src 'self';
+  script-src 'self' 'nonce-RANDOM_PER_RESPONSE';
+  style-src 'self';
+  img-src 'self' data:;
+  connect-src 'self' https://api.hospital.example.com;
+  object-src 'none';
+  base-uri 'self';
+  frame-ancestors 'none';</code></pre><p>Adapt directives to the real application. A nonce must be unpredictable, generated freshly for each HTML response and applied only to approved script elements. Never use a fixed reusable nonce. Hashes are another option for known inline scripts.</p><p>Start with <code>Content-Security-Policy-Report-Only</code> where suitable, collect and review violations, fix legitimate dependencies, and then enforce a tested policy. Reporting endpoints themselves need operational monitoring and privacy-aware retention.</p></section>
+<section class="chapter"><p class="label">PART 09 · WEBSOCKET SECURITY</p><h2>SECURE PERSISTENT, TWO-WAY CHANNELS</h2><p>WebSockets are useful for live queue boards, appointment notifications and staff dashboards. A persistent connection does not mean permanent authorization. Authenticate the connection, validate the browser Origin against an explicit allowlist, and authorize every sensitive subscription and message.</p><pre><code>import { WebSocketServer } from "ws";
+
+const allowedOrigins = new Set([
+  "https://hospital.example.com"
+]);
+
+const wss = new WebSocketServer({
+  noServer: true,
+  maxPayload: 64 * 1024
+});
+
+server.on("upgrade", async (request, socket, head) => {
+  const origin = request.headers.origin;
+  if (!allowedOrigins.has(origin)) {
+    socket.destroy();
+    return;
+  }
+
+  const user = await authenticateUpgradeRequest(request);
+  if (!user) {
+    socket.destroy();
+    return;
+  }
+
+  wss.handleUpgrade(request, socket, head, ws => {
+    ws.user = user;
+    wss.emit("connection", ws, request);
+  });
+});</code></pre><p>This is an architectural sketch: production code also needs safe session extraction, timeouts, connection limits, cleanup and robust error handling. Origin validation helps defend browser-based Cross-Site WebSocket Hijacking, but Origin is not authentication because non-browser clients can forge it.</p><pre><code>function canViewBranchUpdates(user, branchId) {
+  return user.branchIds.includes(branchId) &&
+    user.permissions.includes("appointments:read");
+}
+
+// Before subscribing or sending a private event:
+if (!canViewBranchUpdates(socket.user, requestedBranchId)) {
+  socket.close(1008, "Not permitted");
+  return;
+}</code></pre><p>Also enforce message schemas, message-size limits, per-user rate limits, heartbeat timeouts and safe fan-out. Never broadcast patient data to every connected client.</p></section>
+<section class="chapter"><p class="label">PART 10 · SECURE FORMS</p><h2>VALIDATE FOR USERS AND VALIDATE AGAIN ON THE SERVER</h2><p>Client-side validation gives immediate feedback. It can be bypassed, so the backend must repeat type, range, length, format and business-rule checks.</p><pre><code>function validateAge(value) {
+  const age = Number(value);
+  return Number.isInteger(age) && age >= 0 && age <= 120;
+}</code></pre><pre><code>function PatientForm() {
+  const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+
+  function submit(event) {
+    event.preventDefault();
+    if (name.trim().length < 2 || !validateAge(age)) return;
+    // Send to a server endpoint that validates again.
+  }
+
+  return (
+    &lt;form onSubmit={submit}&gt;
+      &lt;label&gt;Patient name
+        &lt;input value={name} onChange={e =&gt; setName(e.target.value)} required /&gt;
+      &lt;/label&gt;
+      &lt;label&gt;Age
+        &lt;input type="number" value={age}
+          onChange={e =&gt; setAge(e.target.value)} required /&gt;
+      &lt;/label&gt;
+      &lt;button type="submit"&gt;Register patient&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre><p>For production, show accessible inline errors, associate them with inputs using <code>aria-describedby</code>, announce important errors with <code>role="alert"</code>, and preserve entered values when safe. Use synthetic data in learning projects.</p></section>
+<section class="chapter"><p class="label">PART 11 · ACCESSIBILITY AND SAFETY</p><h2>MAKE SECURE ACTIONS UNDERSTANDABLE</h2><p>Labels, keyboard navigation, visible focus, clear error messages and non-color status indicators reduce mistakes. Disabled controls should not be the only explanation for why an action is unavailable. Confirm destructive or high-impact operations and provide accessible feedback.</p><pre><code>&lt;label htmlFor="patient-name"&gt;Patient name&lt;/label&gt;
+&lt;input id="patient-name" aria-describedby="patient-name-error" /&gt;
+&lt;p id="patient-name-error" role="alert"&gt;
+  Enter a valid patient name.
+&lt;/p&gt;</code></pre><p>Security, accessibility and usability reinforce one another: users should be able to understand which record they are changing, what permission they have and whether an operation succeeded.</p></section>
+<section class="chapter"><p class="label">PART 12 · FRONTEND PERFORMANCE</p><h2>MEASURE TRANSFER SIZE AND REDUCE INITIAL WORK</h2><p>Suppose a JavaScript bundle contains 180 KB of application code, 45 KB of framework runtime, 120 KB of UI library and 155 KB of other dependencies.</p><div class="formula">180 + 45 + 120 + 155 = 500 KB</div><p>If compression reduces transfer size by 70%, the compressed transfer is:</p><div class="formula">500 × (1 − 0.70) = 150 KB</div><p>Compressed transfer size is not the same as parsed code size or memory usage. Code splitting can defer pages users do not immediately need.</p><pre><code>import { lazy, Suspense } from "react";
+
+const ReportsPage = lazy(() => import("./ReportsPage"));
+
+function App() {
+  return (
+    &lt;Suspense fallback={&lt;p&gt;Loading reports…&lt;/p&gt;}&gt;
+      &lt;ReportsPage /&gt;
+    &lt;/Suspense&gt;
+  );
+}</code></pre><p>Combining 30 requests into 6 is an 80% reduction in request count, but not necessarily an 80% latency improvement. Payload size, server work, network conditions and concurrency all matter.</p></section>
+<section class="chapter"><p class="label">PART 13 · CACHING AND PRIVACY</p><h2>DO NOT CACHE CONFIDENTIAL RECORDS BY ACCIDENT</h2><p>Browser and intermediary caches can improve performance for versioned static assets. Sensitive patient responses should generally use conservative controls such as:</p><pre><code>Cache-Control: no-store</code></pre><p>Immutable versioned assets can use long-lived caching when filenames change whenever content changes:</p><pre><code>Cache-Control: public, max-age=31536000, immutable</code></pre><p>Do not put sensitive records in service-worker caches without a deliberate threat model and access design. Clear in-memory application state on logout, protect shared workstations, avoid sensitive data in logs and ensure server responses have correct cache headers. A cache directive does not erase copies already saved elsewhere.</p></section>
+<section class="chapter"><p class="label">PART 14 · WEB WORKERS</p><h2>MOVE HEAVY COMPUTATION OFF THE MAIN THREAD</h2><p>Web Workers execute JavaScript in a separate worker context and communicate by messages. They can keep large transformations or report calculations from blocking user input. They do not automatically make the calculation itself faster.</p><pre><code>// worker.js
+self.onmessage = event => {
+  const total = event.data.reduce((sum, value) => sum + value, 0);
+  self.postMessage(total);
+};</code></pre><pre><code>// Main thread
+const worker = new Worker(
+  new URL("./worker.js", import.meta.url),
+  { type: "module" }
+);
+
+worker.postMessage([10, 20, 30, 40]);
+worker.onmessage = event => {
+  console.log("Total:", event.data); // 100
+};</code></pre><p>Workers cannot directly manipulate the page DOM. Keep messages bounded, handle worker errors and terminate workers when no longer needed. Avoid sending unnecessary patient data to workers or exposing it through logs and debugging tools.</p></section>
+<section class="chapter"><p class="label">PART 15 · MATHEMATICS</p><h2>QUANTIFY ORIGINS, OPTIMIZATION AND TRAFFIC</h2><p>Two schemes, five hostnames and three ports create this many theoretical combinations:</p><div class="formula">2 × 5 × 3 = 30 possible origins</div><p>A bundle reduced from 1,200 KB to 420 KB has a reduction of:</p><div class="formula">(1,200 − 420) ÷ 1,200 × 100 = 65%</div><p>Five thousand WebSocket clients receiving two messages/second at 300 bytes each produce:</p><div class="formula">5,000 × 2 × 300 = 3,000,000 bytes/second</div><p>That is approximately 3 MB/s of payload before protocol and transport overhead. If 9,000 of 12,000 requests are cache hits:</p><div class="formula">9,000 ÷ 12,000 × 100 = 75% cache hit rate</div><p>If a main-thread task drops from 400 ms to 30 ms of blocking after moving work to a worker, blocking-time reduction is 92.5%. The calculation may still take the same total time; the UI remains more responsive.</p></section>
+<section class="chapter" id="calculator"><p class="label">INTERACTIVE CALCULATOR</p><h2>TEST FRONTEND ENGINEERING MATH</h2><div class="calculator"><label for="schemesInput">Number of schemes</label><input id="schemesInput" type="number" min="1" value="2"><label for="hostsInput">Number of hostnames</label><input id="hostsInput" type="number" min="1" value="5"><label for="portsInput">Number of ports</label><input id="portsInput" type="number" min="1" value="3"><label for="originalInput">Original bundle size (KB)</label><input id="originalInput" type="number" min="1" value="1200"><label for="optimizedInput">Optimized bundle size (KB)</label><input id="optimizedInput" type="number" min="0" value="420"><label for="clientsInput">Connected WebSocket clients</label><input id="clientsInput" type="number" min="0" value="5000"><label for="messagesInput">Messages per client per second</label><input id="messagesInput" type="number" min="0" value="2"><label for="bytesInput">Bytes per message</label><input id="bytesInput" type="number" min="0" value="300"><label for="hitsInput">Cache hits</label><input id="hitsInput" type="number" min="0" value="9000"><label for="requestsInput">Total requests</label><input id="requestsInput" type="number" min="1" value="12000"><div class="calc-results"><div><span>Possible origins</span><strong id="originsResult">—</strong></div><div><span>Bundle reduction</span><strong id="bundleResult">—</strong></div><div><span>WebSocket payload / sec</span><strong id="bandwidthResult">—</strong></div><div><span>Cache hit rate</span><strong id="cacheResult">—</strong></div></div><p class="calc-note" id="calculatorStatus" aria-live="polite">Theoretical combinations and payload estimates; real systems have additional constraints and overhead.</p></div></section>
+<section class="chapter" id="project"><p class="label">PRACTICAL PROJECT · 8 TASKS</p><h2>BUILD A SECURE HOSPITAL FRONTEND</h2><p>Use synthetic records only. Complete each task and track your work here.</p><div class="project-progress"><strong id="projectCount">0 / 8 completed</strong><button class="reset-homework" type="button" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-project><span>Explain same-origin policy and CORS, including what CORS does not protect.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Build a patient-comments component that renders untrusted plain text safely.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Design a server-managed session cookie and a logout flow that clears sensitive UI state.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Hide unavailable controls while enforcing permissions independently on the backend.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Write a tested CSP with an appropriate nonce or hash strategy.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Build authenticated appointment notifications with branch-level WebSocket authorization.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Lazy-load dashboard reports and move an expensive calculation into a Web Worker.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span>Apply privacy-aware cache headers and accessible form validation.</span></label>
+</div><p><strong>Math homework:</strong> calculate origins for 2 schemes, 5 hosts and 3 ports; bundle reduction from 1,200 KB to 420 KB; WebSocket payload for 5,000 clients at 2 messages/second and 300 bytes; and cache hit rate for 9,000 hits out of 12,000 requests.</p></section>
+<section class="chapter" id="exam"><p class="label">FINAL EXAM · 10 QUESTIONS</p><h2>CHECK YOUR UNDERSTANDING</h2><p id="examResult" class="exam-result" aria-live="polite">0/10 answered · Pass mark: 7/10</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="a"><strong>1. What defines a web origin?</strong><label><input type="radio" name="q1" value="a"> Scheme, host and port</label><label><input type="radio" name="q1" value="b"> Only the domain name</label><label><input type="radio" name="q1" value="c"> Only HTTPS</label></div>
+<div class="question" data-answer="b"><strong>2. Does CORS authenticate a user?</strong><label><input type="radio" name="q2" value="a"> Yes</label><label><input type="radio" name="q2" value="b"> No</label><label><input type="radio" name="q2" value="c"> Only for POST requests</label></div>
+<div class="question" data-answer="b"><strong>3. Which API is safer for untrusted plain text?</strong><label><input type="radio" name="q3" value="a"> innerHTML</label><label><input type="radio" name="q3" value="b"> textContent</label><label><input type="radio" name="q3" value="c"> eval</label></div>
+<div class="question" data-answer="a"><strong>4. What is stored XSS?</strong><label><input type="radio" name="q4" value="a"> Malicious content stored and later rendered</label><label><input type="radio" name="q4" value="b"> A slow database query</label><label><input type="radio" name="q4" value="c"> A browser cache problem</label></div>
+<div class="question" data-answer="a"><strong>5. Which browser storage is readable by page JavaScript?</strong><label><input type="radio" name="q5" value="a"> localStorage</label><label><input type="radio" name="q5" value="b"> HttpOnly cookie</label><label><input type="radio" name="q5" value="c"> Neither one</label></div>
+<div class="question" data-answer="b"><strong>6. Does frontend route protection secure backend APIs?</strong><label><input type="radio" name="q6" value="a"> Yes, completely</label><label><input type="radio" name="q6" value="b"> No, backend checks are still required</label><label><input type="radio" name="q6" value="c"> Only with React</label></div>
+<div class="question" data-answer="a"><strong>7. What does a CSP nonce provide?</strong><label><input type="radio" name="q7" value="a"> A per-response script authorization value</label><label><input type="radio" name="q7" value="b"> A database password</label><label><input type="radio" name="q7" value="c"> A CSS animation</label></div>
+<div class="question" data-answer="a"><strong>8. What is a Web Worker used for?</strong><label><input type="radio" name="q8" value="a"> Background JavaScript processing</label><label><input type="radio" name="q8" value="b"> Storing passwords</label><label><input type="radio" name="q8" value="c"> Replacing HTTPS</label></div>
+<div class="question" data-answer="a"><strong>9. What should a WebSocket server do before sending sensitive data?</strong><label><input type="radio" name="q9" value="a"> Check authorization</label><label><input type="radio" name="q9" value="b"> Broadcast to everyone</label><label><input type="radio" name="q9" value="c"> Trust the browser</label></div>
+<div class="question" data-answer="a"><strong>10. What does an 80% cache hit rate mean?</strong><label><input type="radio" name="q10" value="a"> 80% of requests were served from cache</label><label><input type="radio" name="q10" value="b"> 80% of users logged in</label><label><input type="radio" name="q10" value="c"> 80% of JavaScript was removed</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div></form></section>
+<section class="chapter"><p class="label">WHAT YOU HAVE LEARNED</p><h2>FRONTEND SECURITY AND BROWSER ENGINEERING</h2><table class="lesson-table"><tr><th>Area</th><th>Knowledge</th></tr><tr><td>Browser internals</td><td>DOM, CSSOM, layout, paint and compositing</td></tr><tr><td>Browser security</td><td>Same-origin policy and CORS</td></tr><tr><td>XSS</td><td>Stored, reflected, DOM-based and context-aware defenses</td></tr><tr><td>React</td><td>Safe rendering, route UX and server-enforced permissions</td></tr><tr><td>Storage</td><td>Cookies, localStorage and sessionStorage</td></tr><tr><td>CSP</td><td>Directives, nonces, hashes and reporting</td></tr><tr><td>WebSockets</td><td>Origin validation, authentication and message authorization</td></tr><tr><td>Forms</td><td>Validation, accessibility and secure submission</td></tr><tr><td>Performance</td><td>Bundle size, code splitting, caching and workers</td></tr><tr><td>Mathematics</td><td>Origin combinations, bandwidth and cache ratios</td></tr></table></section>
+<section class="chapter"><p class="label">NEXT · LESSON 072</p><h2>ADVANCED FRONTEND ARCHITECTURE & SCALABLE REACT ENGINEERING</h2><p>Next, explore React reconciliation, virtual DOM, hooks, state management, Redux Toolkit, Zustand, TanStack Query, component architecture, error boundaries, profiling, memoization, virtualization and responsive architecture.</p><div class="next-lesson"><a class="next-link" href="lesson-072.html">Continue to Lesson 072 ↗</a><a class="back-link" href="../campus.html#curriculum">Back to curriculum</a></div></section>
+</main></body></html>
