@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 079: React state, Zustand, TanStack Query, caching, optimistic updates, race conditions, WebSockets, synchronization and concurrency mathematics.">
+<title>Lesson 079 — Advanced Frontend State Management | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-079.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-079.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-078.html" class="back-link">← Lesson 078</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 079</p><h1>Advanced Frontend State Management, Server State, Caching, Data Synchronization &amp; Real-Time Applications</h1><p>Keep hospital data accurate while multiple people work simultaneously. Learn caching, optimistic updates, real-time events, conflict resolution and consistency mathematics.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>TypeScript</span><span>Distributed Systems</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · UNDERSTAND STATE</p><h2>NOT ALL STATE IS THE SAME</h2><p>State is information that can change while an application runs. A hospital dashboard contains several kinds of state, and each has a different owner and lifecycle.</p><div class="architecture-grid"><article><b>Local UI</b><p>Is a dropdown open? Which tab is active?</p></article><article><b>Form state</b><p>What has the user typed but not submitted?</p></article><article><b>URL state</b><p>Which patient, page or filter is selected?</p></article><article><b>Server state</b><p>Patient, appointment and invoice records.</p></article><article><b>Authentication state</b><p>Current session and identity context.</p></article><article><b>Real-time state</b><p>New appointment or synchronization event.</p></article><article><b>Persistent preferences</b><p>Saved display or accessibility settings.</p></article></div><div class="callout"><b>Core distinction:</b> opening a dropdown is a local UI operation. Updating a patient record is a server-owned business operation.</div></section>
+<section class="chapter"><p class="label">02 · REACT LOCAL STATE</p><h2>USE STATE FOR COMPONENT-OWNED VALUES</h2><pre><code>import { useState } from "react";
+
+function PatientCounter() {
+  const [count, setCount] = useState(0);
+
+  return (
+    &lt;button onClick={() => setCount(previous => previous + 1)}&gt;
+      Patients registered: {count}
+    &lt;/button&gt;
+  );
+}</code></pre><p>React schedules state updates and renders again. Reading the current variable immediately after calling its setter does not give you a synchronously mutated value.</p><h3>Why functional updates matter</h3><pre><code>// Risky when several updates use one render's snapshot:
+setCount(count + 1);
+setCount(count + 1);
+setCount(count + 1);
+
+// Each updater receives the preceding queued result:
+setCount(previous => previous + 1);
+setCount(previous => previous + 1);
+setCount(previous => previous + 1);</code></pre><p>Keep state close to the components that need it. Lift it only when multiple components genuinely coordinate around the same value.</p></section>
+<section class="chapter"><p class="label">03 · DERIVED STATE</p><h2>CALCULATE WHAT CAN BE CALCULATED</h2><pre><code>const patients = [
+  { id: "P-1", status: "active" },
+  { id: "P-2", status: "inactive" },
+  { id: "P-3", status: "active" }
+];
+
+const activeCount = patients.filter(
+  patient => patient.status === "active"
+).length; // 2</code></pre><p>Mathematically, count each patient whose status matches the condition:</p><div class="formula">A = Σ I(statusᵢ = active)</div><p>The indicator I(condition) is 1 when true and 0 otherwise. Avoid storing both the patient list and a separately maintained active count unless there is a compelling reason; duplicated state can drift out of sync.</p></section>
+<section class="chapter"><p class="label">04 · CONTEXT API</p><h2>SHARE VALUES THROUGH A COMPONENT TREE</h2><pre><code>import { createContext, useContext, useState } from "react";
+
+const UserContext = createContext(null);
+
+export function UserProvider({ children }) {
+  const [user, setUser] = useState({
+    id: "U-100",
+    role: "receptionist"
+  });
+
+  return (
+    &lt;UserContext.Provider value={{ user, setUser }}&gt;
+      {children}
+    &lt;/UserContext.Provider&gt;
+  );
+}
+
+export function useUser() {
+  const value = useContext(UserContext);
+  if (!value) throw new Error("useUser needs UserProvider");
+  return value;
+}</code></pre><p>Context can avoid prop drilling for tree-wide values. Split frequently changing contexts by responsibility to reduce unnecessary renders. Client-side role data is only a display aid: the backend must enforce every permission.</p></section>
+<section class="chapter"><p class="label">05 · ZUSTAND</p><h2>SHARED CLIENT-SIDE STATE</h2><pre><code>import { create } from "zustand";
+
+export const useHospitalStore = create(set => ({
+  sidebarOpen: false,
+  selectedPatientId: null,
+  openSidebar: () => set({ sidebarOpen: true }),
+  closeSidebar: () => set({ sidebarOpen: false }),
+  selectPatient: id => set({ selectedPatientId: id })
+}));
+
+function CurrentPatient() {
+  const id = useHospitalStore(state => state.selectedPatientId);
+  return &lt;p&gt;Selected: {id ?? "None"}&lt;/p&gt;;
+}</code></pre><p>Install with <code>npm install zustand</code>. It suits shared UI state, selections and preferences. Do not automatically put every backend response into this store; server state needs caching and synchronization semantics.</p></section>
+<section class="chapter"><p class="label">06 · CLIENT STATE VS SERVER STATE</p><h2>KNOW WHO OWNS THE TRUTH</h2><div class="comparison-grid"><article><h3>Client state</h3><ul><li>Sidebar visibility</li><li>Selected tab</li><li>Open modal</li><li>Temporary filters</li></ul></article><article><h3>Server state</h3><ul><li>Patient records</li><li>Appointments</li><li>Invoices</li><li>Inventory quantities</li></ul></article></div><p>Server data can fail to load, become stale, arrive out of order, be rejected, or be changed by another user. A cache is a useful copy—not the authoritative database.</p></section>
+<section class="chapter"><p class="label">07 · TANSTACK QUERY</p><h2>FETCH AND CACHE SERVER DATA</h2><pre><code>npm install @tanstack/react-query</code></pre><pre><code>import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      gcTime: 5 * 60_000,
+      retry: 2
+    }
+  }
+});
+
+function Root() {
+  return (
+    &lt;QueryClientProvider client={queryClient}&gt;
+      &lt;App /&gt;
+    &lt;/QueryClientProvider&gt;
+  );
+}</code></pre><table class="lesson-table"><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td><code>staleTime</code></td><td>How long data is considered fresh</td></tr><tr><td><code>gcTime</code></td><td>How long inactive cache data remains before garbage collection</td></tr><tr><td><code>retry</code></td><td>Retry policy for failed queries</td></tr></tbody></table><p>These are policies, not guarantees of freshness. Choose them according to the sensitivity and update frequency of each resource.</p></section>
+<section class="chapter"><p class="label">08 · QUERY KEYS</p><h2>GIVE EACH SERVER RESULT A STABLE IDENTITY</h2><pre><code>useQuery({
+  queryKey: ["patients"],
+  queryFn: fetchPatients
+});
+
+useQuery({
+  queryKey: ["patient", patientId],
+  queryFn: () => fetchPatient(patientId)
+});
+
+useQuery({
+  queryKey: ["patients", { status: "active", page: 1 }],
+  queryFn: () => fetchPatients({ status: "active", page: 1 })
+});</code></pre><p>A query key must include every changing input that affects the result. Otherwise different filters or patient IDs can accidentally share one cache entry.</p><pre><code>async function fetchPatients() {
+  const response = await fetch("/api/patients");
+  if (!response.ok) throw new Error("Could not load patients");
+  return response.json();
+}</code></pre></section>
+<section class="chapter"><p class="label">09 · CACHE INVALIDATION</p><h2>RECONCILE AFTER A SUCCESSFUL WRITE</h2><pre><code>const queryClient = useQueryClient();
+
+const mutation = useMutation({
+  mutationFn: registerPatient,
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ["patients"] });
+  }
+});</code></pre><p>After the backend confirms a new patient, matching patient-list queries become stale and active queries can refetch. Invalidate the smallest set of affected queries; refreshing the entire application wastes resources and disrupts the user.</p><div class="callout"><b>Important:</b> invalidation marks cached data stale. It does not itself save a record or guarantee that every inactive query refetches immediately.</div></section>
+<section class="chapter"><p class="label">10 · OPTIMISTIC UPDATES</p><h2>UPDATE THE UI EARLY, THEN CONFIRM OR ROLL BACK</h2><pre><code>const mutation = useMutation({
+  mutationFn: completeAppointment,
+  onMutate: async id => {
+    await queryClient.cancelQueries({ queryKey: ["appointments"] });
+    const previous = queryClient.getQueryData(["appointments"]);
+
+    queryClient.setQueryData(["appointments"], old =>
+      old?.map(item => item.id === id
+        ? { ...item, status: "completed" }
+        : item)
+    );
+    return { previous };
+  },
+  onError: (_error, _id, context) => {
+    queryClient.setQueryData(["appointments"], context?.previous);
+  },
+  onSettled: () => {
+    queryClient.invalidateQueries({ queryKey: ["appointments"] });
+  }
+});</code></pre><p>This assumes the query cache contains an array under the stated key. <code>onMutate</code> applies the optimistic change, <code>onError</code> rolls back, and <code>onSettled</code> reconciles with the server. Never display an optimistic invoice or payment as financially confirmed.</p></section>
+<section class="chapter"><p class="label">11 · RACE CONDITIONS</p><h2>OLD RESPONSES MUST NOT REPLACE NEW RESULTS</h2><p>A user types “Ar”, then “Aar”, then “Aarav”. The last request may finish first while an older request finishes later. Cancellation and request identity help prevent stale results from winning.</p><pre><code>async function searchPatients(query, signal) {
+  const response = await fetch(
+    "/api/patients?search=" + encodeURIComponent(query),
+    { signal }
+  );
+  if (!response.ok) throw new Error("Search failed");
+  return response.json();
+}
+
+useEffect(() => {
+  const controller = new AbortController();
+  const timer = setTimeout(async () => {
+    try {
+      const result = await searchPatients(query, controller.signal);
+      setResults(result);
+    } catch (error) {
+      if (error.name !== "AbortError") setError(error);
+    }
+  }, 300);
+
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+}, [query]);</code></pre><p>Cancellation reduces wasted work but cannot guarantee a server never received or processed a request. For writes, use idempotency and concurrency controls too.</p></section>
+<section class="chapter"><p class="label">12 · DEBOUNCE VS THROTTLE</p><h2>CONTROL HOW OFTEN WORK RUNS</h2><div class="comparison-grid"><article><h3>Debounce</h3><p>Wait until activity stops for a chosen interval. Useful for search inputs and autosave pauses.</p><pre><code>function debounce(fn, delay) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}</code></pre></article><article><h3>Throttle</h3><p>Allow at most one execution per time window. Useful for scroll or resize handlers.</p><pre><code>function throttle(fn, delay) {
+  let last = 0;
+  return (...args) => {
+    const now = Date.now();
+    if (now - last >= delay) {
+      last = now;
+      fn(...args);
+    }
+  };
+}</code></pre></article></div><p>Debounce groups a burst into a later action; throttle limits the rate during a continuous burst. Production utilities should also consider leading/trailing calls and cancellation.</p></section>
+<section class="chapter"><p class="label">13 · WEBSOCKETS</p><h2>DELIVER EVENTS OVER A PERSISTENT CONNECTION</h2><pre><code>const socket = new WebSocket("wss://hospital.example.com/realtime");
+
+socket.addEventListener("open", () => console.log("Connected"));
+socket.addEventListener("message", event => {
+  const message = JSON.parse(event.data);
+  console.log("Received:", message);
+});
+socket.addEventListener("close", () => console.log("Disconnected"));
+socket.addEventListener("error", error => console.error(error));</code></pre><pre><code>{
+  "type": "appointment.created",
+  "version": 1,
+  "data": { "appointmentId": "APT-1001" }
+}</code></pre><p>WebSockets support persistent bidirectional communication. A basic Node server can use <code>npm install ws</code> and <code>WebSocketServer</code>, but production needs authentication, authorization, origin checks, message-size limits, rate limits, heartbeat monitoring and cleanup.</p><div class="callout"><b>Hospital security:</b> never broadcast sensitive patient details to every connected client. Authenticate subscriptions and authorize every resource on the server.</div></section>
+<section class="chapter"><p class="label">14 · RECONNECTION AND BACKOFF</p><h2>RETRY WITHOUT THUNDERING HERDS</h2><div class="formula">Dₙ = min(Dmax, D₀ × 2ⁿ)</div><p>With an initial 500 ms delay, retries grow to 500, 1,000, 2,000, 4,000 and 8,000 ms before the configured cap. Random jitter spreads clients over time.</p><pre><code>function retryDelay(attempt) {
+  const base = 500;
+  const maximum = 30_000;
+  const exponential = Math.min(maximum, base * 2 ** attempt);
+  const jitter = Math.random() * 0.3 * exponential;
+  return exponential + jitter;
+}</code></pre><p>Stop or pause retries according to policy, respect offline status, avoid infinite retries after permanent authentication failures, re-authenticate safely and reconcile missed events after reconnecting.</p></section>
+<section class="chapter"><p class="label">15 · VERSION CONFLICTS</p><h2>PREVENT STALE WRITES WITH ETAGS</h2><p>Two staff members load patient version 5. A doctor saves version 6. A receptionist then attempts to save their old version 5. The backend must reject the stale write rather than silently overwrite the newer record.</p><pre><code>// Server previously returned: ETag: "patient-v5"
+const response = await fetch("/api/patients/P-1001", {
+  method: "PUT",
+  headers: {
+    "Content-Type": "application/json",
+    "If-Match": '"patient-v5"'
+  },
+  body: JSON.stringify(patient)
+});
+
+if (response.status === 412) {
+  throw new Error("Record changed. Reload and reconcile.");
+}</code></pre><p>The backend must generate and check the ETag or version atomically. A frontend header alone provides no protection. After a precondition failure, fetch the latest record and let the user review the differences.</p></section>
+<section class="chapter"><p class="label">16 · CONFLICT RESOLUTION</p><h2>CHOOSE RULES THAT MATCH THE DATA</h2><table class="lesson-table"><thead><tr><th>Strategy</th><th>How it works</th><th>Possible use</th></tr></thead><tbody><tr><td>Last write wins</td><td>Latest accepted write replaces earlier value</td><td>Low-risk preferences</td></tr><tr><td>Optimistic locking</td><td>Reject stale version</td><td>Patient record edits</td></tr><tr><td>Pessimistic locking</td><td>Temporarily reserve a record</td><td>High-contention workflows</td></tr><tr><td>Field-level merge</td><td>Merge independent fields under explicit rules</td><td>Non-overlapping form edits</td></tr><tr><td>CRDT</td><td>Merge operations with defined convergence properties</td><td>Collaborative editing</td></tr></tbody></table><p>Never blindly merge clinical facts such as allergies or medication details. Use explicit business rules, audit history and appropriate clinical review.</p></section>
+<section class="chapter"><p class="label">17 · OFFLINE-FIRST DESIGN</p><h2>QUEUE WORK SAFELY WHEN NETWORKS FAIL</h2><pre><code>const operation = {
+  id: crypto.randomUUID(),
+  type: "appointment.create",
+  payload: { appointmentId: "APT-1001", patientId: "P-1001" },
+  createdAt: new Date().toISOString(),
+  status: "pending"
+};</code></pre><p>An offline-capable workflow needs local persistence, an operation queue, idempotency keys, retry handling, conflict detection, reconciliation and visible sync status. IndexedDB can store structured local data, but browser storage is not a secure clinical database.</p><p>Do not persist sensitive patient records in browser storage without an approved security design. Define which workflows are permitted offline, how identity and access are checked, and how every eventual write is audited.</p></section>
+<section class="chapter"><p class="label">18 · SHOW CONNECTION AND SYNC STATUS</p><h2>MAKE DATA FRESHNESS VISIBLE</h2><pre><code>function ConnectionStatus({ connected }) {
+  return &lt;p&gt;{connected
+    ? "Connected — live updates enabled"
+    : "Disconnected — showing last synchronized data"}&lt;/p&gt;;
+}
+
+function SyncStatus({ syncing, lastSynced }) {
+  return &lt;p&gt;{syncing
+    ? "Synchronizing..."
+    : "Last synchronized: " + lastSynced}&lt;/p&gt;;
+}</code></pre><p>Users should know whether information is live, cached, pending synchronization or potentially stale. Do not imply that a notification itself is the authoritative business record.</p></section>
+<section class="chapter"><p class="label">19 · MATHEMATICS: CACHE HIT RATIO</p><h2>MEASURE HOW OFTEN CACHE SERVES A REQUEST</h2><div class="formula">Hit ratio = cache hits ÷ total requests</div><p>800 cache hits from 1,000 total requests gives 0.8, or 80%. A higher hit ratio can reduce server load, but only if cached data is authorized and sufficiently fresh.</p><div class="calculator"><h3>Cache and server request calculator</h3><div class="calc-fields"><label>Total requests<input id="cacheTotal" type="number" min="0" value="10000"></label><label>Cache hit ratio (%)<input id="cacheRatio" type="number" min="0" max="100" value="80"></label></div><div class="calc-result"><span>Served from cache</span><strong id="cacheHits">8,000</strong></div><div class="calc-result"><span>Reach server</span><strong id="serverHits">2,000</strong></div></div></section>
+<section class="chapter"><p class="label">20 · MATHEMATICS: REQUEST REDUCTION</p><h2>DEBOUNCING CAN REDUCE SEARCH TRAFFIC</h2><p>Ten keystrokes that would each trigger a request can become one request if the user finishes typing before the debounce interval expires.</p><div class="formula">Reduction = (10 − 1) ÷ 10 × 100 = 90%</div><p>This is an illustrative scenario, not a guarantee. Pauses longer than the debounce interval may still produce multiple requests.</p></section>
+<section class="chapter"><p class="label">21 · MATHEMATICS: REAL-TIME BANDWIDTH</p><h2>EVENT DELIVERY SCALES WITH RECIPIENTS</h2><p>500 clients receiving 2 events per second at 1 KB each generate 500 × 2 × 1 = 1,000 KB/s, approximately 1 MB/s or 8 Mbps before transport overhead. Broadcasting every event to every client can become expensive; target subscriptions and filter events.</p></section>
+<section class="chapter"><p class="label">22 · MATHEMATICS: EXPECTED STALE READS</p><h2>EXPECTATION IS NOT A GUARANTEE</h2><p>If each read has an independent 5% chance of being stale, then for 100 reads:</p><div class="formula">E[stale reads] = 100 × 0.05 = 5</div><p>Five is the expected count, not a promise that exactly five reads will be stale. Independence is an assumption in this model.</p></section>
+<section class="chapter"><p class="label">23 · HOSPITAL PLATFORM ARCHITECTURE</p><h2>ASSIGN EACH RESPONSIBILITY TO THE RIGHT LAYER</h2><pre><code>src/
+  app/                  # providers, router
+  features/
+    patients/           # components, hooks, api, queries
+    appointments/
+    billing/
+  stores/
+    uiStore.js
+    sessionStore.js
+  realtime/
+    websocketClient.js
+    eventSchemas.js
+    reconnect.js
+  infrastructure/
+    httpClient.js
+    queryClient.js
+    auth.js
+  shared/
+    components/
+    hooks/
+    utils/</code></pre><table class="lesson-table"><thead><tr><th>Technology</th><th>Responsibility</th></tr></thead><tbody><tr><td>useState</td><td>Local UI state</td></tr><tr><td>Context</td><td>Shared tree-level values</td></tr><tr><td>Zustand</td><td>Shared client-side state</td></tr><tr><td>TanStack Query</td><td>Server fetching, caching and mutations</td></tr><tr><td>WebSockets</td><td>Real-time event delivery</td></tr><tr><td>IndexedDB</td><td>Carefully designed local persistence</td></tr><tr><td>Backend database</td><td>Authoritative persistent records</td></tr><tr><td>ETags / versions</td><td>Reject stale writes</td></tr></tbody></table></section>
+<section class="chapter"><p class="label">24 · ENGINEERING CHECKLIST</p><h2>AVOID THESE TEN FAILURES</h2><ol><li>Putting all server data into a global client store.</li><li>Keeping duplicate derived state.</li><li>Forgetting cache invalidation after mutations.</li><li>Treating optimistic UI as confirmed success.</li><li>Letting older responses overwrite newer search results.</li><li>Reconnecting forever without backoff.</li><li>Broadcasting sensitive data to every client.</li><li>Treating browser storage as a secure database.</li><li>Allowing stale writes to overwrite newer records.</li><li>Treating real-time notifications as authoritative data.</li></ol></section>
+<section class="chapter quiz-section"><p class="label">25 · KNOWLEDGE CHECK</p><h2>LESSON 079 EXAM</h2><p id="quizProgress" class="quiz-progress">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="b"><p>1. Which state is generally best suited for useState?</p><label><input type="radio" name="q1" value="a"> Patient database records</label><label><input type="radio" name="q1" value="b"> An open dropdown</label><label><input type="radio" name="q1" value="c"> All hospital invoices</label><label><input type="radio" name="q1" value="d"> Server transaction history</label></div>
+<div class="question" data-answer="a"><p>2. What is derived state?</p><label><input type="radio" name="q2" value="a"> Data calculated from existing state</label><label><input type="radio" name="q2" value="b"> A second database</label><label><input type="radio" name="q2" value="c"> A WebSocket message</label><label><input type="radio" name="q2" value="d"> An authentication token</label></div>
+<div class="question" data-answer="b"><p>3. What is TanStack Query primarily designed for?</p><label><input type="radio" name="q3" value="a"> CSS styling</label><label><input type="radio" name="q3" value="b"> Server-state fetching and caching</label><label><input type="radio" name="q3" value="c"> Image editing</label><label><input type="radio" name="q3" value="d"> Database migrations</label></div>
+<div class="question" data-answer="b"><p>4. What does invalidateQueries do?</p><label><input type="radio" name="q4" value="a"> Deletes the database</label><label><input type="radio" name="q4" value="b"> Marks matching cached queries stale</label><label><input type="radio" name="q4" value="c"> Logs out every user</label><label><input type="radio" name="q4" value="d"> Removes React components</label></div>
+<div class="question" data-answer="a"><p>5. What is an optimistic update?</p><label><input type="radio" name="q5" value="a"> Updating the UI before server confirmation</label><label><input type="radio" name="q5" value="b"> Disabling the backend</label><label><input type="radio" name="q5" value="c"> Changing a database schema</label><label><input type="radio" name="q5" value="d"> Retrying forever</label></div>
+<div class="question" data-answer="b"><p>6. Which technique helps cancel outdated fetch requests?</p><label><input type="radio" name="q6" value="a"> JSON.stringify</label><label><input type="radio" name="q6" value="b"> AbortController</label><label><input type="radio" name="q6" value="c"> localStorage</label><label><input type="radio" name="q6" value="d"> CSS Grid</label></div>
+<div class="question" data-answer="a"><p>7. What does exponential backoff do?</p><label><input type="radio" name="q7" value="a"> Increases retry delay exponentially</label><label><input type="radio" name="q7" value="b"> Sends requests every millisecond</label><label><input type="radio" name="q7" value="c"> Deletes cached data</label><label><input type="radio" name="q7" value="d"> Reduces database size</label></div>
+<div class="question" data-answer="b"><p>8. What does HTTP 412 commonly indicate in an If-Match workflow?</p><label><input type="radio" name="q8" value="a"> Success</label><label><input type="radio" name="q8" value="b"> Precondition failed</label><label><input type="radio" name="q8" value="c"> Redirect</label><label><input type="radio" name="q8" value="d"> Unauthorized login</label></div>
+<div class="question" data-answer="a"><p>9. What is a WebSocket useful for?</p><label><input type="radio" name="q9" value="a"> Persistent bidirectional communication</label><label><input type="radio" name="q9" value="b"> Replacing database backups</label><label><input type="radio" name="q9" value="c"> Styling React components</label><label><input type="radio" name="q9" value="d"> Hashing passwords</label></div>
+<div class="question" data-answer="c"><p>10. Where should authoritative patient records be stored?</p><label><input type="radio" name="q10" value="a"> Only in React state</label><label><input type="radio" name="q10" value="b"> Only in browser localStorage</label><label><input type="radio" name="q10" value="c"> In the backend's persistent data system</label><label><input type="radio" name="q10" value="d"> In a CSS variable</label></div>
+<button class="submit-quiz" type="submit">Submit answers</button><p id="quizResult" role="status" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">26 · HOMEWORK PROJECT</p><h2>BUILD A SYNCHRONIZED PATIENT DASHBOARD</h2><p>Implement the following milestones. Tick them off as you complete the work; progress is saved in this browser.</p><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project> <span><b>Client state:</b> search input, selected patient, sidebar visibility and active tab.</span></label><label class="homework-item"><input type="checkbox" data-project> <span><b>Server state:</b> fetch patients and one patient, register and update records, invalidate affected queries.</span></label><label class="homework-item"><input type="checkbox" data-project> <span><b>Optimistic update:</b> update appointment status and roll back if the backend rejects it.</span></label><label class="homework-item"><input type="checkbox" data-project> <span><b>Real-time:</b> handle appointment.created and invalidate the relevant query.</span></label><label class="homework-item"><input type="checkbox" data-project> <span><b>Concurrency:</b> reject a stale patient update using an ETag or version check.</span></label><label class="homework-item"><input type="checkbox" data-project> <span><b>Offline policy:</b> display connection and synchronization state without exposing sensitive records.</span></label></div><div class="project-progress"><span id="projectCount">0 / 6 completed</span><div class="progress-track"><span id="projectBar"></span></div><button id="resetProject" type="button">Reset checklist</button></div></section>
+<section class="chapter"><p class="label">27 · HOMEWORK MATHEMATICS</p><h2>CALCULATE THE CACHE SAVINGS</h2><p>A dashboard receives 24,000 requests per hour and has a 75% cache hit ratio.</p><ul><li>Cache-served requests: 24,000 × 0.75 = <b>18,000</b>.</li><li>Server requests: 24,000 × 0.25 = <b>6,000</b>.</li><li>At 90% cache hits, server requests become 24,000 × 0.10 = 2,400.</li><li>Server requests avoided: 6,000 − 2,400 = <b>3,600 per hour</b>.</li></ul></section>
+<section class="lesson-navigation"><a href="lesson-078.html">← Lesson 078</a><a href="../campus.html">Back to Campus ↑</a><a href="lesson-080.html">Lesson 080 →</a></section>
+</main></body></html>
