@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 073: frontend data engineering, state synchronization, offline-first applications, IndexedDB, service workers, idempotency, retries, conflicts and live data.">
+<title>Lesson 073 — Frontend Data Engineering & Offline-First Apps | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-073.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-073.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-072.html">Lesson 072</a><a href="#project">Project</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 073 · ADVANCED FRONTEND DATA ENGINEERING</p><h1>Build applications that <em>stay reliable when networks fail.</em></h1><p class="subtitle">Synchronize server data, queue eligible offline work, prevent duplicate operations, resolve concurrent edits, and keep live interfaces consistent without trusting stale browser data.</p><div class="lesson-meta"><span>Advanced Level</span><span>JavaScript + React + Mathematics</span></div></section>
+<section class="chapter"><p class="label">PART 01 · DATA SYNCHRONIZATION</p><h2>ONE RECORD, MANY COPIES</h2><p>A patient record may appear in the backend database, a TanStack Query cache, component state, IndexedDB and a pending-operation queue. These copies serve different purposes and can disagree.</p><div class="architecture"><div class="arch-node">REACT UI · Forms, lists, status indicators</div><div class="arch-node">CLIENT DATA · Query cache + local drafts + pending queue</div><div class="arch-node">NETWORK · HTTP requests + WebSocket events</div><div class="arch-node">BACKEND · Authentication + authorization + validation</div><div class="arch-node">DATABASE · Authoritative persistent records</div></div><p><b>Rule:</b> the backend is authoritative for protected business records. Local browser data is a convenience copy, never proof that a payment, prescription or registration was accepted.</p><h3>Client state vs server state</h3><table class="lesson-table"><thead><tr><th>Data</th><th>Category</th><th>Good owner</th></tr></thead><tbody><tr><td>Open sidebar</td><td>Client UI state</td><td>React state</td></tr><tr><td>Patient list from API</td><td>Server state</td><td>TanStack Query</td></tr><tr><td>Current filter/page</td><td>URL state</td><td>Router/search params</td></tr><tr><td>Unsaved form input</td><td>Form state</td><td>Form controller</td></tr><tr><td>Offline draft</td><td>Local persistence</td><td>IndexedDB</td></tr><tr><td>Confirmed invoice status</td><td>Authoritative server state</td><td>Backend response</td></tr></tbody></table></section>
+<section class="chapter"><p class="label">PART 02 · RELIABLE API FETCHING</p><h2>CANCEL OBSOLETE REQUESTS</h2><p>Search input can generate requests for A, Aa, Aar and Aarav. If an older request finishes last, stale results may replace the newest results. Query keys separate each filter state; an AbortSignal can cancel work no longer needed.</p><pre><code>export async function getPatients({ signal, search = "", page = 1 } = {}) {
+  const params = new URLSearchParams({
+    search,
+    page: String(page)
+  });
+
+  const response = await fetch("/api/patients?" + params, {
+    signal,
+    credentials: "include"
+  });
+
+  if (!response.ok) {
+    throw new Error("Patient request failed: " + response.status);
+  }
+
+  return response.json();
+}</code></pre><pre><code>import { useQuery } from "@tanstack/react-query";
+
+function PatientList({ search, page }) {
+  const query = useQuery({
+    queryKey: ["patients", { search, page }],
+    queryFn: ({ signal }) => getPatients({ signal, search, page })
+  });
+
+  if (query.isPending) return <p>Loading patients…</p>;
+  if (query.isError) return <p role="alert">{query.error.message}</p>;
+
+  return query.data.items.map(patient =>
+    <p key={patient.id}>{patient.name}</p>
+  );
+}</code></pre><p>Validate response shapes at trust boundaries, handle HTTP errors explicitly and never log sensitive patient payloads.</p></section>
+<section class="chapter"><p class="label">PART 03 · PAGINATION</p><h2>OFFSET, CURSORS AND INFINITE LISTS</h2><p>Loading 100,000 records at once wastes bandwidth, memory and rendering time. Pagination retrieves manageable slices.</p><h3>Offset pagination</h3><pre><code>GET /api/patients?page=3&limit=50
+
+OFFSET = (page - 1) * limit
+OFFSET = (3 - 1) * 50 = 100
+
+SELECT id, name, status
+FROM patients
+ORDER BY created_at DESC, id DESC
+LIMIT 50 OFFSET 100;</code></pre><p>Offset pagination is simple and supports page numbers, but large offsets can be expensive. Inserts or deletes between requests can shift rows and create duplicates or gaps.</p><h3>Cursor pagination</h3><pre><code>GET /api/patients?limit=50&cursor=opaque-token
+
+SELECT id, name, created_at
+FROM patients
+WHERE (created_at, id) < ($1, $2)
+ORDER BY created_at DESC, id DESC
+LIMIT 50;</code></pre><p>The cursor encodes the last row's ordered position. This descending example assumes the cursor carries created_at and id. Production cursors should be opaque, validated and bound to the relevant filter/sort context.</p><table class="lesson-table"><thead><tr><th>Feature</th><th>Offset</th><th>Cursor</th></tr></thead><tbody><tr><td>Page numbers</td><td>Natural</td><td>Not natural</td></tr><tr><td>Large changing datasets</td><td>Can shift / become costly</td><td>Usually more stable</td></tr><tr><td>Implementation</td><td>Simpler</td><td>More involved</td></tr><tr><td>Infinite scrolling</td><td>Works</td><td>Excellent fit</td></tr></tbody></table><h3>TanStack Query infinite pages</h3><pre><code>const query = useInfiniteQuery({
+  queryKey: ["patient-feed"],
+  initialPageParam: null,
+  queryFn: ({ pageParam, signal }) =>
+    fetchPatients({ cursor: pageParam, signal }),
+  getNextPageParam: lastPage =>
+    lastPage.nextCursor ?? undefined
+});
+
+const patients =
+  query.data?.pages.flatMap(page => page.items) ?? [];</code></pre><p>Infinite loading does not limit DOM growth. Combine it with virtualization for very long lists, and provide accessible loading and focus behavior.</p></section>
+<section class="chapter"><p class="label">PART 04 · OPTIMISTIC UPDATES</p><h2>RESPONSIVE UI WITHOUT FALSE CONFIRMATION</h2><p>An optimistic update temporarily changes the interface before the server confirms the mutation. Snapshot the old value, cancel competing refetches, update the cache, roll back on failure, then reconcile with the server.</p><pre><code>const mutation = useMutation({
+  mutationFn: completeAppointment,
+  onMutate: async id => {
+    await queryClient.cancelQueries({ queryKey: ["appointments"] });
+    const previous = queryClient.getQueryData(["appointments"]);
+
+    queryClient.setQueryData(["appointments"], old =>
+      old?.map(item => item.id === id
+        ? { ...item, status: "Completing…" }
+        : item)
+    );
+
+    return { previous };
+  },
+  onError: (_error, _id, context) => {
+    if (context?.previous !== undefined) {
+      queryClient.setQueryData(["appointments"], context.previous);
+    }
+  },
+  onSettled: () => queryClient.invalidateQueries({
+    queryKey: ["appointments"]
+  })
+});</code></pre><p>This is a simplified single-cache example. Paginated, filtered and detail caches need coordinated updates. Show “pending” rather than “confirmed” until the backend responds. Never optimistically confirm a payment or clinical authorization.</p></section>
+<section class="chapter"><p class="label">PART 05 · OFFLINE-FIRST DESIGN</p><h2>KEEP THE APPLICATION USEFUL OFFLINE</h2><p>Offline-first means designing deliberate behavior for disconnected operation, not pretending every feature can work without a server.</p><div class="architecture"><div class="arch-node">USER INTERFACE · Shows online / offline / pending state</div><div class="arch-node">INDEXEDDB · Eligible drafts + durable operation queue</div><div class="arch-node">SYNC ENGINE · Retry + ordering + conflict handling</div><div class="arch-node">BACKEND · Reauthorize + validate + persist</div></div><p>Possible offline features include viewing explicitly approved cached reference data and saving a draft. Payments, prescriptions and appointment confirmations must not be represented as complete without authoritative server acceptance.</p><h3>localStorage vs IndexedDB</h3><table class="lesson-table"><thead><tr><th>Feature</th><th>localStorage</th><th>IndexedDB</th></tr></thead><tbody><tr><td>Data model</td><td>Strings</td><td>Structured data</td></tr><tr><td>API</td><td>Synchronous</td><td>Asynchronous</td></tr><tr><td>Indexes / transactions</td><td>No</td><td>Yes</td></tr><tr><td>Large local datasets</td><td>Poor fit</td><td>Better fit</td></tr></tbody></table><p>IndexedDB is still browser storage: it can be cleared, evicted or unavailable. Handle quota errors and never treat it as a durable system of record.</p></section>
+<section class="chapter"><p class="label">PART 06 · INDEXEDDB WITH DEXIE</p><h2>PERSIST DRAFTS AND QUEUE ITEMS</h2><p>Dexie is a library that makes IndexedDB easier to use. Install it with <code>npm install dexie</code>.</p><pre><code>import Dexie from "dexie";
+
+export const db = new Dexie("HospitalApp");
+
+db.version(1).stores({
+  patientDrafts: "++id, updatedAt",
+  syncQueue: "++id, operationId, status, createdAt"
+});
+
+export async function saveDraft(draft) {
+  return db.patientDrafts.put({
+    ...draft,
+    updatedAt: new Date().toISOString()
+  });
+}
+
+export async function getDrafts() {
+  return db.patientDrafts.orderBy("updatedAt").reverse().toArray();
+}</code></pre><p>Keep the local schema versioned and plan migrations. Store the minimum data necessary, scope data to the signed-in account, clear it on logout/account changes, and consider device-sharing risks. Encryption at rest does not defeat XSS if the compromised page can access the decryption key.</p></section>
+<section class="chapter"><p class="label">PART 07 · SERVICE WORKERS</p><h2>CACHE THE APP SHELL, NOT EVERYTHING</h2><p>A service worker runs separately from the page's main JavaScript context and can intercept eligible requests. It can cache selected static assets and provide an offline shell. It requires a secure context (HTTPS; localhost is generally treated as secure for development).</p><pre><code>if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("/service-worker.js");
+    } catch (error) {
+      console.error("Service worker registration failed", error);
+    }
+  });
+}</code></pre><pre><code>const CACHE = "app-shell-v1";
+const APP_SHELL = ["/", "/offline.html"];
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE).then(cache => cache.addAll(APP_SHELL))
+  );
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () =>
+        (await caches.match("/offline.html")) || Response.error()
+      )
+    );
+  }
+});</code></pre><p>This is a minimal teaching example, not a complete lifecycle strategy. Production code must version and clean caches carefully, handle activation/updates, and define explicit cache rules.</p><p><b>Security boundary:</b> do not blindly cache authenticated API responses, patient records, prescriptions or financial information. Define what is cacheable, for which account, for how long, and how it is purged on logout and account changes.</p></section>
+<section class="chapter"><p class="label">PART 08 · DURABLE OPERATION QUEUES</p><h2>QUEUE ELIGIBLE WORK FOR LATER</h2><p>A local pending operation is not a confirmed server record. Give each operation a stable ID and explicit state.</p><pre><code>const operation = {
+  operationId: crypto.randomUUID(),
+  type: "SAVE_PATIENT_DRAFT",
+  payload: { name: "Synthetic Example", age: 35 },
+  status: "pending",
+  attempts: 0,
+  createdAt: new Date().toISOString()
+};
+
+await db.syncQueue.add(operation);</code></pre><p>Process queued items deliberately: read pending work, verify current authentication, submit one operation, validate the response, mark success, or record a retryable/permanent failure. Preserve ordering where operations depend on one another. On logout, do not silently submit one user's queued work under another user's session.</p><table class="lesson-table"><thead><tr><th>State</th><th>Meaning</th></tr></thead><tbody><tr><td>Draft</td><td>Not submitted</td></tr><tr><td>Pending</td><td>Waiting for synchronization</td></tr><tr><td>Syncing</td><td>Request currently in progress</td></tr><tr><td>Confirmed</td><td>Backend accepted and returned authoritative result</td></tr><tr><td>Failed</td><td>Operation failed; inspect retryability</td></tr><tr><td>Conflict</td><td>Server record changed elsewhere</td></tr><tr><td>Needs review</td><td>Human intervention required</td></tr></tbody></table></section>
+<section class="chapter"><p class="label">PART 09 · IDEMPOTENCY AND RETRIES</p><h2>PREVENT DUPLICATES WHEN RESPONSES DISAPPEAR</h2><p>The server may commit a request even if the response is lost. Retrying with a new operation ID can create a duplicate. Reuse the same idempotency key for every retry of the same logical operation.</p><pre><code>const operationId = crypto.randomUUID();
+
+await fetch("/api/patient-drafts", {
+  method: "POST",
+  credentials: "include",
+  headers: {
+    "Content-Type": "application/json",
+    "Idempotency-Key": operationId
+  },
+  body: JSON.stringify(draft)
+});</code></pre><p>The backend must authenticate and authorize the caller, scope the key, validate the payload, and atomically persist the key with the operation result. Repeating the same key and same request returns the stored result; conflicting reuse should be rejected. A client header alone does not implement idempotency.</p><h3>Exponential backoff with jitter</h3><p>Use increasing delays to avoid hammering a recovering service.</p><div class="formula">delayₙ = min(maxDelay, baseDelay × 2ⁿ) + random jitter</div><pre><code>async function retryRequest(request, maxAttempts = 5) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      return await request();
+    } catch (error) {
+      if (!isRetryable(error) || attempt === maxAttempts - 1) throw error;
+      const base = Math.min(30000, 500 * (2 ** attempt));
+      const jitter = Math.random() * 300;
+      await new Promise(resolve => setTimeout(resolve, base + jitter));
+    }
+  }
+}</code></pre><p><code>isRetryable</code> is application-specific. Retry transient network failures, selected timeouts and appropriate server responses; do not retry validation errors or authorization failures blindly. Retried writes must be idempotent.</p></section>
+<section class="chapter"><p class="label">PART 10 · CONFLICT RESOLUTION</p><h2>DO NOT SILENTLY OVERWRITE CONCURRENT EDITS</h2><p>Two receptionists read version 10. One saves “Waiting”; another saves “Cancelled”. The second must not silently erase the first change if it was based on stale data.</p><pre><code>PATCH /api/patients/P1001
+If-Match: "10"
+Content-Type: application/json
+
+{ "status": "Waiting" }</code></pre><p>The backend compares the expected version with the current version. If it matches, it saves and increments the version. If it does not, return a conflict such as <code>412 Precondition Failed</code>.</p><pre><code>UPDATE patients
+SET status = $1, version = version + 1
+WHERE id = $2 AND version = $3
+RETURNING id, status, version;</code></pre><p>Zero returned rows means the expected version did not match (or the record was not found, depending on the API's information-disclosure policy). Reload the latest record and let the user review the conflict. Last-write-wins is not appropriate for every clinical or financial workflow.</p></section>
+<section class="chapter"><p class="label">PART 11 · LIVE DATA</p><h2>WEBSOCKETS AND QUERY CACHE RECONCILIATION</h2><p>WebSockets provide a persistent bidirectional channel. The backend must authenticate connections and authorize each subscription and event. Events should include identifiers and versions, not expose records to unauthorized clients.</p><pre><code>const socket = new WebSocket("wss://example.com/ws");
+
+socket.addEventListener("message", event => {
+  let message;
+  try { message = JSON.parse(event.data); }
+  catch { return; }
+
+  if (message.type === "APPOINTMENT_CREATED") {
+    queryClient.invalidateQueries({
+      queryKey: ["appointments"]
+    });
+  }
+});</code></pre><p>Validate message schemas, handle reconnects and duplicate/out-of-order events, and reconcile against authoritative API data. On connection loss, show a stale/offline indicator and refetch after reconnect. Close sockets during component cleanup and avoid creating a new connection on every render.</p></section>
+<section class="chapter"><p class="label">PART 12 · CACHE INVALIDATION</p><h2>KNOW WHICH COPIES BECAME STALE</h2><pre><code>["patients"]
+["patients", { page: 1 }]
+["patients", { search: "Aarav" }]
+["patient", "P1001"]</code></pre><p>After changing patient P1001, invalidate the relevant list and detail queries or update them safely using the returned authoritative record.</p><pre><code>queryClient.invalidateQueries({ queryKey: ["patients"] });
+queryClient.invalidateQueries({ queryKey: ["patient", patientId] });</code></pre><table class="lesson-table"><thead><tr><th>Strategy</th><th>When it helps</th></tr></thead><tbody><tr><td>Time-based</td><td>Data becomes stale after a chosen freshness window</td></tr><tr><td>Mutation-based</td><td>Invalidate after a successful write</td></tr><tr><td>Event-based</td><td>Invalidate when an authorized server event arrives</td></tr><tr><td>Manual cache update</td><td>Update a known cache shape with validated server data</td></tr><tr><td>Version-based</td><td>Compare server record versions to detect stale copies</td></tr></tbody></table><p>A short staleTime is not a substitute for authorization, conflict detection or live synchronization. Different data deserves different freshness policies; payment confirmation always needs an authoritative provider/backend result.</p></section>
+<section class="chapter"><p class="label">PART 13 · RELIABILITY MATHEMATICS</p><h2>MODEL FAILURE, QUEUE SIZE AND THROUGHPUT</h2><h3>Repeated attempt probability</h3><p>If a request succeeds with probability 0.95 on each independent attempt, failure probability per attempt is 0.05. The probability that all three attempts fail is:</p><div class="formula">P(all fail) = 0.05³ = 0.000125 = 0.0125%</div><p>Real failures are often correlated: a prolonged outage can cause many consecutive failures. The independence assumption is a teaching model.</p><h3>Offline queue capacity</h3><div class="formula">Q = operations per minute × offline minutes</div><p>12 operations/minute × 25 minutes = 300 queued operations. At 2 KB each, raw payload size is 600 KB before indexes and storage overhead.</p><h3>Synchronization throughput</h3><div class="formula">T = queued operations ÷ operations per second</div><p>300 ÷ 5 = 60 seconds, assuming a constant processing rate and ignoring retries, latency and dependencies.</p><h3>Concurrent edit model</h3><p>If two independent users each have a 10% chance of editing the same record during an interval:</p><div class="formula">P(both edit) = 0.10 × 0.10 = 1%</div><p>This simplified probability is not a concurrency-control mechanism. Version checks are still required.</p></section>
+<section class="chapter"><p class="label">PART 14 · INTERACTIVE CALCULATOR</p><h2>EXPLORE SYNCHRONIZATION RELIABILITY</h2><p>Change the inputs to calculate retry failure probability, offline queue size, estimated sync time, cache hit rate and pairwise edit probability.</p><div class="calculator"><div class="calc-grid">
+<label>Single-attempt success (%)<input id="successRate" type="number" min="0" max="100" step="0.1" value="95"></label>
+<label>Retry attempts<input id="attemptCount" type="number" min="1" max="20" value="3"></label>
+<label>Operations / minute<input id="opsRate" type="number" min="0" value="12"></label>
+<label>Offline duration (minutes)<input id="offlineMinutes" type="number" min="0" value="25"></label>
+<label>Sync throughput (ops / second)<input id="syncRate" type="number" min="0.01" step="0.1" value="5"></label>
+<label>Cache hits<input id="cacheHits" type="number" min="0" value="800"></label>
+<label>Total cache requests<input id="cacheTotal" type="number" min="1" value="1000"></label>
+<label>Each user's edit probability (%)<input id="editChance" type="number" min="0" max="100" step="0.1" value="10"></label>
+</div><div class="calc-results"><div><span>All attempts fail</span><strong id="retryOutput">0.0125%</strong></div><div><span>Queued operations</span><strong id="queueOutput">300</strong></div><div><span>Estimated sync time</span><strong id="syncOutput">60 s</strong></div><div><span>Cache hit rate</span><strong id="cacheOutput">80.00%</strong></div><div><span>Both users edit</span><strong id="conflictOutput">1.00%</strong></div></div><p class="calc-note" id="calcStatus" aria-live="polite">Probability assumes independent attempts and independent user edits. Real-world failures can be correlated.</p></div></section>
+<section class="chapter"><p class="label">PART 15 · OFFLINE SECURITY</p><h2>LOCAL DATA IS STILL SENSITIVE DATA</h2><ol><li>Store only information that genuinely needs offline access.</li><li>Minimize sensitive fields and define retention periods.</li><li>Clear account-specific caches and drafts on logout/account changes.</li><li>Never store passwords or long-lived credentials in localStorage.</li><li>Reauthenticate and reauthorize every queued operation on the backend.</li><li>Do not treat local data as confirmation of a payment or clinical action.</li><li>Audit important actions on the server and avoid sensitive test logs.</li><li>Understand that browser encryption cannot fully protect data from XSS executing in the same origin.</li></ol><p>Offline support is a product and security decision. Some workflows should simply stop and ask the user to reconnect.</p></section>
+<section class="chapter"><p class="label">PART 16 · PRACTICAL ARCHITECTURE</p><h2>BUILD A SAFE REGISTRATION WORKFLOW</h2><ol><li>User completes a form; validate locally for usability.</li><li>If online, send it to the API with a stable operation ID.</li><li>If offline, save only an eligible draft and show “Pending — not registered”.</li><li>When online, re-check the active account and submit the queued operation.</li><li>Backend authenticates, authorizes, validates, checks idempotency and persists atomically.</li><li>Frontend updates its cache from the authoritative response.</li><li>If a conflict or permanent error occurs, pause and request human review.</li></ol><p>Use synthetic data in development and automated tests. Do not place real patient details in fixtures, screenshots or logs.</p></section>
+<section class="chapter" id="exam"><p class="label">PART 17 · KNOWLEDGE TEST</p><h2>OFFLINE &amp; SYNCHRONIZATION EXAM</h2><p>Answer all 10 questions. A score of 7/10 passes this lesson.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What is the main purpose of data synchronization?</strong><label><input type="radio" name="q1" value="a"> Change CSS automatically</label><label><input type="radio" name="q1" value="b"> Keep relevant data copies consistent</label><label><input type="radio" name="q1" value="c"> Compile JSX</label><label><input type="radio" name="q1" value="d"> Replace databases</label></div>
+<div class="question" data-answer="a"><strong>2. Which pagination is often better for large, frequently changing datasets?</strong><label><input type="radio" name="q2" value="a"> Cursor pagination</label><label><input type="radio" name="q2" value="b"> Loading everything</label><label><input type="radio" name="q2" value="c"> Random pagination</label><label><input type="radio" name="q2" value="d"> No pagination</label></div>
+<div class="question" data-answer="b"><strong>3. What is an optimistic update?</strong><label><input type="radio" name="q3" value="a"> Waiting for a database backup</label><label><input type="radio" name="q3" value="b"> Updating the UI before server confirmation</label><label><input type="radio" name="q3" value="c"> Disabling the internet</label><label><input type="radio" name="q3" value="d"> Deleting cached records</label></div>
+<div class="question" data-answer="a"><strong>4. Which browser database suits structured offline data?</strong><label><input type="radio" name="q4" value="a"> IndexedDB</label><label><input type="radio" name="q4" value="b"> CSS variables</label><label><input type="radio" name="q4" value="c"> DOM attributes</label><label><input type="radio" name="q4" value="d"> sessionStorage only</label></div>
+<div class="question" data-answer="b"><strong>5. What can a service worker help provide?</strong><label><input type="radio" name="q5" value="a"> Database schema migrations</label><label><input type="radio" name="q5" value="b"> Caching and offline web experiences</label><label><input type="radio" name="q5" value="c"> Server authorization by itself</label><label><input type="radio" name="q5" value="d"> SQL query planning</label></div>
+<div class="question" data-answer="b"><strong>6. What prevents duplicate operations across retries?</strong><label><input type="radio" name="q6" value="a"> A React key</label><label><input type="radio" name="q6" value="b"> Backend idempotency implementation</label><label><input type="radio" name="q6" value="c"> A CSS class</label><label><input type="radio" name="q6" value="d"> A loading spinner</label></div>
+<div class="question" data-answer="a"><strong>7. What does exponential backoff do?</strong><label><input type="radio" name="q7" value="a"> Increases retry delays</label><label><input type="radio" name="q7" value="b"> Increases font size</label><label><input type="radio" name="q7" value="c"> Deletes failed requests</label><label><input type="radio" name="q7" value="d"> Sends all requests simultaneously</label></div>
+<div class="question" data-answer="a"><strong>8. What does optimistic concurrency commonly use?</strong><label><input type="radio" name="q8" value="a"> Record versions</label><label><input type="radio" name="q8" value="b"> CSS breakpoints</label><label><input type="radio" name="q8" value="c"> Image dimensions</label><label><input type="radio" name="q8" value="d"> DOM node counts</label></div>
+<div class="question" data-answer="b"><strong>9. What should happen after a valid live appointment event?</strong><label><input type="radio" name="q9" value="a"> Trust every message without checking</label><label><input type="radio" name="q9" value="b"> Invalidate or safely update relevant data</label><label><input type="radio" name="q9" value="c"> Delete all patient data</label><label><input type="radio" name="q9" value="d"> Disable authentication</label></div>
+<div class="question" data-answer="c"><strong>10. Can browser-cached patient information replace backend authorization?</strong><label><input type="radio" name="q10" value="a"> Yes</label><label><input type="radio" name="q10" value="b"> Only on mobile</label><label><input type="radio" name="q10" value="c"> No</label><label><input type="radio" name="q10" value="d"> Only when offline</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered · Pass mark: 7/10</p></form></section>
+<section class="chapter" id="project"><p class="label">PART 18 · PRACTICAL HOMEWORK</p><h2>BUILD AN OFFLINE-CAPABLE APPOINTMENT DASHBOARD</h2><p>Use synthetic records only. Track each engineering deliverable.</p><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-project><span><b>01 · Data fetching</b><br>Use TanStack Query, cancellation, cursor pagination, loading and error states.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>02 · Live events</b><br>Connect a WebSocket, validate events and invalidate the relevant cache.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>03 · Offline drafts</b><br>Persist eligible drafts in IndexedDB and show pending status clearly.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>04 · Operation queue</b><br>Implement queue ordering, retry states and safe account switching.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>05 · Idempotency</b><br>Reuse a stable key across retries and implement atomic backend deduplication.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>06 · Conflict handling</b><br>Use record versions, reject stale writes and present a review workflow.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>07 · Reliability maths</b><br>Calculate retry probability, queue size, sync time, cache hits and conflict probability.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>08 · Security &amp; quality</b><br>Minimize local data, clear on logout, reauthorize on sync and test failure cases.</span></label>
+</div><div class="project-progress"><strong id="projectCount">0 / 8 completed</strong><button type="button" class="reset-homework" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+<section class="next-lesson"><p class="label">LESSON 073 COMPLETE</p><h2>Reliable interfaces, even when the network is not.</h2><p>You have covered data synchronization, cancellation, pagination, optimistic updates, IndexedDB, service workers, operation queues, idempotency, retries, conflict resolution, WebSockets, cache invalidation and reliability mathematics.</p><a class="back-link" href="lesson-072.html">← Lesson 072</a><a class="next-link" href="lesson-074.html">Next: Lesson 074 →</a><p><b>COMING NEXT:</b> Advanced Frontend Testing, Automation &amp; Quality Engineering — Vitest, React Testing Library, MSW, Playwright, accessibility, visual regression and CI quality gates.</p></section>
+</main></body></html>
