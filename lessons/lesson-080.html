@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 080: responsive CSS, mobile-first layouts, semantic HTML, WCAG accessibility, React internationalization, RTL interfaces, dates, currencies and time zones.">
+<title>Lesson 080 — Accessibility, Internationalization & Responsive Design | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-080.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-080.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-079.html" class="back-link">← Lesson 079</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 080</p><h1>Advanced Frontend Accessibility, Internationalization, Responsive Design &amp; Universal User Experience</h1><p>Build hospital interfaces that adapt to every screen, support multiple languages and time zones, and remain usable with keyboards and assistive technology.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>CSS</span><span>Accessibility</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · RESPONSIVE DESIGN</p><h2>DESIGN FOR AVAILABLE SPACE, NOT DEVICE LABELS</h2><p>A responsive interface rearranges content to fit its actual available space. Desktop may show a sidebar and several columns; a tablet may use compact navigation; a phone may use one column. Do not shrink a desktop layout until text becomes unreadable.</p><div class="comparison-grid"><article><b>Wide screens</b><p>Persistent navigation, multi-column dashboards and detailed tables.</p></article><article><b>Medium screens</b><p>Compact navigation, fewer columns and flexible panels.</p></article><article><b>Narrow screens</b><p>Single-column content, touch-friendly controls and prioritised information.</p></article></div><p>Start with the viewport declaration:</p><pre><code>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</code></pre><p>Without it, mobile browsers may use a wider virtual layout viewport and scale the page down.</p></section>
+<section class="chapter"><p class="label">02 · CSS UNITS AND FLUID SIZING</p><h2>USE THE RIGHT MEASUREMENT</h2><table class="lesson-table"><thead><tr><th>Unit</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>px</td><td>CSS pixel</td><td>16px</td></tr><tr><td>%</td><td>Relative to containing context</td><td>width: 80%</td></tr><tr><td>rem</td><td>Relative to root font size</td><td>1.5rem</td></tr><tr><td>em</td><td>Relative to current/inherited font size</td><td>1.2em</td></tr><tr><td>vw / vh</td><td>1% of viewport width / height</td><td>50vw</td></tr><tr><td>dvh</td><td>Dynamic viewport height</td><td>100dvh</td></tr></tbody></table><pre><code>.page {
+  width: min(100% - 32px, 1400px);
+  margin-inline: auto;
+  padding: 1.5rem;
+}
+
+.heading {
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+}</code></pre><p><code>clamp(minimum, preferred, maximum)</code> lets a value grow while staying within safe bounds.</p></section>
+<section class="chapter"><p class="label">03 · BREAKPOINTS AND GRID</p><h2>LET CONTENT DECIDE WHEN THE LAYOUT CHANGES</h2><pre><code>.dashboard {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .dashboard { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+}
+
+.patient-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 240px), 1fr)
+  );
+  gap: 20px;
+}</code></pre><p>Breakpoints are examples, not universal phone/tablet categories. Choose them where your content no longer fits comfortably. <code>minmax(0, 1fr)</code> helps prevent long content from forcing a grid track wider than its container.</p></section>
+<section class="chapter"><p class="label">04 · FLEXBOX AND GRID</p><h2>ONE DIMENSION OR TWO?</h2><div class="comparison-grid"><article><b>Flexbox</b><p>One-dimensional alignment: navigation bars, toolbars, button groups and wrapping controls.</p></article><article><b>CSS Grid</b><p>Two-dimensional page regions: dashboard shells, card grids and layouts with rows and columns.</p></article></div><pre><code>.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-rows: 70px 1fr;
+  min-height: 100dvh;
+}</code></pre><p>They work together. Grid can define the page; Flexbox can align the controls inside each region.</p></section>
+<section class="chapter"><p class="label">05 · MOBILE-FIRST ENGINEERING</p><h2>BEGIN WITH THE MOST CONSTRAINED VIEW</h2><pre><code>/* Mobile defaults */
+.patient-list { display: block; }
+.patient-sidebar { display: none; }
+
+/* Enhance when space permits */
+@media (min-width: 768px) {
+  .patient-list {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .patient-sidebar { display: block; }
+}</code></pre><p>Mobile-first encourages prioritisation, avoids desktop-only assumptions and makes touch interactions part of the design from the beginning. A 44px control height is a useful comfort target; WCAG 2.2 AA target-size requirements include a 24-by-24 CSS pixel criterion with defined exceptions.</p></section>
+<section class="chapter"><p class="label">06 · ACCESSIBILITY FOUNDATIONS</p><h2>MAKE THE INTERFACE USABLE IN MORE THAN ONE WAY</h2><p>Accessibility supports people who use keyboards, screen readers, voice input, magnification or other assistive technology, as well as people with low vision or colour-vision differences. It is part of interface engineering, not a decorative extra.</p><ul><li>Use semantic HTML and meaningful headings.</li><li>Provide labels and instructions for form controls.</li><li>Keep visible keyboard focus.</li><li>Do not communicate status using colour alone.</li><li>Respect text resizing and reduced-motion preferences.</li><li>Test real workflows with keyboard and assistive technology.</li></ul></section>
+<section class="chapter"><p class="label">07 · SEMANTIC HTML</p><h2>USE ELEMENTS THAT ALREADY KNOW THEIR JOB</h2><pre><code>// Avoid inventing a button from a generic container:
+&lt;div onClick={savePatient}&gt;Save&lt;/div&gt;
+
+// Use the native control:
+&lt;button type="button" onClick={savePatient}&gt;
+  Save patient
+&lt;/button&gt;</code></pre><table class="lesson-table"><thead><tr><th>Element</th><th>Purpose</th></tr></thead><tbody><tr><td>header</td><td>Introductory/header region</td></tr><tr><td>nav</td><td>Navigation links</td></tr><tr><td>main</td><td>Primary page content</td></tr><tr><td>section</td><td>Thematic group with a heading</td></tr><tr><td>article</td><td>Self-contained content</td></tr><tr><td>aside</td><td>Complementary content</td></tr><tr><td>button</td><td>Performs an action</td></tr><tr><td>a</td><td>Navigates to a destination</td></tr></tbody></table><p>Native elements provide keyboard behavior, focus handling and semantics that generic containers do not provide automatically.</p></section>
+<section class="chapter"><p class="label">08 · ACCESSIBLE FORMS</p><h2>LABELS, ERRORS AND INSTRUCTIONS</h2><pre><code>&lt;label htmlFor="patient-name"&gt;Patient name&lt;/label&gt;
+&lt;input
+  id="patient-name"
+  name="patientName"
+  autoComplete="name"
+  required
+/&gt;</code></pre><p>A placeholder is not a replacement for a persistent label. Associate validation feedback with the field:</p><pre><code>&lt;input
+  id="email"
+  type="email"
+  aria-invalid={Boolean(error)}
+  aria-describedby={error ? "email-error" : undefined}
+/&gt;
+{error && &lt;p id="email-error" role="alert"&gt;{error}&lt;/p&gt;}</code></pre><p>Explain how to fix an error, not merely that something is wrong. Preserve entered values when validation fails.</p></section>
+<section class="chapter"><p class="label">09 · KEYBOARD AND FOCUS</p><h2>EVERY IMPORTANT ACTION MUST BE REACHABLE</h2><table class="lesson-table"><thead><tr><th>Key</th><th>Typical behavior</th></tr></thead><tbody><tr><td>Tab / Shift+Tab</td><td>Move forward / backward through focusable controls</td></tr><tr><td>Enter</td><td>Activate links and buttons</td></tr><tr><td>Space</td><td>Activate buttons and toggle controls</td></tr><tr><td>Escape</td><td>Close many dialogs and menus</td></tr><tr><td>Arrow keys</td><td>Navigate within some composite widgets</td></tr></tbody></table><pre><code>:focus-visible {
+  outline: 3px solid #b7791f;
+  outline-offset: 3px;
+}</code></pre><p>For a modal dialog, move focus into it, keep focus within it while modal, support Escape where appropriate, and restore focus to the element that opened it. Use a tested accessible dialog implementation for production.</p></section>
+<section class="chapter"><p class="label">10 · ARIA AND SCREEN READERS</p><h2>ADD MEANING WHEN NATIVE HTML IS NOT ENOUGH</h2><pre><code>&lt;button aria-label="Close patient details"&gt;×&lt;/button&gt;
+
+&lt;div role="status" aria-live="polite"&gt;
+  Patient record saved successfully.
+&lt;/div&gt;
+
+&lt;img src="/hospital-logo.svg" alt="Hospital logo"&gt;
+&lt;img src="/decoration.svg" alt=""&gt;</code></pre><p>ARIA can communicate a control's name, state or live update. Empty alternative text is appropriate for decorative images. Prefer native HTML whenever possible: ARIA adds semantics but does not automatically implement keyboard behavior or make a broken widget accessible.</p></section>
+<section class="chapter"><p class="label">11 · COLOUR AND CONTRAST</p><h2>MAKE TEXT LEGIBLE AND STATUS UNAMBIGUOUS</h2><p>WCAG contrast ratio is calculated from relative luminance:</p><div class="formula">Contrast = (L₁ + 0.05) / (L₂ + 0.05)</div><p>L₁ is the lighter luminance and L₂ the darker; each ranges from 0 to 1. WCAG AA generally requires 4.5:1 for normal text and 3:1 for large text. AAA normal text generally requires 7:1. Maximum black/white contrast is 21:1.</p><pre><code>.status-approved::before { content: "✓ "; }
+.status-rejected::before { content: "✕ "; }</code></pre><p>Combine text and icons with colour. A red/green distinction alone can be missed by some users.</p></section>
+<section class="chapter"><p class="label">12 · INTERNATIONALIZATION</p><h2>DESIGN FOR LANGUAGE AND REGION FROM THE START</h2><p>Internationalization (i18n) prepares an application for languages, regional conventions, currencies, dates and writing systems. Avoid hardcoding every sentence in components. Use stable translation keys and complete messages.</p><pre><code>const resources = {
+  en: { translation: {
+    patientTitle: "Patient Management",
+    addPatient: "Add Patient", save: "Save"
+  } },
+  hi: { translation: {
+    patientTitle: "रोगी प्रबंधन",
+    addPatient: "रोगी जोड़ें", save: "सहेजें"
+  } }
+};</code></pre><p>With <code>i18next</code> and <code>react-i18next</code>, call <code>useTranslation()</code> and render <code>t("patientTitle")</code>. Switch locale with <code>i18n.changeLanguage("hi")</code>. Use interpolation and plural rules rather than concatenating sentence fragments, because word order and grammar vary across languages.</p><pre><code>const { t, i18n } = useTranslation();
+return &lt;&gt;
+  &lt;h1&gt;{t("patientTitle")}&lt;/h1&gt;
+  &lt;button&gt;{t("addPatient")}&lt;/button&gt;
+  &lt;select value={i18n.resolvedLanguage}
+    onChange={e =&gt; i18n.changeLanguage(e.target.value)}&gt;
+    &lt;option value="en"&gt;English&lt;/option&gt;
+    &lt;option value="hi"&gt;हिन्दी&lt;/option&gt;
+  &lt;/select&gt;
+&lt;/&gt;;</code></pre></section>
+<section class="chapter"><p class="label">13 · DATE, TIME AND TIME ZONES</p><h2>STORE AN INSTANT, PRESERVE THE APPOINTMENT CONTEXT</h2><p>A timestamp with an explicit UTC marker identifies a precise instant:</p><pre><code>const appointmentTime = "2026-12-07T04:30:00.000Z";
+const date = new Date(appointmentTime);
+
+const formatted = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata"
+}).format(date);</code></pre><p>This instant corresponds to 10:00 AM in India (UTC+05:30). For appointments, preserve the intended IANA time-zone identifier as well as the instant when the local scheduling context matters:</p><pre><code>const appointment = {
+  id: "APT-1001",
+  scheduledAt: "2026-12-07T04:30:00.000Z",
+  timeZone: "Asia/Kolkata"
+};</code></pre><p>A future appointment can be a local wall-clock intention. Model its local date/time and time zone deliberately, then resolve it to an instant using time-zone-aware server logic. Do not store an ambiguous string such as “10:00 AM” without its date and zone.</p></section>
+<section class="chapter"><p class="label">14 · LOCALE FORMATTING</p><h2>USE THE INTL APIS</h2><pre><code>const amount = 2500;
+new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR"
+}).format(amount);
+
+const count = 1234567.89;
+new Intl.NumberFormat("en-IN").format(count);
+
+new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "long"
+}).format(new Date());</code></pre><p>The runtime applies locale conventions for currency, digit grouping and date presentation. Do not manually insert commas or assume every region uses the same date order.</p></section>
+<section class="chapter"><p class="label">15 · RIGHT-TO-LEFT SUPPORT</p><h2>DO NOT ASSUME EVERY LANGUAGE FLOWS LEFT TO RIGHT</h2><pre><code>&lt;html lang="ar" dir="rtl"&gt;
+
+.patient-card {
+  padding-inline: 20px;
+  margin-inline-start: 12px;
+  border-inline-start: 3px solid gold;
+}</code></pre><p>Logical properties such as <code>margin-inline-start</code> and <code>padding-inline</code> adapt to writing direction. Test mixed-language text, phone numbers, dates, currency, directional icons, tables, navigation and form alignment. Set <code>lang</code> accurately for the page and for passages in another language.</p></section>
+<section class="chapter"><p class="label">16 · RESPONSIVE TABLES AND NAVIGATION</p><h2>PRESERVE STRUCTURE ON SMALL SCREENS</h2><pre><code>.table-container { width: 100%; overflow-x: auto; }
+table { width: 100%; min-width: 720px; border-collapse: collapse; }</code></pre><p>Horizontal scrolling is often preferable to destroying the relationships between table headers and cells. Another option is a carefully designed card presentation that preserves labels and reading order.</p><pre><code>function MobileNavigation() {
+  const [open, setOpen] = useState(false);
+  return &lt;nav aria-label="Main navigation"&gt;
+    &lt;button aria-expanded={open} aria-controls="mobile-menu"
+      onClick={() =&gt; setOpen(value =&gt; !value)}&gt;
+      {open ? "Close menu" : "Open menu"}
+    &lt;/button&gt;
+    {open &amp;&amp; &lt;ul id="mobile-menu"&gt;
+      &lt;li&gt;&lt;a href="/patients"&gt;Patients&lt;/a&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href="/appointments"&gt;Appointments&lt;/a&gt;&lt;/li&gt;
+    &lt;/ul&gt;}
+  &lt;/nav&gt;;
+}</code></pre><p>For production navigation, also test focus order, Escape behavior and how the menu closes. A disclosure menu is not the same as an application-style composite menu.</p></section>
+<section class="chapter"><p class="label">17 · PERFORMANCE AND MOTION</p><h2>OPTIMIZE WITHOUT REMOVING ACCESS</h2><pre><code>@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}</code></pre><p>Lazy-load noncritical media with meaningful alternatives. Avoid layout shifts that move focus targets. Make loading and save states understandable to assistive technology. Respect reduced motion and do not hide meaningful text to reduce bundle size.</p></section>
+<section class="chapter"><p class="label">18 · ACCESSIBILITY TESTING</p><h2>AUTOMATION HELPS; MANUAL TESTING FINISHES THE JOB</h2><ul><li>Lighthouse and axe-core for automated issue detection.</li><li>Playwright and React Testing Library for workflow assertions.</li><li>Keyboard-only navigation for focus and operation.</li><li>Screen-reader testing with relevant assistive technology.</li><li>Real devices, zoom, text resizing and different input methods.</li></ul><pre><code>test("patient form exposes accessible controls", async ({ page }) =&gt; {
+  await page.goto("/patients/new");
+  await expect(page.getByLabel("Patient name")).toBeVisible();
+  await expect(page.getByRole("button", {
+    name: "Save patient"
+  })).toBeVisible();
+});</code></pre><p>Automated tools catch many common failures but cannot determine whether every workflow is understandable or usable. Include people and manual checks in the testing process.</p></section>
+<section class="chapter"><p class="label">19 · MATHEMATICS FOR RESPONSIVE ENGINEERING</p><h2>FLUID TYPE, GRID CAPACITY AND CONTRAST</h2><h3>A. Fluid typography</h3><p>Interpolate between 24px at 375px viewport width and 40px at 1440px:</p><div class="formula">f(w) = fmin + ((w − wmin) / (wmax − wmin)) × (fmax − fmin)</div><p>At 900px, f(900) ≈ 31.89px. A CSS approximation is <code>clamp(24px, calc(18.37px + 1.5vw), 40px)</code>.</p><h3>B. Grid capacity</h3><p>With 1,200px available, 250px minimum cards and 20px gaps:</p><div class="formula">n(250) + (n − 1)(20) ≤ 1200 → n ≤ 4.51 → 4 columns</div><h3>C. Contrast</h3><p>For luminance 1.0 and 0.0: (1.0 + 0.05) / (0 + 0.05) = 21:1.</p><h3>D. Translation expansion</h3><p>A label growing from 20 to 35 characters expands by ((35 − 20) / 20) × 100 = 75%. Avoid fixed-width buttons that only fit English.</p><h3>E. Test pass rate</h3><p>32 passing workflows out of 40 gives 80%, but the eight failures still need investigation. A percentage does not make an inaccessible workflow acceptable.</p></section>
+<section class="chapter"><p class="label">20 · PRACTICAL HOSPITAL DASHBOARD</p><h2>COMBINE RESPONSIVE, SEMANTIC AND LOCALIZED UI</h2><pre><code>function PatientDashboard() {
+  const { t } = useTranslation();
+  return &lt;main className="dashboard"&gt;
+    &lt;header className="dashboard-header"&gt;
+      &lt;h1&gt;{t("patientTitle")}&lt;/h1&gt;
+      &lt;button type="button"&gt;{t("addPatient")}&lt;/button&gt;
+    &lt;/header&gt;
+    &lt;section className="patient-grid" aria-label={t("patientTitle")}&gt;
+      &lt;article className="patient-card"&gt;
+        &lt;h2&gt;Sample Patient&lt;/h2&gt;
+        &lt;p&gt;Patient ID: P-1001&lt;/p&gt;
+        &lt;p&gt;Status: Active&lt;/p&gt;
+        &lt;button type="button"&gt;View record&lt;/button&gt;
+      &lt;/article&gt;
+    &lt;/section&gt;
+  &lt;/main&gt;;
+}</code></pre><pre><code>* { box-sizing: border-box; }
+.dashboard { width: min(100% - 32px, 1400px); margin-inline: auto; padding-block: 24px; }
+.dashboard-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.patient-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; margin-top: 24px; }
+.patient-card { min-width: 0; padding: 20px; border: 1px solid #ddd; border-radius: 14px; }
+button { min-height: 44px; padding: 10px 18px; }
+button:focus-visible { outline: 3px solid #b7791f; outline-offset: 3px; }</code></pre><p>This is a starting point. Translate every user-facing string, label every input, make status announcements accessible, and test the full workflow at narrow and wide sizes.</p></section>
+<section class="chapter"><p class="label">21 · COMMON ENGINEERING MISTAKES</p><h2>CHECK THE DETAILS THAT OFTEN BREAK</h2><table class="lesson-table"><thead><tr><th>Instead of</th><th>Prefer</th></tr></thead><tbody><tr><td>Fixed-width desktop layout</td><td>Fluid widths and sensible constraints</td></tr><tr><td>Tiny mobile buttons</td><td>Comfortable touch targets</td></tr><tr><td>Clickable div</td><td>Semantic button or link</td></tr><tr><td>Placeholder-only form</td><td>Persistent associated label</td></tr><tr><td>Hardcoded English</td><td>Translation keys and locale messages</td></tr><tr><td>Manual date formatting</td><td>Intl APIs and explicit time zones</td></tr><tr><td>LTR-only CSS</td><td>Direction-aware logical properties</td></tr><tr><td>Removed focus outline</td><td>Visible focus indicator</td></tr><tr><td>Colour-only status</td><td>Text, icon and colour</td></tr><tr><td>Mouse-only testing</td><td>Keyboard and assistive-technology testing</td></tr></tbody></table></section>
+<section class="chapter"><p class="label">22 · INTERACTIVE MATHEMATICS LAB</p><h2>RESPONSIVE GRID CALCULATOR</h2><p>Change the available width, minimum card width and gap. The calculator finds the maximum number of columns that fit.</p><div class="calculator"><div class="calc-fields"><label>Available width (px)<input id="gridWidth" type="number" min="1" max="5000" value="1200"></label><label>Minimum card width (px)<input id="cardWidth" type="number" min="1" max="1500" value="250"></label><label>Gap (px)<input id="gridGap" type="number" min="0" max="300" value="20"></label></div><div class="calc-result"><span>Maximum columns</span><strong id="gridColumns">4</strong></div><div class="calc-result"><span>Cards and gaps used</span><strong id="gridUsed">1060px</strong></div><div class="calc-result"><span>Remaining space</span><strong id="gridRemaining">140px</strong></div><div class="grid-preview" id="gridPreview" aria-label="Responsive grid preview"><span>Card 1</span><span>Card 2</span><span>Card 3</span><span>Card 4</span></div><p class="calc-note" id="gridExplanation" aria-live="polite">4 × 250 + 3 × 20 = 1,060px.</p></div></section>
+<section class="chapter quiz-section"><p class="label">23 · KNOWLEDGE CHECK</p><h2>LESSON 080 EXAM</h2><p id="quizProgress" class="quiz-progress">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="a"><p>1. What does mobile-first design mean?</p><label><input type="radio" name="q1" value="a"> Design for mobile first, then enhance for larger screens</label><label><input type="radio" name="q1" value="b"> Remove desktop support</label><label><input type="radio" name="q1" value="c"> Use only fixed pixels</label><label><input type="radio" name="q1" value="d"> Build only for tablets</label></div>
+<div class="question" data-answer="b"><p>2. Which CSS feature creates flexible two-dimensional layouts?</p><label><input type="radio" name="q2" value="a"> Float</label><label><input type="radio" name="q2" value="b"> CSS Grid</label><label><input type="radio" name="q2" value="c"> Text transform</label><label><input type="radio" name="q2" value="d"> Outline</label></div>
+<div class="question" data-answer="c"><p>3. Which HTML element should represent a user action?</p><label><input type="radio" name="q3" value="a"> div</label><label><input type="radio" name="q3" value="b"> span</label><label><input type="radio" name="q3" value="c"> button</label><label><input type="radio" name="q3" value="d"> article</label></div>
+<div class="question" data-answer="b"><p>4. What is a persistent label for an input used for?</p><label><input type="radio" name="q4" value="a"> Decorative styling</label><label><input type="radio" name="q4" value="b"> Identifying the input accessibly</label><label><input type="radio" name="q4" value="c"> Replacing validation</label><label><input type="radio" name="q4" value="d"> Changing screen size</label></div>
+<div class="question" data-answer="b"><p>5. What does ARIA provide?</p><label><input type="radio" name="q5" value="a"> Database security</label><label><input type="radio" name="q5" value="b"> Additional accessibility semantics</label><label><input type="radio" name="q5" value="c"> Automatic translation</label><label><input type="radio" name="q5" value="d"> Faster downloads</label></div>
+<div class="question" data-answer="c"><p>6. What is the WCAG AA contrast target for normal text?</p><label><input type="radio" name="q6" value="a"> 2:1</label><label><input type="radio" name="q6" value="b"> 3:1</label><label><input type="radio" name="q6" value="c"> 4.5:1</label><label><input type="radio" name="q6" value="d"> 10:1</label></div>
+<div class="question" data-answer="a"><p>7. Which JavaScript API helps format currency by locale?</p><label><input type="radio" name="q7" value="a"> Intl.NumberFormat</label><label><input type="radio" name="q7" value="b"> Array.sort</label><label><input type="radio" name="q7" value="c"> JSON.parse</label><label><input type="radio" name="q7" value="d"> MutationObserver</label></div>
+<div class="question" data-answer="b"><p>8. Why should future appointments preserve their time-zone context?</p><label><input type="radio" name="q8" value="a"> To increase CSS speed</label><label><input type="radio" name="q8" value="b"> To prevent ambiguity about local appointment time</label><label><input type="radio" name="q8" value="c"> To remove authentication</label><label><input type="radio" name="q8" value="d"> To compress JSON</label></div>
+<div class="question" data-answer="b"><p>9. What does dir="rtl" indicate?</p><label><input type="radio" name="q9" value="a"> Responsive table</label><label><input type="radio" name="q9" value="b"> Right-to-left writing direction</label><label><input type="radio" name="q9" value="c"> A disabled input</label><label><input type="radio" name="q9" value="d"> Dark mode</label></div>
+<div class="question" data-answer="c"><p>10. Which CSS pseudo-class is useful for keyboard focus styling?</p><label><input type="radio" name="q10" value="a"> :hover</label><label><input type="radio" name="q10" value="b"> ::before</label><label><input type="radio" name="q10" value="c"> :focus-visible</label><label><input type="radio" name="q10" value="d"> ::selection</label></div>
+<button class="submit-quiz" type="submit">Submit answers</button><p id="quizResult" role="status" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">24 · HOMEWORK PROJECT</p><h2>BUILD A RESPONSIVE AND ACCESSIBLE HOSPITAL DASHBOARD</h2><p>Track your implementation milestones here. Progress is saved in this browser.</p><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project><span><b>Responsive layout:</b> desktop sidebar, compact tablet navigation, single-column mobile content and no accidental overflow.</span></label><label class="homework-item"><input type="checkbox" data-project><span><b>Accessibility:</b> semantic HTML, labels, keyboard navigation, visible focus, clear errors and contrast checks.</span></label><label class="homework-item"><input type="checkbox" data-project><span><b>Internationalization:</b> English and Hindi translations for Dashboard, Patients, Appointments, Billing, Save, Cancel and Search.</span></label><label class="homework-item"><input type="checkbox" data-project><span><b>Dates and currency:</b> use Intl.DateTimeFormat and Intl.NumberFormat with explicit locale and time-zone choices.</span></label><label class="homework-item"><input type="checkbox" data-project><span><b>RTL readiness:</b> test logical CSS properties and mixed-direction content.</span></label><label class="homework-item"><input type="checkbox" data-project><span><b>Testing:</b> keyboard-only, screen-reader, zoom, narrow viewport and automated accessibility checks.</span></label></div><div class="project-progress"><span id="projectCount">0 / 6 completed</span><div class="progress-track"><span id="projectBar"></span></div><button id="resetProject" type="button">Reset checklist</button></div></section>
+<section class="chapter"><p class="label">25 · HOMEWORK MATHEMATICS</p><h2>CALCULATE THE HOSPITAL CARD GRID</h2><p>Available width = 1,100px; minimum card width = 260px; gap = 20px.</p><div class="formula">n(260) + (n − 1)(20) ≤ 1100 → 280n ≤ 1120 → n ≤ 4</div><p>Four columns use 4 × 260 + 3 × 20 = 1,100px, leaving 0px of unused width inside this simplified calculation. Real layouts may need container padding, borders or additional constraints.</p></section>
+<section class="lesson-navigation"><a href="lesson-079.html">← Lesson 079</a><a href="../campus.html">Back to Campus ↑</a><a href="lesson-081.html">Lesson 081 →</a></section>
+</main></body></html>
