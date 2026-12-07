@@ -1,0 +1,148 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 069: PostgreSQL roles, row-level security, encryption, SQL injection defense, audit trails and hospital data governance."><title>Lesson 069 — Advanced Database Security & Data Governance | JavaScript University</title><link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-069.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E"><script src="lesson-069.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-068.html">Lesson 068</a><a href="#project">Project</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap" id="top"><section class="hero"><p class="kicker">LESSON 069 · ADVANCED DATABASE SECURITY</p><h1>Protect the data <em>behind every request.</em></h1><p class="subtitle">Secure PostgreSQL roles, branch-level access, encryption, keys, SQL queries, audit trails and retention workflows for a multi-branch hospital platform.</p><div class="lesson-meta"><span>Zero → Advanced</span><span>JavaScript + PostgreSQL + Mathematics + Data Governance</span></div></section>
+<section class="chapter"><p class="label">PART 01</p><h2>THE DATABASE THREAT MODEL</h2><p>Security protects confidentiality, integrity, availability, accountability and privacy. Identify assets, attackers, trust boundaries and likely damage before choosing controls.</p><table class="lesson-table"><tr><th>Asset</th><th>Examples</th><th>Potential harm</th></tr><tr><td>Patient and clinical records</td><td>Names, reports, diagnoses</td><td>Privacy and clinical harm</td></tr><tr><td>Billing data</td><td>Invoices, payments</td><td>Financial fraud</td></tr><tr><td>Credentials</td><td>Sessions, password hashes, DB secrets</td><td>Account takeover</td></tr><tr><td>Backups and audit logs</td><td>Snapshots, activity history</td><td>Exposure or lost accountability</td></tr></table><p>Threats include external attackers, stolen staff accounts, malicious insiders, misconfiguration, SQL injection, vulnerable dependencies and accidental disclosure through logs. Security is multiple independent layers, not a single feature.</p><div class="architecture"><div class="arch-node">Identify assets and trust boundaries</div><div class="arch-node">List threats and attack paths</div><div class="arch-node">Choose preventive and detective controls</div><div class="arch-node">Test, monitor and improve</div></div></section>
+<section class="chapter"><p class="label">PART 02</p><h2>AUTHENTICATION VS AUTHORIZATION</h2><p><strong>Authentication</strong> answers “Who are you?” <strong>Authorization</strong> answers “What may you do?” A valid login does not grant unlimited access. A doctor may read authorized clinical records; a billing employee may manage invoices but should not edit diagnoses.</p><pre><code>const permissions = {
+  receptionist: ["patient:create", "patient:read_basic", "appointment:create"],
+  doctor: ["patient:read_clinical", "prescription:create"],
+  billing: ["invoice:create", "invoice:read", "payment:create"],
+  auditor: ["audit:read"]
+};
+function hasPermission(role, permission) {
+  return permissions[role]?.includes(permission) ?? false;
+}
+console.log(hasPermission("doctor", "prescription:create")); // true
+console.log(hasPermission("billing", "prescription:create")); // false</code></pre><p>Deny by default and check permissions on every server-side operation. Hiding a button in the browser is not authorization. Back application RBAC with database privileges and row-level controls.</p></section>
+<section class="chapter"><p class="label">PART 03 · POSTGRESQL</p><h2>ROLES, GRANTS AND REVOKES</h2><p>PostgreSQL roles represent login identities and permission groups. Separate normal runtime, reporting and migration responsibilities. Do not use a superuser account for application requests.</p><pre><code>CREATE ROLE hospital_app LOGIN PASSWORD 'REPLACE_WITH_SECRET';
+CREATE ROLE hospital_reporting LOGIN PASSWORD 'REPLACE_WITH_SECRET';
+CREATE ROLE hospital_migrator LOGIN PASSWORD 'REPLACE_WITH_SECRET';
+
+GRANT USAGE ON SCHEMA public TO hospital_app;
+GRANT SELECT, INSERT, UPDATE ON patients TO hospital_app;
+GRANT SELECT ON patients TO hospital_reporting;
+REVOKE DELETE ON patients FROM hospital_app;</code></pre><p>Use a deployment secret store, never commit real passwords. Give each account only required operations.</p><table class="lesson-table"><tr><th>Privilege</th><th>Meaning</th></tr><tr><td>SELECT</td><td>Read rows</td></tr><tr><td>INSERT</td><td>Add rows</td></tr><tr><td>UPDATE</td><td>Modify rows</td></tr><tr><td>DELETE</td><td>Delete rows</td></tr><tr><td>TRUNCATE</td><td>Empty a table</td></tr><tr><td>USAGE</td><td>Use a schema or sequence, depending on object type</td></tr></table><pre><code>ALTER DEFAULT PRIVILEGES FOR ROLE hospital_migrator
+IN SCHEMA public
+GRANT SELECT, INSERT, UPDATE ON TABLES TO hospital_app;</code></pre><p>Default privileges apply to objects created by the named role. Configure them for the actual migration owner; review sequence privileges separately.</p></section>
+<section class="chapter"><p class="label">PART 04 · ROW-LEVEL SECURITY</p><h2>ISOLATE BRANCHES WITH RLS</h2><p>Table-level SELECT can expose every row. Row-Level Security lets PostgreSQL filter rows by policy. Suppose Delhi is branch 1 and Haryana is branch 2.</p><pre><code>ALTER TABLE patients ENABLE ROW LEVEL SECURITY;
+CREATE POLICY branch_patient_access
+ON patients FOR SELECT TO hospital_app
+USING (
+  branch_id = current_setting('app.branch_id', true)::BIGINT
+);</code></pre><p><code>USING</code> determines which existing rows an operation may see or target. <code>WITH CHECK</code> validates new row values for INSERT and UPDATE.</p><pre><code>CREATE POLICY branch_patient_write
+ON patients FOR ALL TO hospital_app
+USING (branch_id = current_setting('app.branch_id', true)::BIGINT)
+WITH CHECK (branch_id = current_setting('app.branch_id', true)::BIGINT);</code></pre><p>Set context inside a transaction so it is transaction-local and does not leak through a pooled connection:</p><pre><code>BEGIN;
+SELECT set_config('app.branch_id', '1', true);
+SELECT id, full_name FROM patients;
+COMMIT;</code></pre><p class="callout-note"><strong>Critical:</strong> a custom setting is not proof of identity. A database role able to set it arbitrarily could choose another branch. Derive branch access from trusted server-side authorization, never a browser-supplied branch ID. The runtime role must not be superuser or have BYPASSRLS.</p><p>Table owners normally bypass RLS unless FORCE ROW LEVEL SECURITY is enabled. Superusers and BYPASSRLS roles still bypass it.</p><pre><code>ALTER TABLE patients FORCE ROW LEVEL SECURITY;</code></pre></section>
+<section class="chapter"><p class="label">PART 05</p><h2>MULTI-TENANT DATA MODELING</h2><p>Put a tenant or branch key on tenant-owned records. Enforce tenant-aware relationships so a row cannot reference a patient from another branch.</p><pre><code>CREATE TABLE patients (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id BIGINT NOT NULL,
+  full_name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (tenant_id, id)
+);
+CREATE TABLE appointments (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id BIGINT NOT NULL,
+  patient_id BIGINT NOT NULL,
+  appointment_time TIMESTAMPTZ NOT NULL,
+  FOREIGN KEY (tenant_id, patient_id)
+    REFERENCES patients (tenant_id, id)
+);
+CREATE INDEX idx_patients_tenant_name
+ON patients (tenant_id, full_name);</code></pre><p>Tenant-aware foreign keys protect relationship integrity. Tenant-leading indexes help common tenant-filtered searches. RLS policies are still required on every tenant-owned table.</p></section>
+<section class="chapter"><p class="label">PART 06</p><h2>COLUMN PRIVILEGES AND SAFE VIEWS</h2><p>A receptionist may need a patient's name and phone number, not unrestricted access to diagnoses or national identifiers.</p><pre><code>GRANT SELECT (id, full_name, phone)
+ON patients TO hospital_reception;
+CREATE VIEW receptionist_patient_view AS
+SELECT id, full_name, phone FROM patients;
+GRANT SELECT ON receptionist_patient_view TO hospital_reception;</code></pre><p>A broad table-level SELECT grant defeats narrower column restrictions. Review view ownership, RLS behavior and security-invoker settings. Highly sensitive fields may belong in a separately permissioned table.</p></section>
+<section class="chapter"><p class="label">PART 07 · CRYPTOGRAPHY</p><h2>ENCRYPTION, HASHING AND ENCODING</h2><table class="lesson-table"><tr><th>Technique</th><th>Reversible?</th><th>Typical use</th></tr><tr><td>Encryption</td><td>Yes, with key</td><td>Sensitive stored data</td></tr><tr><td>Password hashing</td><td>Not designed to reverse</td><td>Password verification</td></tr><tr><td>Encoding</td><td>Yes, no secret needed</td><td>Data representation</td></tr></table><p>Use TLS for browser/API and API/PostgreSQL traffic, with certificate verification. Encryption at rest protects storage and backups but does not stop an authorized user querying a running database. Sensitive fields may need application-level encryption.</p><p>AES-256-GCM provides authenticated encryption. It uses a unique nonce (commonly 12 bytes) and an authentication tag. Never reuse a nonce with the same key.</p><pre><code>import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+// Demo only: production keys belong in a managed KMS.
+const key = randomBytes(32);
+function encrypt(text) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const data = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
+  return { iv: iv.toString("base64"), data: data.toString("base64"),
+    tag: cipher.getAuthTag().toString("base64") };
+}
+function decrypt(payload) {
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(payload.iv, "base64"));
+  decipher.setAuthTag(Buffer.from(payload.tag, "base64"));
+  return Buffer.concat([decipher.update(Buffer.from(payload.data, "base64")), decipher.final()]).toString("utf8");
+}</code></pre><p>This demonstrates the primitive, not a complete key lifecycle. Persist keys securely; generating a new key each process start makes old ciphertext unreadable.</p></section>
+<section class="chapter"><p class="label">PART 08 · KEY MANAGEMENT</p><h2>KMS AND ENVELOPE ENCRYPTION</h2><p>A Key Management Service supports controlled key generation, storage, access policies, rotation, revocation and auditing. Envelope encryption uses a Data Encryption Key (DEK) to encrypt data and a Key Encryption Key (KEK), protected by the KMS, to encrypt the DEK.</p><div class="architecture"><div class="arch-node">KMS-protected KEK</div><div class="arch-node">Wraps and unwraps DEK</div><div class="arch-node">DEK encrypts sensitive data</div><div class="arch-node">Ciphertext + wrapped DEK stored separately from KEK</div></div><p>Re-wrapping DEKs may allow KEK rotation without re-encrypting every record. Plan key backup, recovery, access separation, rotation and incident response.</p></section>
+<section class="chapter"><p class="label">PART 09</p><h2>PASSWORD STORAGE WITH ARGON2ID</h2><p>Never store plain-text passwords or reversible encrypted passwords. Use a password-hashing library such as Argon2id, with parameters tuned to your deployment hardware.</p><pre><code>import argon2 from "argon2";
+const hash = await argon2.hash(password, { type: argon2.argon2id });
+const valid = await argon2.verify(hash, submittedPassword);</code></pre><p>The library handles salts. Add throttling, secure recovery, MFA where appropriate and session revocation. Password hashing does not replace transport security or authorization.</p></section>
+<section class="chapter"><p class="label">PART 10 · SQL INJECTION</p><h2>PARAMETERIZED QUERIES</h2><p>SQL injection happens when untrusted input is interpreted as SQL syntax. Never concatenate user input into query text.</p><pre><code>// Unsafe
+const sql = `SELECT * FROM users WHERE email = '${email}'`;
+// Safe: SQL structure and values are separate
+const result = await pool.query(
+  "SELECT id, email FROM users WHERE email = $1", [email]
+);</code></pre><p>Prisma's standard methods parameterize values. For raw queries use safe tagged-template or parameterized APIs.</p><pre><code>const rows = await prisma.$queryRaw`
+  SELECT id, email FROM users WHERE email = ${email}
+`;</code></pre><p>Parameters cannot stand in for SQL identifiers. For dynamic sorting, map choices through a fixed allowlist:</p><pre><code>const sortColumns = { name: "full_name", created: "created_at", id: "id" };
+const sortColumn = sortColumns[requestedSort] ?? "created_at";
+const sql = `SELECT id, full_name FROM patients ORDER BY ${sortColumn}`;</code></pre><p>Only predefined identifiers are interpolated. Validate input, limit result sizes and avoid returning SQL details in errors.</p></section>
+<section class="chapter"><p class="label">PART 11 · ACCOUNTABILITY</p><h2>AUDIT TRAILS</h2><p>Audit events help answer who performed an important action, what entity changed, when it happened and which request caused it. Use synthetic identifiers; never log passwords, tokens or entire medical records.</p><pre><code>CREATE TABLE audit_logs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  actor_id BIGINT, action TEXT NOT NULL,
+  entity_type TEXT NOT NULL, entity_id TEXT NOT NULL,
+  request_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_audit_actor_time
+ON audit_logs (actor_id, created_at DESC);</code></pre><p>Separate audit writing and reading privileges. Restrict UPDATE and DELETE for normal application roles, export events to independently protected storage, monitor privilege changes and use tamper-evident controls where required.</p></section>
+<section class="chapter"><p class="label">PART 12</p><h2>TRANSACTIONAL OUTBOX</h2><p>If a patient update commits but sending an audit event to another service fails, the event can be lost. Insert the business change and an outbox event in the same database transaction.</p><div class="architecture"><div class="arch-node">BEGIN transaction</div><div class="arch-row"><div class="arch-node">Update patient</div><div class="arch-node">Insert outbox event</div></div><div class="arch-node">COMMIT both together</div><div class="arch-node">Worker delivers with retries</div></div><p>Delivery can happen more than once. Give events stable IDs and make consumers idempotent. The outbox improves delivery reliability but does not by itself make an external audit store tamper-proof.</p></section>
+<section class="chapter"><p class="label">PART 13 · DATA GOVERNANCE</p><h2>MINIMIZATION, PRIVACY AND RETENTION</h2><p>Collect only data needed for a defined purpose. Pseudonymization replaces direct identifiers while retaining a separately protected way to reconnect records. Anonymization aims to prevent identification, but combinations of attributes and rare cases may still create re-identification risk.</p><pre><code>{
+  analyticsPatientId: "synthetic_7f31",
+  ageGroup: "40-49",
+  visitMonth: "2026-12",
+  department: "cardiology"
+}</code></pre><p>Define retention for primary data, replicas, backups, object storage, logs, search indexes and analytics. Deleting a primary row does not instantly erase every copy. Document legal holds, backup expiry and deletion verification.</p><p>For an Indian deployment, assess the Digital Personal Data Protection Act, 2023, applicable rules and commencement requirements, alongside relevant healthcare, medical-record, cybersecurity and professional obligations. HIPAA applies to certain US-regulated entities and relationships, not universally. Technical controls alone do not establish legal compliance.</p></section>
+<section class="chapter"><p class="label">PART 14 · SECURE API FLOW</p><h2>PUT THE CONTROLS TOGETHER</h2><p>Authenticate the caller, check permissions, derive branch context from trusted server-side identity, open a transaction and query through a database role subject to RLS.</p><pre><code>async function getPatients(req, res, next) {
+  const client = await pool.connect();
+  let inTransaction = false;
+  try {
+    const user = req.user;
+    if (!user) return res.status(401).json({ error: "Authentication required" });
+    if (!hasPermission(user.role, "patient:read_basic"))
+      return res.status(403).json({ error: "Permission denied" });
+    const branchId = user.authorizedBranchId; // trusted server-side authorization
+    if (!branchId) return res.status(403).json({ error: "No authorized branch" });
+    await client.query("BEGIN"); inTransaction = true;
+    await client.query("SELECT set_config('app.branch_id', $1, true)", [String(branchId)]);
+    const result = await client.query(
+      "SELECT id, full_name, created_at FROM patients ORDER BY created_at DESC LIMIT 100"
+    );
+    await client.query("COMMIT"); inTransaction = false;
+    return res.json({ patients: result.rows });
+  } catch (error) {
+    if (inTransaction) await client.query("ROLLBACK");
+    return next(error);
+  } finally { client.release(); }
+}</code></pre><p>This is a teaching pattern, not a complete production endpoint. Authentication middleware, session security, RLS configuration, transaction cleanup, safe errors, rate limits and database roles must all be tested.</p></section>
+<section class="chapter"><p class="label">PART 15 · SECURITY TESTING</p><h2>PROVE ACCESS IS RESTRICTED</h2><table class="lesson-table"><tr><th>Scenario</th><th>Expected result</th></tr><tr><td>Branch A reads Branch A patient</td><td>Allowed</td></tr><tr><td>Branch A reads Branch B patient</td><td>Denied or invisible</td></tr><tr><td>Branch A writes Branch B row</td><td>Denied</td></tr><tr><td>Billing user creates prescription</td><td>Denied</td></tr><tr><td>Unauthenticated request reads patients</td><td>Denied</td></tr></table><pre><code>test("branch A cannot read branch B patient", async () => {
+  const response = await request(app)
+    .get("/api/patients/branch-b-record")
+    .set("Authorization", `Bearer ${branchAToken}`);
+  expect([403, 404]).toContain(response.status);
+});</code></pre><p>Test using the real runtime database role. Superusers and table owners may bypass RLS. Also test pooled connection reuse, missing branch context, privilege escalation, audit delivery failures and restore procedures.</p></section>
+<section class="chapter"><p class="label">PART 16 · MATHEMATICS</p><h2>RISK, STORAGE AND PROBABILITY</h2><div class="formula">Risk score = Likelihood × Impact</div><p>Likelihood 4 × impact 5 gives 20/25. This is a prioritization scale, not a precise breach probability.</p><p>50,000 audit events/day × 800 bytes = 40,000,000 bytes ≈ 40 MB/day. Over 365 days that is about 14.6 GB before indexes, replication and backups.</p><p>200 bytes plaintext + 12-byte nonce + 16-byte tag = 228 bytes. Overhead is 28/200 × 100 = 14%. One million records add about 28 MB raw overhead.</p><p>If each independent monitoring check has 1% false-positive probability, then across 100 checks:</p><div class="formula">P(at least one) = 1 − (1 − 0.01)<sup>100</sup> ≈ 63.4%</div><p>Real alerts may be correlated. Group related alerts and investigate context instead of treating each alert as a confirmed attack.</p></section>
+<section class="chapter" id="calculator"><p class="label">INTERACTIVE CALCULATOR</p><h2>ESTIMATE SECURITY STORAGE AND RISK</h2><div class="calculator"><label for="eventsInput">Audit events per day</label><input id="eventsInput" type="number" min="1" value="50000"><label for="bytesInput">Bytes per event</label><input id="bytesInput" type="number" min="1" value="800"><label for="retentionInput">Retention days</label><input id="retentionInput" type="number" min="1" value="365"><label for="recordsInput">Encrypted records</label><input id="recordsInput" type="number" min="0" value="1000000"><label for="overheadInput">Extra bytes per record</label><input id="overheadInput" type="number" min="0" value="28"><label for="likelihoodInput">Likelihood score (1–5)</label><input id="likelihoodInput" type="number" min="1" max="5" value="4"><label for="impactInput">Impact score (1–5)</label><input id="impactInput" type="number" min="1" max="5" value="5"><div class="calc-results"><div><span>Daily audit data</span><strong id="dailyResult">—</strong></div><div><span>Retention storage</span><strong id="retentionResult">—</strong></div><div><span>Encryption overhead</span><strong id="overheadResult">—</strong></div><div><span>Risk score</span><strong id="riskResult">—</strong></div></div><p class="calc-note" id="calculatorStatus" aria-live="polite">Decimal GB estimates exclude indexes, backups and replication.</p></div></section>
+<section class="chapter" id="project"><p class="label">PRACTICAL PROJECT</p><h2>BUILD A SECURE MULTI-BRANCH DATABASE</h2><p>Use synthetic data only. Complete and track each task.</p><div class="project-progress"><strong id="projectCount">0 / 8 completed</strong><button class="reset-homework" type="button" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project><span>Create runtime, reporting and migration roles.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Grant least-privilege schema and table permissions.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Create two branches and ten synthetic patients.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Enable RLS and test cross-branch access.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Encrypt and decrypt a sample using AES-256-GCM.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Build a parameterized patient search endpoint.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Write protected audit events and test outbox retries.</span></label><label class="homework-item"><input type="checkbox" data-project><span>Document retention, key rotation and recovery.</span></label></div><p><strong>Math homework:</strong> calculate annual storage for 75,000 events/day at 600 bytes/event; overhead for 2 million records at 28 bytes each; risk for likelihood 5 and impact 4; and access reduction from 80 tables to 10.</p></section>
+<section class="chapter" id="exam"><p class="label">FINAL EXAM · 10 QUESTIONS</p><h2>CHECK YOUR UNDERSTANDING</h2><p id="examResult" class="exam-result" aria-live="polite">0/10 answered · Pass mark: 7/10</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. What does authentication establish?</strong><label><input type="radio" name="q1" value="a"> What records a user can edit</label><label><input type="radio" name="q1" value="b"> The identity of the user</label><label><input type="radio" name="q1" value="c"> Database encryption strength</label></div>
+<div class="question" data-answer="a"><strong>2. What does PostgreSQL RLS restrict?</strong><label><input type="radio" name="q2" value="a"> Which rows a role can access or modify</label><label><input type="radio" name="q2" value="b"> Which JavaScript framework runs</label><label><input type="radio" name="q2" value="c"> Password length</label></div>
+<div class="question" data-answer="c"><strong>3. Which account should a normal application avoid?</strong><label><input type="radio" name="q3" value="a"> Restricted runtime role</label><label><input type="radio" name="q3" value="b"> Read-only reporting role</label><label><input type="radio" name="q3" value="c"> PostgreSQL superuser</label></div>
+<div class="question" data-answer="b"><strong>4. What does WITH CHECK validate?</strong><label><input type="radio" name="q4" value="a"> Existing rows returned by SELECT only</label><label><input type="radio" name="q4" value="b"> New or updated row values</label><label><input type="radio" name="q4" value="c"> Index column order</label></div>
+<div class="question" data-answer="a"><strong>5. Which is designed for password hashing?</strong><label><input type="radio" name="q5" value="a"> Argon2id</label><label><input type="radio" name="q5" value="b"> AES-GCM</label><label><input type="radio" name="q5" value="c"> Base64</label></div>
+<div class="question" data-answer="c"><strong>6. What is the primary SQL injection defense?</strong><label><input type="radio" name="q6" value="a"> String concatenation</label><label><input type="radio" name="q6" value="b"> Disabling indexes</label><label><input type="radio" name="q6" value="c"> Parameterized queries</label></div>
+<div class="question" data-answer="b"><strong>7. What does a KMS help manage?</strong><label><input type="radio" name="q7" value="a"> CSS assets</label><label><input type="radio" name="q7" value="b"> Cryptographic keys</label><label><input type="radio" name="q7" value="c"> Appointment sorting</label></div>
+<div class="question" data-answer="a"><strong>8. What is an audit trail?</strong><label><input type="radio" name="q8" value="a"> A record of important system activity</label><label><input type="radio" name="q8" value="b"> A database index</label><label><input type="radio" name="q8" value="c"> A password reset token</label></div>
+<div class="question" data-answer="c"><strong>9. Can a PostgreSQL superuser bypass RLS?</strong><label><input type="radio" name="q9" value="a"> No, never</label><label><input type="radio" name="q9" value="b"> Only when using JavaScript</label><label><input type="radio" name="q9" value="c"> Yes</label></div>
+<div class="question" data-answer="b"><strong>10. What is data minimization?</strong><label><input type="radio" name="q10" value="a"> Collecting every possible field</label><label><input type="radio" name="q10" value="b"> Collecting only data needed for a purpose</label><label><input type="radio" name="q10" value="c"> Deleting all backups immediately</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div></form></section>
+<section class="chapter"><p class="label">NEXT · LESSON 070</p><h2>ADVANCED APPLICATION & API SECURITY ENGINEERING</h2><p>Secure Express architecture, JWT and session security, CSRF, XSS, SSRF, file uploads, rate limits, secure headers, secrets, supply-chain security and security testing.</p><div class="next-lesson"><a class="next-link" href="lesson-070.html">Continue to Lesson 070 ↗</a><a class="back-link" href="../campus.html#curriculum">Back to curriculum</a></div></section></main></body></html>
