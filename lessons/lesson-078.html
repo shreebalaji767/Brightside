@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 078: modular frontend architecture, micro-frontends, Module Federation, monorepos, dependency boundaries, contracts, security and architecture mathematics.">
+<title>Lesson 078 — Advanced Frontend Architecture | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-078.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-078.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-077.html" class="back-link">← Lesson 077</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 078</p><h1>Advanced Frontend Architecture: Modular Applications, Micro-Frontends, Module Federation &amp; Large-Scale Engineering</h1><p>Grow a hospital platform from one React application into a maintainable multi-team system using explicit boundaries, contracts, deployment strategies and measurable trade-offs.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>TypeScript</span><span>Architecture Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · WHY ARCHITECTURE MATTERS</p><h2>GROW WITHOUT TURNING CODE INTO SPAGHETTI</h2><p>A hospital platform may contain patient registration, appointments, billing, pharmacy, laboratory, reports and administration. The hard part is not the number of files; it is uncontrolled coupling, unclear ownership, circular dependencies, difficult testing and risky releases.</p><div class="callout"><b>Engineering rule:</b> organize code around business capabilities, define what each capability exposes, and make dependencies intentional.</div><pre><code>src/
+  app/             # startup, routing, providers
+  features/
+    patients/
+    appointments/
+    billing/
+    pharmacy/
+    laboratory/
+    reports/
+  shared/
+    components/
+    hooks/
+    types/
+    utils/
+  infrastructure/
+    http/
+    authentication/
+    monitoring/</code></pre></section>
+<section class="chapter"><p class="label">02 · FOUR ARCHITECTURE STYLES</p><h2>CHOOSE THE SMALLEST ARCHITECTURE THAT WORKS</h2><div class="architecture-grid"><article><b>Frontend monolith</b><p>One app, one build, one deployment. Simple and often sufficient for small systems.</p></article><article><b>Modular monolith</b><p>One app with strong internal feature boundaries. Usually the best starting point.</p></article><article><b>Micro-frontends</b><p>Separately owned and potentially independently deployed frontend applications composed into one experience.</p></article><article><b>Separate product applications</b><p>Distinct portals such as patient, staff and administration apps, each with its own lifecycle and access policies.</p></article></div><p>Micro-frontends are not automatically superior. They add network, versioning, observability, testing and operational complexity. Adopt them when independent team ownership or release cadence has measurable value.</p></section>
+<section class="chapter"><p class="label">03 · FEATURE-BASED STRUCTURE</p><h2>GIVE EACH BUSINESS CAPABILITY A HOME</h2><pre><code>features/patients/
+  components/
+  pages/
+  hooks/
+  services/
+  api/
+  index.ts
+
+features/appointments/
+  components/
+  pages/
+  services/
+  index.ts
+
+shared/
+  components/
+  types/
+  utils/</code></pre><p>The patient feature owns patient-specific behavior. Billing owns invoices and payments. Shared code contains genuinely reusable primitives, not a dumping ground for unrelated business logic.</p></section>
+<section class="chapter"><p class="label">04 · DEPENDENCY DIRECTION</p><h2>KEEP THE GRAPH ACYCLIC</h2><p>A cycle such as Patients → Billing → Appointments → Patients makes initialization, testing and change impact harder to reason about. Prefer dependencies that point toward stable contracts and shared primitives.</p><pre><code>// shared/types/patient.ts
+export type PatientReference = {
+  id: string;
+  displayName: string;
+};
+
+// features/appointments/services/patientLookup.ts
+import type { PatientReference } from "../../../shared/types/patient";
+
+export async function lookupPatient(id: string): Promise<PatientReference> {
+  const response = await fetch("/api/patients/" + encodeURIComponent(id));
+  if (!response.ok) throw new Error("Patient lookup failed");
+  return response.json();
+}</code></pre><p>Types describe expected data; they do not validate untrusted runtime responses. Validate API payloads at boundaries with a schema library or equivalent runtime checks.</p></section>
+<section class="chapter"><p class="label">05 · PUBLIC MODULE CONTRACTS</p><h2>EXPORT A SMALL, DELIBERATE API</h2><pre><code>// features/patients/index.ts
+export { getPatientSummary } from "./services/patientService";
+export type { PatientSummary } from "./types";
+
+// Another feature imports the public contract:
+import { getPatientSummary } from "../patients";</code></pre><p>Avoid reaching into private implementation paths such as <code>patients/database/privateQuery</code>. Public exports let a feature refactor its internals without forcing every consumer to change. Keep contracts small, documented and versioned.</p></section>
+<section class="chapter"><p class="label">06 · WHAT IS A MICRO-FRONTEND?</p><h2>COMPOSE INDEPENDENT FRONTEND APPLICATIONS</h2><pre><code>Hospital application shell
+  ├── Patient application
+  ├── Appointment application
+  ├── Billing application
+  ├── Pharmacy application
+  └── Reports application</code></pre><p>Each remote may have its own team, build pipeline and release. This does not require separate backend services or databases. Frontends can still consume shared APIs, while backend services enforce business rules and permissions.</p><p>Use a modular monolith for one team or a modest product. Consider micro-frontends when independent ownership and deployment outweigh integration costs.</p></section>
+<section class="chapter"><p class="label">07 · INTEGRATION STRATEGIES</p><h2>FOUR WAYS TO COMPOSE UI</h2><table class="lesson-table"><thead><tr><th>Approach</th><th>Strength</th><th>Trade-off</th></tr></thead><tbody><tr><td>Build-time package</td><td>Predictable dependency graph</td><td>Host generally rebuilds for package changes</td></tr><tr><td>Runtime federation</td><td>Independent remote releases</td><td>Runtime compatibility and failure handling</td></tr><tr><td>iframe</td><td>Browser-origin isolation when origins differ</td><td>Navigation, sizing, accessibility and messaging complexity</td></tr><tr><td>Web Components</td><td>Framework-neutral custom elements</td><td>Lifecycle, styling and data contracts still need design</td></tr></tbody></table><pre><code>class HospitalNotice extends HTMLElement {
+  connectedCallback() {
+    this.textContent = "System notification";
+  }
+}
+customElements.define("hospital-notice", HospitalNotice);</code></pre><p>For cross-origin iframes, configure sandbox permissions carefully and validate the exact origin and message schema for every postMessage event.</p></section>
+<section class="chapter"><p class="label">08 · MODULE FEDERATION</p><h2>HOSTS AND REMOTES</h2><p>A <b>host</b> loads exposed modules from a <b>remote</b> at runtime. Webpack 5 provides Module Federation; Vite integrations exist through plugins, and their configuration differs.</p><pre><code>// Host: conceptual Webpack configuration
+new ModuleFederationPlugin({
+  name: "hospitalHost",
+  remotes: {
+    patients: "patients@https://patients.example.com/remoteEntry.js"
+  },
+  shared: {
+    react: { singleton: true, requiredVersion: "^18.0.0" },
+    "react-dom": { singleton: true, requiredVersion: "^18.0.0" }
+  }
+});</code></pre><pre><code>// Remote: expose a feature entry point
+new ModuleFederationPlugin({
+  name: "patients",
+  filename: "remoteEntry.js",
+  exposes: { "./PatientDashboard": "./src/PatientDashboard.jsx" },
+  shared: { react: { singleton: true }, "react-dom": { singleton: true } }
+});</code></pre><p>Exact syntax depends on bundler and plugin versions. Configure remote URLs per environment, generate TypeScript declarations where needed, and test the deployed host/remote combination—not just each app in isolation.</p></section>
+<section class="chapter"><p class="label">09 · SHARED DEPENDENCIES</p><h2>WHAT DOES SINGLETON MEAN?</h2><p><code>singleton: true</code> asks the federation runtime to use one shared instance of a dependency where possible. This is particularly important for React, whose hooks and renderer expect compatible runtime instances.</p><p>Singleton does not make incompatible versions magically compatible. Set required versions, define strictness deliberately, test upgrades and inspect the actual dependency graph. Shared dependencies also need a clear ownership and upgrade policy.</p></section>
+<section class="chapter"><p class="label">10 · LOADING AND FAILURE ISOLATION</p><h2>ONE REMOTE MUST NOT TAKE DOWN THE WHOLE SHELL</h2><pre><code>const BillingApp = React.lazy(() => import("billing/BillingApp"));
+
+function BillingRoute() {
+  return (
+    &lt;RemoteErrorBoundary fallback={&lt;p&gt;Billing is temporarily unavailable.&lt;/p&gt;}&gt;
+      &lt;React.Suspense fallback={&lt;p&gt;Loading billing…&lt;/p&gt;}&gt;
+        &lt;BillingApp /&gt;
+      &lt;/React.Suspense&gt;
+    &lt;/RemoteErrorBoundary&gt;
+  );
+}</code></pre><p>Suspense handles the loading state; an Error Boundary handles render-time failures. Add bounded retries, timeouts, telemetry, safe fallback routes, feature flags and rollback to a known-compatible remote. A UI fallback does not guarantee a payment or other backend transaction is safe.</p></section>
+<section class="chapter"><p class="label">11 · CROSS-FRONTEND COMMUNICATION</p><h2>USE THE RIGHT CHANNEL FOR THE RIGHT DATA</h2><ul><li><b>URL state:</b> navigation, filters, selected IDs and shareable state.</li><li><b>Browser events:</b> lightweight same-page notifications with documented payloads and listener cleanup.</li><li><b>Backend APIs:</b> authoritative business records and persisted state.</li><li><b>Shared state:</b> only when there is a clear lifecycle and ownership model.</li></ul><pre><code>window.dispatchEvent(new CustomEvent("patient:created", {
+  detail: { patientId: "P-1001" }
+}));
+
+function onPatientCreated(event) {
+  console.log(event.detail.patientId);
+}
+window.addEventListener("patient:created", onPatientCreated);
+// On teardown:
+window.removeEventListener("patient:created", onPatientCreated);</code></pre><p>A browser event is not proof that a patient was saved. The server must confirm the write; consumers should fetch or invalidate authoritative data.</p></section>
+<section class="chapter"><p class="label">12 · MONOREPOS AND WORKSPACES</p><h2>KEEP RELATED APPS AND PACKAGES TOGETHER</h2><pre><code>hospital-platform/
+  apps/
+    staff/
+    patient-portal/
+    admin/
+  packages/
+    ui/
+    api-client/
+    validation/
+    types/
+  pnpm-workspace.yaml
+  package.json</code></pre><pre><code># pnpm-workspace.yaml
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Example root scripts
+{
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint"
+  }
+}</code></pre><p>A workspace links packages within one repository. Tools such as Turborepo can coordinate tasks, model dependency order and cache outputs. Cache correctness depends on declaring task inputs and outputs accurately.</p></section>
+<section class="chapter"><p class="label">13 · SHARED DESIGN SYSTEM</p><h2>ONE CONSISTENT SET OF UI PRIMITIVES</h2><pre><code>// packages/ui/Button.tsx
+type Props = {
+  children: React.ReactNode;
+  variant?: "primary" | "secondary";
+  onClick?: () => void;
+  disabled?: boolean;
+};
+
+export function Button({
+  children, variant = "primary", onClick, disabled = false
+}: Props) {
+  return (
+    &lt;button className={`button button-${variant}`}
+      onClick={onClick} disabled={disabled}&gt;
+      {children}
+    &lt;/button&gt;
+  );
+}</code></pre><p>A production design system also documents focus states, loading behavior, semantic HTML, keyboard support, responsive rules and visual tokens. Avoid making every feature invent a new version of the same control.</p></section>
+<section class="chapter"><p class="label">14 · SEMANTIC VERSIONING</p><h2>MAKE PACKAGE CHANGES PREDICTABLE</h2><div class="formula">MAJOR.MINOR.PATCH · Example: 2.4.1</div><ul><li><b>MAJOR:</b> incompatible public API changes.</li><li><b>MINOR:</b> backward-compatible functionality.</li><li><b>PATCH:</b> backward-compatible fixes.</li></ul><p>Publish release notes and compatibility expectations. A remote and host can deploy independently only when their contracts remain compatible or the rollout strategy supports both versions.</p></section>
+<section class="chapter"><p class="label">15 · AUTHENTICATION AND AUTHORIZATION</p><h2>FRONTEND VISIBILITY IS NOT SECURITY</h2><pre><code>const permissions = ["patients:read", "appointments:create"];
+const canAccess = permission => permissions.includes(permission);
+
+if (canAccess("patients:read")) {
+  // Render the navigation item.
+}</code></pre><p>This improves navigation and user experience only. Every backend request must independently verify identity, permission, resource scope, facility or tenant boundary and session validity. Never put access tokens in URLs or trust remote JavaScript solely because it is hosted by your organization.</p></section>
+<section class="chapter"><p class="label">16 · TESTING ARCHITECTURE</p><h2>TEST THE MODULES AND THEIR CONTRACTS</h2><table class="lesson-table"><thead><tr><th>Test</th><th>Purpose</th></tr></thead><tbody><tr><td>Unit</td><td>Individual functions and components</td></tr><tr><td>Feature integration</td><td>Collaborating parts inside one feature</td></tr><tr><td>Contract</td><td>Public exports, schemas and event payloads</td></tr><tr><td>Remote integration</td><td>Host loads a compatible remote</td></tr><tr><td>End-to-end</td><td>Complete user workflows</td></tr><tr><td>Visual regression</td><td>Unexpected visual changes</td></tr></tbody></table><pre><code>import { z } from "zod";
+
+const PatientSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  age: z.number().int().nonnegative()
+});
+
+const result = PatientSchema.safeParse(apiPayload);
+if (!result.success) {
+  // Report a boundary validation error.
+}</code></pre><p>Runtime schema validation catches malformed payloads; it does not replace backend validation or authorization. Add automated dependency-boundary checks to prevent private imports and cycles.</p></section>
+<section class="chapter"><p class="label">17 · MATHEMATICS: TEAM COMMUNICATION</p><h2>WHY COORDINATION GROWS QUICKLY</h2><p>If every pair of teams needs a direct communication relationship, the number of links is:</p><div class="formula">C = n(n − 1) ÷ 2</div><p>For 4 teams: 4 × 3 ÷ 2 = 6 links. For 10 teams: 10 × 9 ÷ 2 = 45 links. Stable module contracts reduce the number of ad-hoc conversations needed, though they do not eliminate collaboration.</p><div class="calculator"><h3>Team communication links</h3><label>Number of teams<input id="teamCount" type="number" min="1" max="1000" value="10"></label><div class="calc-result"><span>Pairwise links</span><strong id="teamLinks">45</strong></div></div></section>
+<section class="chapter"><p class="label">18 · MATHEMATICS: DEPENDENCIES AND BUNDLES</p><h2>MEASURE STRUCTURAL DENSITY AND DUPLICATION</h2><p>For V modules and E directed dependency edges, a simple graph density is:</p><div class="formula">D = E ÷ (V × (V − 1))</div><p>For 8 modules and 20 directed edges, D = 20 ÷ 56 ≈ 0.357 or 35.7%. This is a descriptive measure, not a universal quality score; it does not detect harmful cycles by itself.</p><p>If three remotes each include a 140 KB copy of React, that is 420 KB before compression and caching. A single compatible shared copy could reduce duplication by 280 KB (66.7%) in this simplified example. Real savings depend on runtime sharing, caching and version compatibility.</p><div class="calculator"><h3>Dependency graph density</h3><div class="calc-fields"><label>Modules (V)<input id="moduleCount" type="number" min="2" value="8"></label><label>Directed edges (E)<input id="edgeCount" type="number" min="0" value="20"></label></div><div class="calc-result"><span>Graph density</span><strong id="densityResult">35.7%</strong></div></div></section>
+<section class="chapter"><p class="label">19 · MATHEMATICS: NETWORK AND RELIABILITY</p><h2>LATENCY AND FAILURE PROBABILITY</h2><p>Ideal transfer time is T = S ÷ B, where S is bits and B is bits per second. A 2 MB decimal bundle is 16 megabits; at 8 Mbps its ideal transfer time is 2 seconds, excluding latency, connection setup, server work, decompression and execution.</p><p>If four independent remotes each have 2% unavailability, P(all available) = 0.98⁴ ≈ 92.24%, so P(at least one unavailable) ≈ 7.76%. Independence is an assumption: shared network or identity-provider outages can correlate failures.</p><div class="calculator"><h3>Independent remote reliability</h3><div class="calc-fields"><label>Remote count<input id="remoteCount" type="number" min="1" max="100" value="4"></label><label>Each remote failure (%)<input id="remoteFailure" type="number" min="0" max="100" step="0.1" value="2"></label></div><div class="calc-result"><span>All available</span><strong id="availabilityResult">92.24%</strong></div><div class="calc-result"><span>At least one unavailable</span><strong id="unavailableResult">7.76%</strong></div></div></section>
+<section class="chapter"><p class="label">20 · HOSPITAL PLATFORM BLUEPRINT</p><h2>BUILD IN STAGES, NOT ALL AT ONCE</h2><div class="architecture-grid"><article><b>Application shell</b><p>Navigation, routing, session integration and global error handling.</p></article><article><b>Business features</b><p>Patients, appointments, billing, pharmacy, laboratory and reports.</p></article><article><b>Shared packages</b><p>Design system, API client, validation schemas and types.</p></article><article><b>Backend platform</b><p>Authentication, authorization, business rules, database and audit logs.</p></article></div><ol><li>Start with one React application.</li><li>Separate features and define public interfaces.</li><li>Enforce dependency boundaries and test contracts.</li><li>Extract shared UI and validation packages.</li><li>Adopt a monorepo when multiple apps or packages justify it.</li><li>Introduce micro-frontends only for valuable independent ownership and release.</li><li>Add remote monitoring, compatibility checks and rollback plans.</li></ol><div class="callout"><b>Final principle:</b> architecture is a tool for managing change. Prefer the simplest design that preserves clear ownership, safe boundaries and reliable delivery.</div></section>
+<section class="chapter" id="homework"><p class="label">21 · ENGINEERING ASSIGNMENT</p><h2>DESIGN A MODULAR HOSPITAL FRONTEND</h2><p>Use synthetic data only. Check off each task; progress is saved locally in this browser.</p><div class="project-progress"><strong id="projectCount">0 / 10 completed</strong><div class="progress-track"><span id="projectBar"></span></div><button type="button" id="resetProject">Reset checklist</button></div><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-project> Create app, features, shared and infrastructure directories.</label>
+<label class="homework-item"><input type="checkbox" data-project> Create patients, appointments, billing, pharmacy, laboratory and reports features.</label>
+<label class="homework-item"><input type="checkbox" data-project> Add a public index.ts interface to every feature.</label>
+<label class="homework-item"><input type="checkbox" data-project> Replace private cross-feature imports with public contracts.</label>
+<label class="homework-item"><input type="checkbox" data-project> Document allowed dependency directions.</label>
+<label class="homework-item"><input type="checkbox" data-project> Add a dependency-boundary or circular-dependency check.</label>
+<label class="homework-item"><input type="checkbox" data-project> Create shared UI and runtime validation packages.</label>
+<label class="homework-item"><input type="checkbox" data-project> Add unit, contract and feature integration tests.</label>
+<label class="homework-item"><input type="checkbox" data-project> Document backend authorization requirements for each feature.</label>
+<label class="homework-item"><input type="checkbox" data-project> Calculate reliability for 8 remotes at 1.5% individual failure each, then include a 3% common dependency failure.</label>
+</div><h3>Architecture calculation challenge</h3><p>For 8 independently failing remotes at 1.5% each, calculate P(all available) = 0.985⁸. Then include an independent shared dependency with 3% failure: multiply the all-available probability by 0.97. The probability of at least one failure is one minus that result.</p></section>
+<section class="chapter quiz" id="quiz"><p class="label">22 · KNOWLEDGE CHECK</p><h2>LESSON 078 QUIZ</h2><p id="quizProgress">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="b"><h3>1. Best starting architecture for a small frontend?</h3><label><input type="radio" name="q1" value="a"> Micro-frontends</label><label><input type="radio" name="q1" value="b"> Modular monolith</label><label><input type="radio" name="q1" value="c"> Ten independent apps</label><label><input type="radio" name="q1" value="d"> An iframe for every feature</label></div>
+<div class="question" data-answer="a"><h3>2. What is a host in Module Federation?</h3><label><input type="radio" name="q2" value="a"> The app loading remote modules</label><label><input type="radio" name="q2" value="b"> The database server</label><label><input type="radio" name="q2" value="c"> A CSS framework</label><label><input type="radio" name="q2" value="d"> A testing tool</label></div>
+<div class="question" data-answer="b"><h3>3. What can singleton sharing help prevent?</h3><label><input type="radio" name="q3" value="a"> All network requests</label><label><input type="radio" name="q3" value="b"> Duplicate instances of shared dependencies</label><label><input type="radio" name="q3" value="c"> All JavaScript errors</label><label><input type="radio" name="q3" value="d"> Database deadlocks</label></div>
+<div class="question" data-answer="c"><h3>4. Where must authoritative permission checks happen?</h3><label><input type="radio" name="q4" value="a"> Only in React routes</label><label><input type="radio" name="q4" value="b"> Only in CSS</label><label><input type="radio" name="q4" value="c"> On the backend</label><label><input type="radio" name="q4" value="d"> Inside browser events</label></div>
+<div class="question" data-answer="b"><h3>5. What is a public module interface?</h3><label><input type="radio" name="q5" value="a"> An internal database query</label><label><input type="radio" name="q5" value="b"> A controlled set of exports other modules may use</label><label><input type="radio" name="q5" value="c"> A browser cookie</label><label><input type="radio" name="q5" value="d"> A CSS class</label></div>
+<div class="question" data-answer="c"><h3>6. How many pairwise links among 6 teams?</h3><label><input type="radio" name="q6" value="a"> 6</label><label><input type="radio" name="q6" value="b"> 12</label><label><input type="radio" name="q6" value="c"> 15</label><label><input type="radio" name="q6" value="d"> 30</label></div>
+<div class="question" data-answer="a"><h3>7. What is a monorepo workspace for?</h3><label><input type="radio" name="q7" value="a"> Multiple apps and packages in one repository</label><label><input type="radio" name="q7" value="b"> Disabling tests</label><label><input type="radio" name="q7" value="c"> Replacing authentication</label><label><input type="radio" name="q7" value="d"> Storing patient passwords</label></div>
+<div class="question" data-answer="c"><h3>8. What should happen when a remote fails to load?</h3><label><input type="radio" name="q8" value="a"> Crash the entire platform</label><label><input type="radio" name="q8" value="b"> Ignore the failure</label><label><input type="radio" name="q8" value="c"> Show a controlled fallback and report the error</label><label><input type="radio" name="q8" value="d"> Disable backend authorization</label></div>
+<div class="question" data-answer="b"><h3>9. What does the MAJOR semantic version represent?</h3><label><input type="radio" name="q9" value="a"> Patch fixes</label><label><input type="radio" name="q9" value="b"> Breaking changes</label><label><input type="radio" name="q9" value="c"> Documentation word count</label><label><input type="radio" name="q9" value="d"> Network latency</label></div>
+<div class="question" data-answer="c"><h3>10. Best source of truth for saved patient data?</h3><label><input type="radio" name="q10" value="a"> Browser custom event</label><label><input type="radio" name="q10" value="b"> React component variable</label><label><input type="radio" name="q10" value="c"> Backend</label><label><input type="radio" name="q10" value="d"> CSS file</label></div>
+<button type="submit" class="submit-quiz">Submit answers</button><p id="quizResult" role="status" aria-live="polite"></p></form></section>
+<nav class="lesson-navigation"><a href="lesson-077.html">← Previous lesson</a><a href="../campus.html">All lessons</a><a href="lesson-079.html">Next lesson →</a></nav>
+</main></body></html>
