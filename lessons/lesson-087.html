@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 087: Kafka, Redis Streams, event time, stream windows, watermarks, delivery guarantees, consumer lag, backpressure and queueing theory.">
+<title>Lesson 087 — Advanced Data Engineering &amp; Stream Processing | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-087.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-087.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-086.html" class="back-link">← Lesson 086</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 087</p><h1>Advanced Data Engineering &amp; Stream Processing: Kafka, Redis Streams, Event Time, Windowing, Watermarks, Exactly-Once Processing &amp; Real-Time Analytics</h1><p>Process continuous hospital events, calculate live statistics, control consumer lag and design reliable distributed streaming pipelines.</p><div class="lesson-meta"><span>JavaScript</span><span>Node.js</span><span>Apache Kafka</span><span>Redis Streams</span><span>Distributed Systems</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · DATA STREAMS</p><h2>THINK IN EVENTS, NOT JUST DATABASE ROWS</h2><p>A stream is an ordered sequence of records that arrive over time. An event describes something that happened: an appointment was created, a payment completed or an inventory item changed.</p><pre><code>const event = {
+  eventId: "evt-1001",
+  type: "appointment.created",
+  appointmentId: 5001,
+  department: "Cardiology",
+  occurredAt: "2026-12-07T10:30:00Z",
+  schemaVersion: 1
+};</code></pre><p>Include a stable event ID, event type, occurrence timestamp and schema version. Use UTC timestamps and define whether the event describes a fact that happened or a command asking another service to do something. Events are facts; commands express intent.</p><div class="callout"><b>Hospital example</b><p>Appointments, payments and inventory changes can feed separate consumers. The transactional database remains the operational source of truth; stream-derived counters are projections that can be rebuilt or reconciled.</p></div></section>
+<section class="chapter"><p class="label">02 · EVENT-DRIVEN ARCHITECTURE</p><h2>PRODUCER → BROKER → CONSUMER</h2><div class="diagram">PRODUCER SERVICES<br>Appointments · Billing · Inventory<br>↓ publish events<br>EVENT BROKER<br>Durable transport and retention<br>↓ independent subscriptions<br>CONSUMERS<br>Analytics · Notifications · Audit</div><p>A producer publishes an event without directly calling every downstream service. The broker decouples availability and deployment schedules. Each consumer owns its processing logic and progress.</p><p>Do not assume that publishing an event and committing the originating database transaction are automatically atomic. A transactional outbox is a common pattern: write the business change and an outbox row in one database transaction, then relay the outbox event to the broker.</p></section>
+<section class="chapter"><p class="label">03 · APACHE KAFKA</p><h2>TOPICS, PARTITIONS, OFFSETS AND CONSUMER GROUPS</h2><p>Kafka stores named event streams called topics. A topic is split into partitions, and each record has an offset within its partition.</p><pre><code>appointments
+├── partition 0: offset 0, 1, 2, 3...
+├── partition 1: offset 0, 1, 2, 3...
+└── partition 2: offset 0, 1, 2, 3...</code></pre><ul><li><b>Topic:</b> a named stream such as <code>appointments</code>.</li><li><b>Partition:</b> an ordered append-only log segment that enables parallelism.</li><li><b>Offset:</b> a record position within one partition.</li><li><b>Consumer group:</b> a set of consumers that cooperatively divide partitions.</li></ul><p>Kafka preserves order within a partition, not globally across all partitions. Use a meaningful key such as appointment ID when related events must stay on the same partition. A consumer group cannot gain more active partition assignments than the topic has partitions.</p><div class="callout"><b>Ordering rule</b><p>If appointment 5001 is created, updated and cancelled, keying all three events by appointment ID helps route them consistently to one partition. This does not establish ordering across unrelated keys.</p></div></section>
+<section class="chapter"><p class="label">04 · KAFKA VS REDIS STREAMS VS RABBITMQ</p><h2>CHOOSE A BROKER FOR THE WORKLOAD</h2><div class="table-wrap"><table><thead><tr><th>Capability</th><th>Kafka</th><th>Redis Streams</th><th>RabbitMQ</th></tr></thead><tbody><tr><td>Core model</td><td>Partitioned durable log</td><td>Append-only stream in Redis</td><td>Brokered queues and exchanges</td></tr><tr><td>Replay</td><td>Offsets and retention</td><td>Read by stream ID while retained</td><td>Queue design; not its main log model</td></tr><tr><td>Parallelism</td><td>Partitions and groups</td><td>Consumer groups</td><td>Competing consumers and routing</td></tr><tr><td>Typical fit</td><td>Large event pipelines</td><td>Redis-centric stream workflows</td><td>Task routing and work queues</td></tr></tbody></table></div><p>These products overlap, but they are not interchangeable in every operational detail. Compare durability, retention, ordering, delivery semantics, throughput, ecosystem, recovery and the team's ability to operate the system. Redis persistence and replication settings matter; do not assume an in-memory deployment is automatically a durable event archive.</p></section>
+<section class="chapter"><p class="label">05 · JAVASCRIPT STREAM AGGREGATION</p><h2>UPDATE STATE AS EACH EVENT ARRIVES</h2><p>A stream processor can keep compact state instead of retaining every event forever. This simple example counts appointment-created events by department.</p><pre><code>function createAppointmentCounter() {
+  const totals = new Map();
+
+  return {
+    process(event) {
+      if (event.type !== "appointment.created") return;
+      if (!event.department) throw new Error("Missing department");
+
+      const previous = totals.get(event.department) ?? 0;
+      totals.set(event.department, previous + 1);
+    },
+    snapshot() {
+      return Object.fromEntries(totals);
+    }
+  };
+}
+
+const counter = createAppointmentCounter();
+counter.process({ type: "appointment.created", department: "Cardiology" });
+counter.process({ type: "appointment.created", department: "Cardiology" });
+counter.process({ type: "appointment.created", department: "Pediatrics" });
+console.log(counter.snapshot());
+// { Cardiology: 2, Pediatrics: 1 }</code></pre><p>This in-memory example loses its state when the process restarts. Production state must be checkpointed, stored in a durable database or reconstructed by replaying retained events. Also deduplicate event IDs before incrementing counts.</p></section>
+<section class="chapter"><p class="label">06 · EVENT TIME VS PROCESSING TIME</p><h2>WHEN DID IT HAPPEN, AND WHEN DID WE HANDLE IT?</h2><p><b>Event time</b> is when the event occurred in the source domain. <b>Processing time</b> is when a processor handles it. A network outage can make the difference substantial.</p><pre><code>const event = {
+  occurredAt: "2026-12-07T10:00:00Z",
+  processedAt: "2026-12-07T10:03:00Z"
+};
+
+const delayMs =
+  Date.parse(event.processedAt) - Date.parse(event.occurredAt);
+
+console.log(delayMs / 1000); // 180 seconds</code></pre><p>Use event time for business windows such as appointments per five-minute period. Use processing time to monitor infrastructure delay. Validate source clocks and timestamps; an incorrect device clock can produce misleading event-time results.</p><p class="formula">Event delay = processing timestamp − occurrence timestamp</p></section>
+<section class="chapter"><p class="label">07 · WINDOWING</p><h2>TUMBLING, SLIDING AND SESSION WINDOWS</h2><div class="table-wrap"><table><thead><tr><th>Window</th><th>Behavior</th><th>Example</th></tr></thead><tbody><tr><td>Tumbling</td><td>Fixed-size, non-overlapping intervals</td><td>Appointments every five minutes</td></tr><tr><td>Sliding</td><td>Overlapping interval updated at a chosen step</td><td>Rolling ten-minute error rate</td></tr><tr><td>Session</td><td>Groups activity separated by inactivity gaps</td><td>User activity session</td></tr></tbody></table></div><div class="diagram">TUMBLING: [10:00–10:05] [10:05–10:10] [10:10–10:15]<br>SLIDING: [10:00–10:10] [10:01–10:11] [10:02–10:12]</div><p>Define interval boundaries precisely, including whether the end is exclusive. For example, use [10:00, 10:05) so an event exactly at 10:05 belongs to the next window. Session windows need an inactivity-gap rule.</p></section>
+<section class="chapter"><p class="label">08 · TUMBLING WINDOW IN JAVASCRIPT</p><h2>MAP TIMESTAMPS TO FIXED INTERVALS</h2><pre><code>function windowStart(timestampMs, windowMs) {
+  return Math.floor(timestampMs / windowMs) * windowMs;
+}
+
+const fiveMinutes = 5 * 60 * 1000;
+const timestamp = Date.parse("2026-12-07T10:07:00Z");
+console.log(new Date(windowStart(timestamp, fiveMinutes)).toISOString());
+// 2026-12-07T10:05:00.000Z</code></pre><p>Aggregate by both window start and grouping key:</p><pre><code>const aggregates = new Map();
+
+for (const event of incomingEvents) {
+  const start = windowStart(Date.parse(event.occurredAt), fiveMinutes);
+  const key = start + ":" + event.department;
+  aggregates.set(key, (aggregates.get(key) ?? 0) + 1);
+}</code></pre><p>For large streams, do not keep an unbounded Map. Expire old windows after their allowed lateness period, persist completed results and bound the number of active keys.</p></section>
+<section class="chapter"><p class="label">09 · WATERMARKS AND LATE EVENTS</p><h2>DECIDE WHEN AN EVENT-TIME WINDOW IS READY</h2><p>Events can arrive out of order. A watermark estimates how far event-time processing has progressed. It is a completeness estimate under a lateness policy, not proof that an older event can never arrive.</p><pre><code>function simpleWatermark(maxEventTimeMs, allowedLatenessMs) {
+  return maxEventTimeMs - allowedLatenessMs;
+}
+
+const maxSeen = Date.parse("2026-12-07T10:10:00Z");
+const watermark = simpleWatermark(maxSeen, 2 * 60 * 1000);
+console.log(new Date(watermark).toISOString());
+// 2026-12-07T10:08:00.000Z</code></pre><p>A late event may update an earlier window, trigger a correction, be routed to a late-event stream or be excluded from a low-latency view while retained for reconciliation. Production frameworks coordinate watermarks across partitions and idle inputs; a maximum timestamp from one worker is not enough for a distributed watermark.</p></section>
+<section class="chapter"><p class="label">10 · SLIDING WINDOWS AND MOVING AVERAGES</p><h2>UPDATE THE WINDOW INSTEAD OF RESCANNING HISTORY</h2><p>For a fixed-size window, keep a running sum. When a new value arrives, add it and subtract the value that expires.</p><p class="formula">New sum = old sum − expired value + new value</p><pre><code>function createMovingAverage(size) {
+  const values = new Array(size);
+  let count = 0, next = 0, sum = 0;
+
+  return value => {
+    if (!Number.isFinite(value)) throw new TypeError("Expected finite number");
+    if (count === size) sum -= values[next];
+    else count++;
+
+    values[next] = value;
+    sum += value;
+    next = (next + 1) % size;
+    return sum / count;
+  };
+}
+
+const average = createMovingAverage(3);
+console.log([10, 20, 30, 40].map(average));
+// [10, 15, 20, 30]</code></pre><p>This circular buffer avoids repeatedly shifting an array. Each update takes O(1) time and the buffer uses O(k) memory for a window of k values. For event-time windows, expiration must follow event timestamps and lateness policy, not merely arrival order.</p></section>
+<section class="chapter"><p class="label">11 · REDIS STREAMS</p><h2>APPEND, READ, ACKNOWLEDGE AND RECOVER</h2><p>Redis Streams stores entries with IDs. Consumer groups distribute new entries and track pending deliveries.</p><pre><code># Append an event
+XADD appointments * eventId evt-1001 type appointment.created department Cardiology
+
+# Create a group (MKSTREAM creates the stream if missing)
+XGROUP CREATE appointments analytics-group 0 MKSTREAM
+
+# Read new entries as a group consumer
+XREADGROUP GROUP analytics-group worker-1 COUNT 10 BLOCK 5000 STREAMS appointments >
+
+# Acknowledge only after successful processing
+XACK appointments analytics-group 1710000000000-0
+
+# Inspect unacknowledged deliveries
+XPENDING appointments analytics-group</code></pre><p>The ID passed to XACK must be the actual stream entry ID returned by Redis. A failed worker can leave entries pending; a recovery process can inspect and claim sufficiently idle entries with XAUTOCLAIM. Acknowledgement is not the same as business processing: acknowledge only after durable effects succeed.</p></section>
+<section class="chapter"><p class="label">12 · KAFKA WITH NODE.JS</p><h2>PRODUCE AND CONSUME EVENTS WITH KAFKAJS</h2><p>Install the client using <code>npm install kafkajs</code>. Configure broker addresses and credentials through deployment configuration, not hard-coded secrets.</p><pre><code>import { Kafka } from "kafkajs";
+
+const kafka = new Kafka({
+  clientId: "hospital-events",
+  brokers: process.env.KAFKA_BROKERS.split(",")
+});
+
+const producer = kafka.producer();
+await producer.connect();
+await producer.send({
+  topic: "appointments",
+  messages: [{
+    key: "appointment-5001",
+    value: JSON.stringify({
+      eventId: "evt-1001",
+      type: "appointment.created",
+      appointmentId: 5001,
+      occurredAt: new Date().toISOString(),
+      schemaVersion: 1
+    })
+  }]
+});
+await producer.disconnect();</code></pre><pre><code>const consumer = kafka.consumer({ groupId: "analytics-group" });
+await consumer.connect();
+await consumer.subscribe({ topic: "appointments", fromBeginning: false });
+
+await consumer.run({
+  eachMessage: async ({ topic, partition, message }) => {
+    const event = JSON.parse(message.value.toString());
+    await validateAndProcess(event);
+  }
+});</code></pre><p>This is a learning skeleton. Production code needs schema validation, graceful shutdown, bounded retries, dead-letter handling, observability, secure broker authentication and a deliberate offset commit strategy. Choose auto-commit or manual commits only after understanding the duplicate/loss trade-off.</p></section>
+<section class="chapter"><p class="label">13 · DELIVERY GUARANTEES</p><h2>AT-MOST-ONCE, AT-LEAST-ONCE AND EFFECTIVELY-ONCE RESULTS</h2><div class="table-wrap"><table><thead><tr><th>Mode</th><th>Meaning</th><th>Risk</th></tr></thead><tbody><tr><td>At-most-once</td><td>Zero or one processing attempt</td><td>Work can be lost</td></tr><tr><td>At-least-once</td><td>One or more attempts</td><td>Duplicates can occur</td></tr><tr><td>Exactly-once semantics</td><td>Each logical effect is reflected once within a defined transaction boundary</td><td>Requires coordinated guarantees</td></tr></tbody></table></div><p>“Exactly once” is not a magic property that spans a broker, PostgreSQL, email provider and every external API automatically. A common practical design is at-least-once delivery plus idempotent database effects.</p><pre><code>CREATE TABLE processed_events (
+  event_id TEXT PRIMARY KEY,
+  processed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- In one database transaction:
+INSERT INTO processed_events(event_id)
+VALUES ($1)
+ON CONFLICT DO NOTHING
+RETURNING event_id;
+
+-- Apply the business update only if the INSERT returned a row.
+-- Commit the deduplication record and business update together.</code></pre><p>For external side effects, use an outbox and an idempotent downstream API or consumer. If the event is already recorded, skip the repeated database effect. Keep the deduplication key for at least the maximum replay/retry horizon.</p></section>
+<section class="chapter"><p class="label">14 · BACKPRESSURE AND CONSUMER LAG</p><h2>WHAT HAPPENS WHEN PRODUCERS OUTRUN CONSUMERS?</h2><p>If producers generate 10,000 events/second and consumers process 6,000, the backlog grows by 4,000 per second. Over 300 seconds that adds 1,200,000 events, assuming rates remain constant.</p><p class="formula">Backlog growth = arrival rate − processing rate</p><p>Backpressure prevents an overloaded downstream system from being overwhelmed. Strategies include bounded in-flight work, pausing reads, producer throttling, batching, scaling partitions/consumers, controlling concurrency and shedding only nonessential work. Find the bottleneck before adding workers: the database or network may be saturated.</p><p>Kafka consumer lag is commonly measured as the log end offset minus the consumer's next offset for each partition. Interpret the exact offset convention consistently. Redis Streams also exposes pending deliveries, which are different from unread stream length.</p></section>
+<section class="chapter"><p class="label">15 · QUEUEING THEORY</p><h2>ARRIVAL RATE, SERVICE RATE AND UTILIZATION</h2><p>Let λ be the average arrival rate and μ the average service rate. In a simple single-server model, utilization is:</p><p class="formula">ρ = λ / μ</p><p>If λ = 800 events/s and μ = 1,000 events/s, utilization is 0.8 or 80%. If λ exceeds μ for a sustained period, backlog grows. Real systems need headroom for bursts, retries, uneven partitions and variable processing time.</p><p>Little's Law relates average work in the system, throughput and time:</p><p class="formula">L = λW</p><p>At 500 events/s and an average time in system of 2 seconds, L = 1,000 events in the system on average. This is a relationship for a stable system over a consistent measurement boundary, not a promise that every event takes exactly two seconds.</p></section>
+<section class="chapter"><p class="label">16 · REDIS ATOMIC DEDUPLICATION</p><h2>CHECK AND UPDATE AS ONE OPERATION</h2><p>Two workers can race: both check that an event ID is absent, then both increment a counter. Separate GET and SET commands are not enough. Use a Redis Lua script or a database transaction to atomically check the deduplication key, update the aggregate and record the ID.</p><pre><code>-- Conceptual Lua script (keys: processed-event key, department counter)
+-- ARGV[1] = event ID; ARGV[2] = department
+if redis.call("EXISTS", KEYS[1]) == 1 then
+  return 0
+end
+
+redis.call("INCR", KEYS[2])
+redis.call("SET", KEYS[1], "1", "EX", 604800)
+return 1</code></pre><p>Use safe key construction and a deliberate TTL. The deduplication retention period must cover the replay window; otherwise an old replay can increment the counter again. For important analytics, persist enough event history to rebuild and reconcile aggregates.</p></section>
+<section class="chapter"><p class="label">17 · HOSPITAL STREAMING ARCHITECTURE</p><h2>CONNECT OPERATIONAL EVENTS TO LIVE ANALYTICS</h2><div class="diagram">HOSPITAL SERVICES<br>Appointments · Payments · Inventory<br>↓ transactional outbox / CDC<br>KAFKA OR REDIS STREAMS<br>↓<br>VALIDATING CONSUMERS<br>Deduplicate · classify · enrich<br>↓<br>STREAM PROCESSORS<br>Windows · counters · late-event corrections<br>↓<br>ANALYTICS STORE + WAREHOUSE<br>↓<br>AUTHORIZED API → REACT DASHBOARD</div><p>Keep operational transactions authoritative. Use the stream for distribution and low-latency projections; use the warehouse for historical analysis. Reconcile important totals against source records. Protect patient information through minimization, role and tenant boundaries, encryption, audit logs and synthetic data in development.</p></section>
+<section class="chapter"><p class="label">18 · OBSERVABILITY</p><h2>MEASURE WHETHER THE STREAM IS HEALTHY</h2><div class="table-wrap"><table><thead><tr><th>Metric</th><th>What it reveals</th></tr></thead><tbody><tr><td>Throughput</td><td>Events processed per second</td></tr><tr><td>Consumer lag</td><td>Distance behind the partition log</td></tr><tr><td>Processing latency</td><td>Time spent handling an event</td></tr><tr><td>Event age</td><td>Time since the event occurred</td></tr><tr><td>Error and retry rate</td><td>Processing reliability</td></tr><tr><td>Pending messages</td><td>Delivered but unacknowledged work</td></tr><tr><td>Watermark delay</td><td>Event-time progress behind observed events</td></tr><tr><td>Rebalances</td><td>Consumer assignment churn</td></tr></tbody></table></div><p class="formula">Throughput = processed events / elapsed seconds</p><p class="formula">Error rate = failed events / attempted events × 100%</p><p class="formula">Processing latency = processing time − event time</p><p>A job can report success while being hours behind. Alert on freshness and lag as well as process availability. Use histograms for latency percentiles and monitor each partition, not only a cluster-wide average.</p></section>
+<section class="chapter"><p class="label">19 · CAPACITY MATHEMATICS</p><h2>PARTITIONS, WORKERS AND BACKLOG DRAIN TIME</h2><p><b>Partition estimate:</b> if a tested partition sustains 2,000 events/s and target throughput is 14,000 events/s, the theoretical minimum is ceil(14,000 / 2,000) = 7 partitions. Add headroom and validate key distribution.</p><p><b>Consumer ceiling:</b> with 12 partitions and 1,500 events/s per active consumer, the idealized ceiling is 18,000 events/s for one group. A 13th consumer cannot actively own another partition in that group.</p><p><b>Drain time:</b> backlog 600,000, producer rate 2,000/s and consumer rate 5,000/s gives net drain 3,000/s; estimated drain time = 600,000 / 3,000 = 200 seconds.</p><p><b>Window memory:</b> 5,000 events/s × 600 seconds × 500 bytes/event = 1.5 billion bytes (about 1.5 GB decimal), before runtime/object overhead. Retaining every raw event may cost far more than keeping compact aggregates.</p></section>
+<section class="chapter"><p class="label">20 · INTERACTIVE STREAM CAPACITY LAB</p><h2>MODEL ARRIVAL RATE, WORKER CAPACITY AND BACKLOG</h2><p>Adjust the workload. The simulator estimates utilization, whether backlog grows, and how long an existing backlog takes to drain if capacity exceeds arrivals.</p><div class="calculator-grid"><label>Incoming events / second<input id="arrivalRate" type="number" min="1" step="100" value="10000"></label><label>Processing rate per worker<input id="workerRate" type="number" min="1" step="100" value="2000"></label><label>Parallel workers<input id="workerCount" type="number" min="1" step="1" value="8"></label><label>Existing backlog (events)<input id="backlog" type="number" min="0" step="10000" value="600000"></label></div><p id="capacityError" class="error" role="alert"></p><div class="metric-grid"><div class="metric"><span>Total processing capacity</span><strong id="totalCapacity">16,000 /s</strong></div><div class="metric"><span>Utilization</span><strong id="utilization">62.5%</strong></div><div class="metric"><span>Backlog change</span><strong id="backlogChange">−6,000 /s</strong></div><div class="metric"><span>Backlog status</span><strong id="backlogStatus">Draining</strong></div><div class="metric"><span>Estimated drain time</span><strong id="drainTime">100 sec</strong></div><div class="metric"><span>Capacity headroom</span><strong id="headroom">6,000 /s</strong></div></div><p class="note">Educational model: assumes equal worker capacity, continuous arrivals, no partition imbalance, no retries and no broker or database bottleneck. If arrival rate is at least capacity, the backlog cannot drain under these assumptions.</p><button type="button" id="resetCalculator" class="submit-quiz">Reset calculator</button></section>
+<section class="chapter"><p class="label">21 · PRODUCTION RELIABILITY</p><h2>MAKE RECOVERY A FIRST-CLASS FEATURE</h2><ul><li><b>Schema evolution:</b> version event contracts and support compatible changes.</li><li><b>Retries:</b> retry transient errors with bounded exponential backoff and jitter.</li><li><b>Dead-letter handling:</b> isolate poison messages with reason and source metadata.</li><li><b>Checkpointing:</b> commit offsets only after durable effects succeed.</li><li><b>Idempotency:</b> make replay and duplicate delivery safe.</li><li><b>Reconciliation:</b> compare stream projections with authoritative source data.</li><li><b>Graceful shutdown:</b> stop fetching, finish or safely abandon in-flight work, then close clients.</li><li><b>Security:</b> authenticate producers and consumers, authorize topics, encrypt transport and redact sensitive logs.</li></ul><p>Do not silently discard malformed events. Record a safe diagnostic, route the event for inspection and alert when rejection rates exceed an agreed threshold.</p></section>
+<section class="chapter"><p class="label">22 · KNOWLEDGE TEST</p><h2>LESSON 087 QUIZ</h2><p id="quizProgress" class="note">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="a"><b>1. What is a Kafka topic?</b><label><input type="radio" name="q1" value="a"> A named event stream</label><label><input type="radio" name="q1" value="b"> A database password</label><label><input type="radio" name="q1" value="c"> A CSS selector</label></div>
+<div class="question" data-answer="b"><b>2. Where does Kafka guarantee ordering?</b><label><input type="radio" name="q2" value="a"> Across all partitions globally</label><label><input type="radio" name="q2" value="b"> Within a partition</label><label><input type="radio" name="q2" value="c"> Across every topic</label></div>
+<div class="question" data-answer="c"><b>3. What is event time?</b><label><input type="radio" name="q3" value="a"> When the consumer restarted</label><label><input type="radio" name="q3" value="b"> When the report opened</label><label><input type="radio" name="q3" value="c"> When the event actually occurred</label></div>
+<div class="question" data-answer="a"><b>4. Which window uses fixed non-overlapping intervals?</b><label><input type="radio" name="q4" value="a"> Tumbling</label><label><input type="radio" name="q4" value="b"> Sliding</label><label><input type="radio" name="q4" value="c"> Session</label></div>
+<div class="question" data-answer="b"><b>5. What does a watermark estimate?</b><label><input type="radio" name="q5" value="a"> Password strength</label><label><input type="radio" name="q5" value="b"> Event-time processing progress</label><label><input type="radio" name="q5" value="c"> Database disk capacity</label></div>
+<div class="question" data-answer="c"><b>6. What is a common at-least-once consequence?</b><label><input type="radio" name="q6" value="a"> Events can never be retried</label><label><input type="radio" name="q6" value="b"> No duplicate can occur</label><label><input type="radio" name="q6" value="c"> Duplicate delivery may occur</label></div>
+<div class="question" data-answer="a"><b>7. What is consumer lag?</b><label><input type="radio" name="q7" value="a"> How far the consumer is behind the stream</label><label><input type="radio" name="q7" value="b"> Number of database tables</label><label><input type="radio" name="q7" value="c"> Password expiry time</label></div>
+<div class="question" data-answer="b"><b>8. What does Little's Law state?</b><label><input type="radio" name="q8" value="a"> P = IV</label><label><input type="radio" name="q8" value="b"> L = λW</label><label><input type="radio" name="q8" value="c"> F = ma</label></div>
+<div class="question" data-answer="c"><b>9. Producers create 5,000 events/s and consumers process 3,000 events/s. What is backlog growth?</b><label><input type="radio" name="q9" value="a"> 1,000 events/s</label><label><input type="radio" name="q9" value="b"> 8,000 events/s</label><label><input type="radio" name="q9" value="c"> 2,000 events/s</label></div>
+<div class="question" data-answer="a"><b>10. What makes a database consumer's event effect idempotent?</b><label><input type="radio" name="q10" value="a"> Deduplication and business update in one transaction</label><label><input type="radio" name="q10" value="b"> A longer event name</label><label><input type="radio" name="q10" value="c"> A chart refresh</label></div>
+<button class="submit-quiz" type="submit">Submit answers</button><p id="quizResult" class="quiz-result" role="status"></p></form></section>
+<section class="chapter"><p class="label">23 · PRACTICAL ASSIGNMENT</p><h2>BUILD A REAL-TIME HOSPITAL STREAM PROCESSOR</h2><p>Use synthetic events only. Implement and test each requirement.</p><div id="projectTasks" class="task-list">
+<label><input type="checkbox"> Define versioned appointment-created and appointment-cancelled event schemas.</label>
+<label><input type="checkbox"> Publish events to Kafka or Redis Streams.</label>
+<label><input type="checkbox"> Create a consumer group and track progress safely.</label>
+<label><input type="checkbox"> Validate event IDs, timestamps and department values.</label>
+<label><input type="checkbox"> Deduplicate events before updating aggregate state.</label>
+<label><input type="checkbox"> Calculate five-minute event-time tumbling counts.</label>
+<label><input type="checkbox"> Calculate a rolling average with bounded memory.</label>
+<label><input type="checkbox"> Define a watermark and late-event correction policy.</label>
+<label><input type="checkbox"> Implement retries, pending-entry recovery and dead-letter handling.</label>
+<label><input type="checkbox"> Measure throughput, lag, latency and rejected-event rate.</label>
+<label><input type="checkbox"> Expose authorized aggregate metrics through an API.</label>
+<label><input type="checkbox"> Crash a consumer mid-batch, restart it and prove no double-counting.</label>
+</div><div class="task-footer"><span id="projectCount">0 / 12 completed</span><button type="button" id="resetProject" class="submit-quiz">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+<nav class="lesson-navigation"><a href="lesson-086.html">← Previous: Lesson 086</a><a href="lesson-088.html">Next: Lesson 088 →</a></nav>
+</main></body></html>
