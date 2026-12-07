@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 082: data visualization, React charts, statistics, SQL aggregation, hospital analytics dashboards, real-time data and KPI engineering.">
+<title>Lesson 082 — Advanced Frontend Data Visualization & Analytics | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-082.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-082.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-081.html" class="back-link">← Lesson 081</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 082</p><h1>Advanced Frontend Data Visualization, Analytics Dashboards, Charts &amp; Statistical Engineering</h1><p>Transform raw database records into useful decisions with JavaScript aggregation, React charts, statistical models, SQL, filters and real-time updates.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>Recharts</span><span>PostgreSQL</span><span>Statistics</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · DATA VISUALIZATION</p><h2>TURN RECORDS INTO ANSWERS</h2><p>A hospital database may contain thousands of appointment rows. A dashboard summarizes them so staff can answer questions such as which department is busiest, how revenue changes, what proportion of appointments are cancelled and how many beds are occupied. Visualization is a communication tool: choose the display that answers the operational question.</p><pre><code>const appointments = [
+  { department: "Cardiology", status: "completed", amount: 1200 },
+  { department: "Neurology", status: "completed", amount: 1500 },
+  { department: "Cardiology", status: "cancelled", amount: 0 },
+  { department: "Orthopedics", status: "completed", amount: 1000 },
+  { department: "Neurology", status: "pending", amount: 0 },
+  { department: "Cardiology", status: "completed", amount: 1300 }
+];</code></pre><p>These records are fictional. A useful dashboard adds context: reporting period, currency, time zone, last-updated time, filters and definitions for every metric.</p></section>
+<section class="chapter"><p class="label">02 · CHART SELECTION</p><h2>USE THE CHART THAT FITS THE QUESTION</h2><div class="comparison-grid"><article><b>Bar chart</b><p>Compare categories: patients by department, appointments by doctor or revenue by branch.</p></article><article><b>Line chart</b><p>Show time trends: daily visits, monthly revenue and patient growth.</p></article><article><b>Donut chart</b><p>Show a small number of parts of a whole, such as appointment statuses.</p></article><article><b>Histogram</b><p>Show a numeric distribution, such as patient waiting times or visit duration.</p></article><article><b>Scatter plot</b><p>Explore relationships between two numeric variables, such as wait time and satisfaction.</p></article><article><b>Table</b><p>Show exact values, detailed records and accessible alternatives to complex charts.</p></article></div><p>Do not choose a chart because it looks attractive. Choose it because it makes the comparison or pattern easier to understand. A bar chart is usually clearer than a pie chart for comparing many categories.</p></section>
+<section class="chapter"><p class="label">03 · JAVASCRIPT AGGREGATION</p><h2>REDUCE RAW DATA INTO SUMMARIES</h2><pre><code>const rows = [
+  { department: "Cardiology" },
+  { department: "Neurology" },
+  { department: "Cardiology" },
+  { department: "Orthopedics" },
+  { department: "Neurology" },
+  { department: "Cardiology" }
+];
+
+const counts = rows.reduce((summary, row) => {
+  const key = row.department;
+  summary[key] = (summary[key] || 0) + 1;
+  return summary;
+}, {});
+
+// { Cardiology: 3, Neurology: 2, Orthopedics: 1 }</code></pre><p><code>reduce(callback, initialValue)</code> passes the accumulator, current item, current index and original array to the callback. The accumulator remembers the result so far. Supplying an initial value makes empty-array behavior predictable.</p><pre><code>const payments = [
+  { department: "Cardiology", amount: 1200, status: "completed" },
+  { department: "Neurology", amount: 1500, status: "completed" },
+  { department: "Cardiology", amount: 1300, status: "completed" },
+  { department: "Orthopedics", amount: 1000, status: "cancelled" }
+];
+
+const revenue = payments
+  .filter(payment => payment.status === "completed")
+  .reduce((total, payment) => total + payment.amount, 0);
+// 4000</code></pre><p>Business rules matter: do not count cancelled or failed payments as revenue. Define how refunds, partial payments, taxes and currency conversions are handled.</p></section>
+<section class="chapter"><p class="label">04 · MEAN, MEDIAN AND MODE</p><h2>SUMMARIZE A DISTRIBUTION RESPONSIBLY</h2><p>For waiting times [10, 15, 20, 25, 30, 40, 60], the sum is 200 and the count is 7.</p><div class="formula">Mean = Σxᵢ / n = 200 / 7 = 28.57 minutes</div><p>The median is the middle sorted value: 25 minutes. For an even-sized set, average the two middle values. The mode is the most frequent value; a dataset may have multiple modes or none that are useful.</p><pre><code>function mean(values) {
+  return values.length
+    ? values.reduce((sum, value) => sum + value, 0) / values.length
+    : null;
+}
+function median(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+function mode(values) {
+  if (!values.length) return [];
+  const frequency = new Map();
+  for (const value of values) {
+    frequency.set(value, (frequency.get(value) || 0) + 1);
+  }
+  const max = Math.max(...frequency.values());
+  return [...frequency].filter(([, count]) => count === max)
+    .map(([value]) => value);
+}</code></pre><p>Outlier example: [10, 15, 20, 25, 30, 40, 300] has mean 62.86 but median 25. The extreme 300-minute wait pulls the mean upward. Report both when the distribution is skewed.</p></section>
+<section class="chapter"><p class="label">05 · VARIANCE AND STANDARD DEVIATION</p><h2>MEASURE HOW SPREAD OUT THE DATA IS</h2><p>Two departments can both average 20 minutes while having very different experiences. Population variance is the average squared distance from the population mean.</p><div class="formula">σ² = Σ(xᵢ − μ)² / N &nbsp;&nbsp; and &nbsp;&nbsp; σ = √σ²</div><pre><code>function populationVariance(values) {
+  if (!values.length) return null;
+  const average = mean(values);
+  return mean(values.map(value => (value - average) ** 2));
+}
+function populationStdDev(values) {
+  const variance = populationVariance(values);
+  return variance === null ? null : Math.sqrt(variance);
+}
+
+const a = [18, 20, 22, 20, 20];
+const b = [5, 10, 20, 30, 35];
+// Both means = 20; standard deviations differ.</code></pre><p>Population formulas divide by N when describing the complete population. Sample variance commonly divides by n − 1 when estimating a larger population from a sample. State which convention you use.</p></section>
+<section class="chapter"><p class="label">06 · PERCENTILES</p><h2>UNDERSTAND THE LONG WAIT, NOT JUST THE AVERAGE</h2><p>P50 is the median. P90 is a threshold at or below which approximately 90% of observations fall, according to the selected percentile definition. P95 and P99 are useful for understanding the tail of a distribution.</p><pre><code>// Nearest-rank percentile method
+function percentileNearestRank(values, percentile) {
+  if (!values.length || percentile < 0 || percentile > 100) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = Math.max(1, Math.ceil(percentile / 100 * sorted.length));
+  return sorted[rank - 1];
+}</code></pre><p>Statistical libraries may interpolate differently. Document the method, handle empty data and ensure the dashboard and backend use the same definition.</p></section>
+<section class="chapter"><p class="label">07 · REACT CHARTS WITH RECHARTS</p><h2>BUILD RESPONSIVE VISUALIZATIONS</h2><pre><code>npm install recharts</code></pre><pre><code>import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer
+} from "recharts";
+
+const data = [
+  { department: "Cardiology", patients: 120 },
+  { department: "Neurology", patients: 90 },
+  { department: "Orthopedics", patients: 75 },
+  { department: "Pediatrics", patients: 110 }
+];
+
+function DepartmentChart() {
+  return (
+    &lt;div style={{ width: "100%", height: 350 }}&gt;
+      &lt;ResponsiveContainer width="100%" height="100%"&gt;
+        &lt;BarChart data={data}&gt;
+          &lt;CartesianGrid strokeDasharray="3 3" /&gt;
+          &lt;XAxis dataKey="department" /&gt;
+          &lt;YAxis allowDecimals={false} /&gt;
+          &lt;Tooltip /&gt;
+          &lt;Bar dataKey="patients" name="Patients" fill="#D4A72C" /&gt;
+        &lt;/BarChart&gt;
+      &lt;/ResponsiveContainer&gt;
+    &lt;/div&gt;
+  );
+}</code></pre><table class="lesson-table"><thead><tr><th>Component</th><th>Purpose</th></tr></thead><tbody><tr><td>BarChart / Bar</td><td>Chart layout and bar series</td></tr><tr><td>XAxis / YAxis</td><td>Map data fields to axes</td></tr><tr><td>CartesianGrid</td><td>Reference grid</td></tr><tr><td>Tooltip</td><td>Values on pointer interaction</td></tr><tr><td>ResponsiveContainer</td><td>Size chart to its parent</td></tr></tbody></table><p>The parent needs a measurable height. Provide labels, units and an accessible data-table alternative; tooltips alone are not enough for keyboard and screen-reader users.</p></section>
+<section class="chapter"><p class="label">08 · REVENUE TRENDS AND GROWTH</p><h2>LINE CHARTS SHOW CHANGE OVER TIME</h2><pre><code>const revenueData = [
+  { month: "Jan", revenue: 120000 },
+  { month: "Feb", revenue: 135000 },
+  { month: "Mar", revenue: 128000 },
+  { month: "Apr", revenue: 160000 },
+  { month: "May", revenue: 175000 },
+  { month: "Jun", revenue: 190000 }
+];
+
+import { LineChart, Line, XAxis, YAxis, Tooltip,
+  CartesianGrid, ResponsiveContainer } from "recharts";
+
+function RevenueChart() {
+  return (
+    &lt;ResponsiveContainer width="100%" height={320}&gt;
+      &lt;LineChart data={revenueData}&gt;
+        &lt;CartesianGrid strokeDasharray="3 3" /&gt;
+        &lt;XAxis dataKey="month" /&gt;
+        &lt;YAxis /&gt;
+        &lt;Tooltip /&gt;
+        &lt;Line dataKey="revenue" type="monotone"
+          stroke="#D4A72C" strokeWidth={3} /&gt;
+      &lt;/LineChart&gt;
+    &lt;/ResponsiveContainer&gt;
+  );
+}</code></pre><div class="formula">Endpoint growth = (190,000 − 120,000) / 120,000 × 100 = 58.33%</div><p>This is growth from January to June, not the average monthly growth. There are five intervals, so compound monthly growth is (190000 / 120000)^(1/5) − 1 ≈ 9.63%.</p></section>
+<section class="chapter"><p class="label">09 · DONUT CHARTS</p><h2>SHOW A SMALL SET OF PARTS OF A WHOLE</h2><pre><code>const statusData = [
+  { name: "Completed", value: 650 },
+  { name: "Pending", value: 180 },
+  { name: "Cancelled", value: 70 }
+];
+// Total = 900; completed = 650 / 900 × 100 = 72.22%
+
+import { PieChart, Pie, Cell, Tooltip, Legend,
+  ResponsiveContainer } from "recharts";
+const COLORS = ["#16A34A", "#D4A72C", "#DC2626"];
+
+function StatusChart() {
+  return (
+    &lt;ResponsiveContainer width="100%" height={320}&gt;
+      &lt;PieChart&gt;
+        &lt;Pie data={statusData} dataKey="value" nameKey="name"
+          innerRadius={65} outerRadius={100} paddingAngle={3}&gt;
+          {statusData.map((entry, index) =&gt;
+            &lt;Cell key={entry.name} fill={COLORS[index]} /&gt;
+          )}
+        &lt;/Pie&gt;
+        &lt;Tooltip /&gt;&lt;Legend /&gt;
+      &lt;/PieChart&gt;
+    &lt;/ResponsiveContainer&gt;
+  );
+}</code></pre><p>Always show the total or denominator. Use consistent status colours and text labels; never communicate status using colour alone.</p></section>
+<section class="chapter"><p class="label">10 · REAL-TIME DATA</p><h2>KEEP IMPORTANT METRICS FRESH</h2><table class="lesson-table"><thead><tr><th>Strategy</th><th>Behavior</th></tr></thead><tbody><tr><td>Polling</td><td>Client periodically requests a fresh summary</td></tr><tr><td>Server-Sent Events</td><td>Server streams one-way events to the browser</td></tr><tr><td>WebSockets</td><td>Persistent two-way communication</td></tr><tr><td>Database subscriptions</td><td>Receive changes through a supported realtime service</td></tr></tbody></table><pre><code>async function fetchDashboard(signal) {
+  const response = await fetch("/api/analytics/summary", { signal });
+  if (!response.ok) throw new Error("Dashboard request failed");
+  return response.json();
+}
+
+useEffect(() =&gt; {
+  let controller;
+  let timer;
+  let active = true;
+
+  async function refresh() {
+    controller = new AbortController();
+    try {
+      const result = await fetchDashboard(controller.signal);
+      if (active) {
+        setData(result);
+        setError("");
+        setUpdatedAt(new Date());
+      }
+    } catch (error) {
+      if (active &amp;&amp; error.name !== "AbortError") setError("Refresh failed");
+    } finally {
+      if (active) timer = setTimeout(refresh, 10000);
+    }
+  }
+  refresh();
+  return () =&gt; {
+    active = false;
+    controller?.abort();
+    clearTimeout(timer);
+  };
+}, []);</code></pre><p>Recursive scheduling avoids overlapping requests when a response takes longer than the interval. Production systems also need bounded retry/backoff, visibility-aware refresh, stale-data indicators and careful handling of reconnects.</p></section>
+<section class="chapter"><p class="label">11 · FILTERS AND TIME RANGES</p><h2>FILTER BEFORE YOU AGGREGATE</h2><pre><code>function filterAppointments(rows, department, status) {
+  return rows.filter(row =&gt;
+    (department === "all" || row.department === department) &amp;&amp;
+    (status === "all" || row.status === status)
+  );
+}
+
+function filterByRange(rows, start, end) {
+  const from = new Date(start).getTime();
+  const until = new Date(end).getTime();
+  return rows.filter(row =&gt; {
+    const time = new Date(row.createdAt).getTime();
+    return Number.isFinite(time) &amp;&amp; time &gt;= from &amp;&amp; time &lt; until;
+  });
+}</code></pre><p>Use half-open intervals [start, end): include the start and exclude the end. Define the hospital reporting time zone and daylight-saving behavior. A date-only “today” filter must not silently use a different browser time zone. Filters can include date range, department, doctor and appointment status.</p></section>
+<section class="chapter"><p class="label">12 · SQL AGGREGATION</p><h2>LET POSTGRESQL SUMMARIZE LARGE TABLES</h2><pre><code>SELECT department_id, COUNT(*) AS appointment_count
+FROM appointments
+WHERE created_at &gt;= $1 AND created_at &lt; $2
+GROUP BY department_id
+ORDER BY appointment_count DESC;</code></pre><pre><code>SELECT DATE_TRUNC('month', paid_at) AS month,
+       SUM(amount) AS revenue
+FROM payments
+WHERE status = 'completed'
+  AND paid_at &gt;= $1 AND paid_at &lt; $2
+GROUP BY DATE_TRUNC('month', paid_at)
+ORDER BY month;</code></pre><pre><code>SELECT
+  COUNT(*) FILTER (WHERE status = 'cancelled') * 100.0
+  / NULLIF(COUNT(*), 0) AS cancellation_percentage
+FROM appointments
+WHERE created_at &gt;= $1 AND created_at &lt; $2;</code></pre><p><code>NULLIF</code> prevents division by zero. Parameterize values; never concatenate user-provided filter strings into SQL. Enforce tenant/role access in the backend and ensure every metric uses the same business definitions and reporting window.</p></section>
+<section class="chapter"><p class="label">13 · DASHBOARD ARCHITECTURE</p><h2>SEPARATE PRESENTATION FROM ANALYTICS</h2><div class="workflow-grid"><article><b>React dashboard</b><p>KPI cards, filters, charts, tables and loading/error states.</p></article><article><b>Analytics API</b><p>Authentication, authorization, validation and aggregation endpoints.</p></article><article><b>Analytics layer</b><p>Metric definitions, statistical calculations, caching and query orchestration.</p></article><article><b>PostgreSQL</b><p>Appointments, payments, patients, doctors and departments.</p></article></div><p>For high-volume reporting, consider indexed summary queries, materialized views, summary tables, cache layers or a separate analytical store. Choose based on data volume, query patterns, latency and freshness requirements. Do not ship millions of raw records to the browser just to calculate five chart points.</p></section>
+<section class="chapter"><p class="label">14 · KPIs AND HOSPITAL METRICS</p><h2>DEFINE EACH NUMERATOR AND DENOMINATOR</h2><table class="lesson-table"><thead><tr><th>KPI</th><th>Definition</th></tr></thead><tbody><tr><td>Total appointments</td><td>Count of appointments in the selected period</td></tr><tr><td>Completion rate</td><td>Completed ÷ eligible total × 100</td></tr><tr><td>Cancellation rate</td><td>Cancelled ÷ eligible total × 100</td></tr><tr><td>Bed occupancy</td><td>Occupied usable beds ÷ usable capacity × 100</td></tr><tr><td>Average wait</td><td>Total waiting minutes ÷ patients with valid wait values</td></tr><tr><td>Revenue</td><td>Sum of qualifying completed/settled payments</td></tr></tbody></table><div class="formula">150 occupied beds ÷ 200 usable beds × 100 = 75% occupancy</div><div class="formula">70 cancelled ÷ 900 total appointments × 100 = 7.78% cancellation</div><p>Exclude beds temporarily unavailable if the chosen capacity definition says so. Make the reporting period and eligible population visible next to every KPI.</p></section>
+<section class="chapter"><p class="label">15 · INTERACTIVE HOSPITAL DASHBOARD</p><h2>EXPLORE FICTIONAL ANALYTICS</h2><p>Sample dataset only · Not connected to a hospital database. Change the department filter and reporting window to see the cards and charts recalculate.</p><div class="dashboard-demo">
+<div class="dash-toolbar"><label>Department<select id="dashDepartment"><option value="all">All departments</option><option>Cardiology</option><option>Neurology</option><option>Orthopedics</option><option>Pediatrics</option><option>Dermatology</option></select></label><label>Reporting window<select id="dashRange"><option value="all">All sample months</option><option value="recent">Latest 3 months</option></select></label><span class="sample-pill">SYNTHETIC DATA</span></div>
+<div class="kpi-grid"><article><span>Patients</span><strong id="kpiPatients">455</strong><small>Sample registrations</small></article><article><span>Revenue</span><strong id="kpiRevenue">₹4,95,000</strong><small>Completed payments</small></article><article><span>Completed</span><strong id="kpiCompleted">384</strong><small>Appointments</small></article><article><span>Cancelled</span><strong id="kpiCancelled">35</strong><small>Appointments</small></article><article><span>Completion rate</span><strong id="kpiRate">84.4%</strong><small>Completed ÷ all</small></article><article><span>Bed occupancy</span><strong id="kpiOccupancy">75%</strong><small>150 of 200 usable beds</small></article></div>
+<div class="dash-grid"><article class="dash-panel"><h3>Patients by department</h3><div id="departmentBars" class="bar-list"></div></article><article class="dash-panel"><h3>Monthly revenue</h3><div id="revenueBars" class="revenue-bars"></div></article><article class="dash-panel"><h3>Appointment status</h3><div id="statusVisual" class="status-visual"><div class="donut"><span id="statusTotal">455</span></div><div id="statusLegend" class="legend-list"></div></div></article><article class="dash-panel"><h3>Operational snapshot</h3><div class="operational-stat"><span>Average wait</span><b id="averageWait">28.6 min</b></div><div class="operational-stat"><span>90th percentile wait</span><b id="p90Wait">60 min</b></div><div class="operational-stat"><span>Cancelled share</span><b id="cancelShare">7.7%</b></div><p class="calc-note">Illustrative values only; the dashboard uses fixed sample summaries for this exercise.</p></article></div><p id="dashboardNote" class="calc-note" aria-live="polite">Showing all sample months and departments.</p></div></section>
+<section class="chapter"><p class="label">16 · CORRELATION</p><h2>EXPLORE RELATIONSHIPS, NOT CAUSATION</h2><p>Pearson's correlation coefficient measures the direction and strength of a linear relationship between two variables.</p><div class="formula">r = Cov(X,Y) / (σX × σY), where −1 ≤ r ≤ +1</div><ul><li>+1: perfect positive linear relationship.</li><li>0: no linear relationship (a nonlinear relationship may still exist).</li><li>−1: perfect negative linear relationship.</li></ul><p>For example, explore whether longer waits are associated with lower satisfaction. Correlation does not prove that waiting caused the satisfaction change; workload, staffing, case complexity and other confounders may matter.</p></section>
+<section class="chapter"><p class="label">17 · MOVING AVERAGES</p><h2>SMOOTH SHORT-TERM FLUCTUATIONS</h2><div class="formula">MAₖ = (x₁ + x₂ + … + xₖ) / k</div><pre><code>function movingAverage(values, windowSize) {
+  if (!Number.isInteger(windowSize) ||
+      windowSize &lt;= 0 || windowSize &gt; values.length) return [];
+  const result = [];
+  for (let i = 0; i &lt;= values.length - windowSize; i++) {
+    result.push(mean(values.slice(i, i + windowSize)));
+  }
+  return result;
+}
+movingAverage([100, 120, 90, 130, 150, 110, 140], 3);
+// [103.33, 113.33, 123.33, 130, 133.33]</code></pre><p>A 7-day moving average can make a weekly revenue trend easier to interpret. It smooths variation but can hide sudden operational changes, so keep the raw series available too.</p></section>
+<section class="chapter"><p class="label">18 · FRESHNESS AND PERFORMANCE</p><h2>DECIDE HOW CURRENT EACH METRIC MUST BE</h2><p>With a 10-second polling interval, a newly committed update can wait almost 10 seconds for the next request, plus network and processing time. This is a nominal bound for a healthy polling loop, not a guarantee under failures or background-tab throttling.</p><ul><li>Emergency bed availability may need near-real-time updates.</li><li>Monthly finance reports may only need scheduled refreshes.</li><li>Show last successful update and distinguish stale data from zero.</li><li>Cancel obsolete requests and avoid overlapping refreshes.</li><li>Use server-side aggregation, pagination and caching for large datasets.</li></ul><p>Freshness is a product requirement: agree a target with the people who use the metric.</p></section>
+<section class="chapter"><p class="label">19 · VISUALIZATION QUALITY AND PRIVACY</p><h2>PREVENT MISLEADING OR UNSAFE DASHBOARDS</h2><ol><li>Bar charts should normally start at zero; truncated axes can exaggerate differences.</li><li>Label units: rupees, minutes, counts or percentages.</li><li>Always display the reporting window and last-updated time.</li><li>Define refunds, cancellations, duplicate rows and denominator rules.</li><li>Use consistent status colors, but include text and accessible labels.</li><li>Design narrow-screen layouts; charts and tables must not overflow.</li><li>Provide loading, empty, partial-data and error states.</li><li>Use role-based access and minimum necessary data.</li><li>Do not expose patient names, identifiers or other identifiable details in aggregate views.</li><li>Audit exports and restrict access to sensitive financial or clinical metrics.</li></ol></section>
+<section class="chapter"><p class="label">20 · TEST THE MATHS</p><h2>TEST AGGREGATION INDEPENDENTLY OF CHARTS</h2><pre><code>function totalRevenue(payments) {
+  return payments
+    .filter(payment =&gt; payment.status === "completed")
+    .reduce((sum, payment) =&gt; sum + payment.amount, 0);
+}
+
+// Vitest
+it("excludes cancelled payments", () =&gt; {
+  const rows = [
+    { amount: 1000, status: "completed" },
+    { amount: 500, status: "cancelled" },
+    { amount: 700, status: "completed" }
+  ];
+  expect(totalRevenue(rows)).toBe(1700);
+});</code></pre><p>Test empty data, null/missing values, zero revenue, refunds, duplicate records, time zones, large inputs, rounding and boundary dates. For money, store integer minor units (paise) or use decimal arithmetic rather than accumulating binary floating-point amounts.</p></section>
+<section class="chapter"><p class="label">21 · STATISTICS LAB</p><h2>CALCULATE MEAN, MEDIAN, STANDARD DEVIATION AND P90</h2><div class="calculator"><label>Comma-separated numeric values<input id="statsInput" type="text" value="10, 15, 20, 25, 30, 40, 60" autocomplete="off"></label><div class="calc-results"><div><span>Mean</span><strong id="statMean">28.57</strong></div><div><span>Median</span><strong id="statMedian">25.00</strong></div><div><span>Population SD</span><strong id="statStd">15.75</strong></div><div><span>P90 · nearest rank</span><strong id="statP90">60.00</strong></div></div><p id="statsMessage" class="calc-note" aria-live="polite">Population standard deviation and nearest-rank percentile. Values are interpreted as minutes.</p><button type="button" id="resetStats">Reset example</button></div></section>
+<section class="chapter"><p class="label">22 · ASSIGNMENT</p><h2>BUILD A RESPONSIVE HOSPITAL ANALYTICS DASHBOARD</h2><p>Use fictional data only. Build these KPI cards: total patients, appointments, completed, cancelled, revenue and bed occupancy. Add monthly revenue line chart, department bar chart, appointment status donut, waiting-time histogram, date/department/doctor/status filters, PostgreSQL aggregation endpoints, freshness indicators, role-based access and unit tests for statistics.</p><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project> Define metric contracts, denominators, currencies and time-zone rules.</label><label class="homework-item"><input type="checkbox" data-project> Build KPI cards and responsive bar, line, donut and histogram charts.</label><label class="homework-item"><input type="checkbox" data-project> Add date, department, doctor and status filters.</label><label class="homework-item"><input type="checkbox" data-project> Implement secure SQL aggregation and backend authorization.</label><label class="homework-item"><input type="checkbox" data-project> Add freshness, loading, empty, error and stale-data states.</label><label class="homework-item"><input type="checkbox" data-project> Test statistics, edge cases, privacy and mobile layouts.</label></div><div class="project-progress"><strong id="projectCount">0 / 6 completed</strong><div class="progress-track"><span id="projectBar"></span></div><button type="button" id="resetProject">Reset checklist</button></div></section>
+<section class="chapter"><p class="label">23 · LESSON 082 QUIZ</p><h2>CHECK YOUR UNDERSTANDING</h2><p id="quizProgress" class="quiz-progress">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="b"><b>1. Which chart is usually best for a trend over time?</b><label><input type="radio" name="q1" value="a"> Pie chart</label><label><input type="radio" name="q1" value="b"> Line chart</label><label><input type="radio" name="q1" value="c"> Donut chart</label><label><input type="radio" name="q1" value="d"> Treemap</label></div>
+<div class="question" data-answer="b"><b>2. What does Array.reduce() do?</b><label><input type="radio" name="q2" value="a"> Sorts an array</label><label><input type="radio" name="q2" value="b"> Accumulates values into a result</label><label><input type="radio" name="q2" value="c"> Deletes duplicates</label><label><input type="radio" name="q2" value="d"> Creates a chart</label></div>
+<div class="question" data-answer="b"><b>3. What is the median?</b><label><input type="radio" name="q3" value="a"> Largest number</label><label><input type="radio" name="q3" value="b"> Middle sorted value</label><label><input type="radio" name="q3" value="c"> Sum of values</label><label><input type="radio" name="q3" value="d"> Most frequent value</label></div>
+<div class="question" data-answer="b"><b>4. Which measure is more resistant to extreme values?</b><label><input type="radio" name="q4" value="a"> Mean</label><label><input type="radio" name="q4" value="b"> Median</label><label><input type="radio" name="q4" value="c"> Variance</label><label><input type="radio" name="q4" value="d"> Range</label></div>
+<div class="question" data-answer="a"><b>5. What does standard deviation measure?</b><label><input type="radio" name="q5" value="a"> Data spread around the mean</label><label><input type="radio" name="q5" value="b"> Total revenue</label><label><input type="radio" name="q5" value="c"> Database rows</label><label><input type="radio" name="q5" value="d"> Chart width</label></div>
+<div class="question" data-answer="a"><b>6. What does P90 describe?</b><label><input type="radio" name="q6" value="a"> A threshold at or below which about 90% of values fall</label><label><input type="radio" name="q6" value="b"> 90% identical values</label><label><input type="radio" name="q6" value="c"> 90% missing data</label><label><input type="radio" name="q6" value="d"> Average of 90 values</label></div>
+<div class="question" data-answer="b"><b>7. Where should large-scale aggregation usually happen?</b><label><input type="radio" name="q7" value="a"> Only CSS</label><label><input type="radio" name="q7" value="b"> Backend/database</label><label><input type="radio" name="q7" value="c"> HTML only</label><label><input type="radio" name="q7" value="d"> Image files</label></div>
+<div class="question" data-answer="b"><b>8. What is correlation?</b><label><input type="radio" name="q8" value="a"> Proof of causation</label><label><input type="radio" name="q8" value="b"> A measure of relationship between variables</label><label><input type="radio" name="q8" value="c"> A database index</label><label><input type="radio" name="q8" value="d"> A chart type</label></div>
+<div class="question" data-answer="a"><b>9. What is a moving average used for?</b><label><input type="radio" name="q9" value="a"> Smoothing short-term variation</label><label><input type="radio" name="q9" value="b"> Encrypting data</label><label><input type="radio" name="q9" value="c"> Removing all missing values</label><label><input type="radio" name="q9" value="d"> Increasing upload speed</label></div>
+<div class="question" data-answer="b"><b>10. Why must a dashboard show its reporting period?</b><label><input type="radio" name="q10" value="a"> Decoration</label><label><input type="radio" name="q10" value="b"> To make metrics interpretable</label><label><input type="radio" name="q10" value="c"> To increase colors</label><label><input type="radio" name="q10" value="d"> To reduce CSS</label></div>
+<button class="submit-quiz" type="submit">Check answers</button><p id="quizResult" class="quiz-result" role="status" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">24 · WHAT YOU LEARNED</p><h2>TURN DATA INTO DECISIONS</h2><p>You learned JavaScript aggregation, mean/median/mode, variance, standard deviation, percentiles, React charts, revenue growth, real-time updates, date filters, SQL aggregation, KPIs, correlation, moving averages, freshness, dashboard privacy and calculation testing.</p><p><b>Engineering principle:</b> A trustworthy chart begins with a trustworthy metric definition, correct aggregation and clear context.</p></section>
+<nav class="lesson-navigation"><a href="lesson-081.html">← Previous: Lesson 081</a><a href="lesson-083.html">Next: Lesson 083 →</a><a href="../campus.html">Back to Campus</a></nav>
+</main></body></html>
