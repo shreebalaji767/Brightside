@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 074: advanced frontend testing, Vitest, React Testing Library, MSW, Playwright, accessibility, visual regression, performance, load testing and CI quality gates.">
+<title>Lesson 074 — Frontend Testing & Quality Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-074.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-074.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-073.html">Lesson 073</a><a href="#project">Project</a><a href="#exam">Final exam</a></nav></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 074 · ADVANCED FRONTEND TESTING & QUALITY</p><h1>Find the bugs <em>before users do.</em></h1><p class="subtitle">Test React behavior, mock APIs, automate browser workflows, measure performance, verify accessibility, and make quality checks part of every deployment.</p><div class="lesson-meta"><span>Advanced Level</span><span>JavaScript + React + Mathematics</span></div></section>
+
+<section class="chapter"><p class="label">PART 01 · WHY TESTING MATTERS</p><h2>TEST THE BEHAVIOR, NOT JUST THE SCREEN</h2><p>A patient registration screen may look correct while accepting invalid phone numbers, creating duplicate records, hiding a server failure, or exposing an administrator page to the wrong role. Software testing systematically checks expected behavior and failure conditions before release.</p><div class="architecture"><div class="arch-node">END-TO-END · Complete user journey in a real browser</div><div class="arch-node">INTEGRATION · Multiple modules working together</div><div class="arch-node">UNIT · Small functions and isolated behavior</div></div><table class="lesson-table"><thead><tr><th>Level</th><th>Example</th><th>Typical speed</th></tr></thead><tbody><tr><td>Unit</td><td>Billing total, date validation, permission helper</td><td>Fast</td></tr><tr><td>Integration</td><td>React form + validation + mocked API</td><td>Moderate</td></tr><tr><td>End-to-end</td><td>Sign in, register patient, verify confirmation</td><td>Slower</td></tr></tbody></table><p>Use many focused unit tests, a useful middle layer of integration tests, and fewer high-value E2E workflows. No single test layer is enough.</p></section>
+
+<section class="chapter"><p class="label">PART 02 · QUALITY MATHEMATICS</p><h2>COVERAGE IS A SIGNAL, NOT A GUARANTEE</h2><p>If tests execute 80 of 100 statements, statement coverage is 80%. A line can execute without its result being checked, so coverage does not prove correctness.</p><div class="formula">Coverage = (Executed statements ÷ Total statements) × 100</div><div class="metric-grid"><div><span>Executed</span><strong>80</strong></div><div><span>Total</span><strong>100</strong></div><div><span>Coverage</span><strong>80%</strong></div></div><h3>Coverage types</h3><table class="lesson-table"><thead><tr><th>Type</th><th>Measures</th></tr></thead><tbody><tr><td>Statement</td><td>Executable statements run</td></tr><tr><td>Branch</td><td>Decision outcomes taken (true and false)</td></tr><tr><td>Function</td><td>Functions invoked</td></tr><tr><td>Line</td><td>Source lines executed</td></tr></tbody></table><pre><code>function getPatientStatus(age) {
+  if (age >= 18) return "Adult";
+  return "Minor";
+}
+
+// Exercise both branches:
+getPatientStatus(25); // Adult
+getPatientStatus(12); // Minor</code></pre><p>Testing only age 25 leaves the minor branch untested. Include boundary values such as 17, 18 and 19, not just typical examples.</p></section>
+
+<section class="chapter"><p class="label">PART 03 · VITEST SETUP</p><h2>FAST UNIT TESTS WITH VITEST</h2><p><b>Vitest</b> is a JavaScript and TypeScript test runner designed to work especially well with Vite projects. Install it with <code>npm install -D vitest</code>.</p><pre><code>// vite.config.js
+import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: "node"
+  }
+});</code></pre><pre><code>// package.json scripts
+{
+  "scripts": {
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  }
+}</code></pre><p>Use <code>vitest</code> while developing for watch mode and <code>vitest run</code> for a deterministic one-shot CI run. Add a coverage provider when configuring coverage reporting.</p></section>
+
+<section class="chapter"><p class="label">PART 04 · UNIT TESTING</p><h2>TEST FUNCTIONS AND EDGE CASES</h2><p>Keep business calculations in small pure functions where possible. They are easy to test because the same input should produce the same output.</p><pre><code>// src/utils/calculations.js
+export function calculateTotal(price, quantity) {
+  if (!Number.isFinite(price) || !Number.isFinite(quantity) ||
+      price < 0 || quantity < 0) {
+    throw new Error("Values must be finite and nonnegative");
+  }
+  return price * quantity;
+}</code></pre><pre><code>// src/utils/calculations.test.js
+import { describe, it, expect } from "vitest";
+import { calculateTotal } from "./calculations";
+
+describe("calculateTotal", () => {
+  it("multiplies price and quantity", () => {
+    expect(calculateTotal(100, 3)).toBe(300);
+  });
+
+  it("supports zero quantity", () => {
+    expect(calculateTotal(100, 0)).toBe(0);
+  });
+
+  it("rejects negative values", () => {
+    expect(() => calculateTotal(-1, 2))
+      .toThrow("Values must be finite and nonnegative");
+  });
+});</code></pre><table class="lesson-table"><thead><tr><th>API</th><th>Purpose</th></tr></thead><tbody><tr><td><code>describe()</code></td><td>Groups related tests</td></tr><tr><td><code>it()</code> / <code>test()</code></td><td>Defines one test case</td></tr><tr><td><code>expect()</code></td><td>Starts an assertion</td></tr><tr><td><code>toBe()</code></td><td>Checks primitive equality</td></tr><tr><td><code>toThrow()</code></td><td>Checks expected errors</td></tr></tbody></table><p>Also test nulls, empty values, very large inputs, decimal precision and invalid types wherever those inputs are possible.</p></section>
+
+<section class="chapter"><p class="label">PART 05 · REACT COMPONENT TESTING</p><h2>TEST WHAT THE USER CAN DO</h2><p>React Testing Library encourages tests that interact with the rendered interface instead of depending on component internals. Install <code>npm install -D @testing-library/react @testing-library/dom @testing-library/jest-dom @testing-library/user-event jsdom</code>.</p><pre><code>// vite.config.js
+test: {
+  environment: "jsdom",
+  setupFiles: ["./src/test/setup.js"]
+}
+
+// src/test/setup.js
+import "@testing-library/jest-dom/vitest";</code></pre><pre><code>// AppointmentCounter.jsx
+import { useState } from "react";
+
+export function AppointmentCounter() {
+  const [count, setCount] = useState(0);
+  return (
+    &lt;section&gt;
+      &lt;h2&gt;Appointments: {count}&lt;/h2&gt;
+      &lt;button onClick={() => setCount(n => n + 1)}&gt;
+        Add Appointment
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}</code></pre><pre><code>// AppointmentCounter.test.jsx
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { it, expect } from "vitest";
+import { AppointmentCounter } from "./AppointmentCounter";
+
+it("increments when the user clicks the button", async () => {
+  const user = userEvent.setup();
+  render(&lt;AppointmentCounter /&gt;);
+  await user.click(screen.getByRole("button", {
+    name: "Add Appointment"
+  }));
+  expect(screen.getByText("Appointments: 1"))
+    .toBeInTheDocument();
+});</code></pre><p>Prefer <code>getByRole()</code>, <code>getByLabelText()</code> and visible text. A selector such as <code>querySelector(".blue-button")</code> tests a CSS implementation detail rather than an accessible user-facing control.</p></section>
+
+<section class="chapter"><p class="label">PART 06 · FORM VALIDATION</p><h2>TEST BOTH ACCEPTANCE AND REJECTION</h2><p>A registration form should reject blank or malformed values and submit normalized valid values. Mock the save callback so no real patient record is created.</p><pre><code>import { useState } from "react";
+
+export function PatientForm({ onSave }) {
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+
+  function submit(event) {
+    event.preventDefault();
+    if (name.trim().length < 2) {
+      setError("Enter a valid patient name");
+      return;
+    }
+    setError("");
+    onSave({ name: name.trim() });
+  }
+
+  return (
+    &lt;form onSubmit={submit}&gt;
+      &lt;label htmlFor="patient-name"&gt;Patient name&lt;/label&gt;
+      &lt;input id="patient-name" value={name}
+        onChange={event => setName(event.target.value)} /&gt;
+      {error &amp;&amp; &lt;p role="alert"&gt;{error}&lt;/p&gt;}
+      &lt;button type="submit"&gt;Register Patient&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre><pre><code>import { vi, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { PatientForm } from "./PatientForm";
+
+it("does not save an empty name", async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn();
+  render(&lt;PatientForm onSave={onSave} /&gt;);
+  await user.click(screen.getByRole("button", {
+    name: "Register Patient"
+  }));
+  expect(screen.getByRole("alert"))
+    .toHaveTextContent("Enter a valid patient name");
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+it("saves a trimmed valid name", async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn();
+  render(&lt;PatientForm onSave={onSave} /&gt;);
+  await user.type(screen.getByLabelText("Patient name"),
+    "  Aarav Sharma  ");
+  await user.click(screen.getByRole("button", {
+    name: "Register Patient"
+  }));
+  expect(onSave).toHaveBeenCalledWith({ name: "Aarav Sharma" });
+});</code></pre><p>Frontend validation improves usability; the backend must independently validate, authorize and enforce uniqueness. Never rely on client-side checks as a security boundary.</p></section>
+
+<section class="chapter"><p class="label">PART 07 · MOCK NETWORKS</p><h2>CONTROL API RESPONSES WITH MSW</h2><p>Mock Service Worker (MSW) intercepts requests at the network boundary, allowing tests to exercise the real request code with predictable success and failure responses. Install <code>npm install -D msw</code>.</p><pre><code>// src/test/handlers.js
+import { http, HttpResponse } from "msw";
+
+export const handlers = [
+  http.get("/api/patients", () =>
+    HttpResponse.json({
+      items: [
+        { id: "P1001", name: "Aarav Sharma" },
+        { id: "P1002", name: "Meera Verma" }
+      ],
+      total: 2
+    })
+  )
+];</code></pre><pre><code>// src/test/server.js
+import { setupServer } from "msw/node";
+import { handlers } from "./handlers";
+
+export const server = setupServer(...handlers);
+
+// Add to Vitest setup file:
+import { beforeAll, afterEach, afterAll } from "vitest";
+import { server } from "./server";
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());</code></pre><pre><code>// Override one request to simulate an outage
+server.use(
+  http.get("/api/patients", () =>
+    HttpResponse.json(
+      { message: "Server unavailable" },
+      { status: 503 }
+    )
+  )
+);</code></pre><p>Test loading, empty, success, validation and server-error states. Reset handlers after each test so one test cannot leak behavior into another. Use synthetic fixtures only.</p></section>
+
+<section class="chapter"><p class="label">PART 08 · BROWSER AUTOMATION</p><h2>END-TO-END TESTING WITH PLAYWRIGHT</h2><p>Playwright launches real browser engines and automates complete workflows. Install <code>npm install -D @playwright/test</code>, then <code>npx playwright install</code>.</p><pre><code>// playwright.config.js
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./e2e",
+  use: {
+    baseURL: "http://127.0.0.1:5173",
+    trace: "retain-on-failure"
+  },
+  webServer: {
+    command: "npm run dev -- --host 127.0.0.1",
+    url: "http://127.0.0.1:5173",
+    reuseExistingServer: !process.env.CI
+  }
+});</code></pre><pre><code>// e2e/patient-registration.spec.js
+import { test, expect } from "@playwright/test";
+
+test("patient registration workflow", async ({ page }) => {
+  await page.goto("/patients/new");
+  await page.getByLabel("Patient name").fill("Aarav Sharma");
+  await page.getByLabel("Age").fill("35");
+  await page.getByRole("button", {
+    name: "Register Patient"
+  }).click();
+  await expect(page.getByText("Registration successful"))
+    .toBeVisible();
+});</code></pre><p>Run against a dedicated test backend or controlled mock responses. Never point automated tests at live hospital records or production payment endpoints.</p><h3>Responsive browser checks</h3><pre><code>test("dashboard fits a mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", {
+    name: "Dashboard"
+  })).toBeVisible();
+});</code></pre><p>Include mobile, tablet, laptop and wide desktop viewports. Check that navigation, forms, dialogs and tables remain usable—not merely visible.</p></section>
+
+<section class="chapter"><p class="label">PART 09 · API CONTRACT TESTING</p><h2>VERIFY THE SHAPE OF DATA</h2><p>An API contract documents the expected request, response, status codes and error behavior. OpenAPI, JSON Schema and consumer-driven contract tests help detect breaking changes between frontend and backend.</p><pre><code>import { z } from "zod";
+
+const patientSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(["Registered", "Waiting", "Completed"])
+});
+
+const result = patientSchema.safeParse(apiResponse);
+
+if (!result.success) {
+  console.error(result.error.issues);
+} else {
+  console.log("Response shape is valid");
+}</code></pre><p>Schema validation checks structure and types; it does not prove that a record is authentic, current, authorized or clinically correct. Avoid logging sensitive payloads in test output.</p></section>
+
+<section class="chapter"><p class="label">PART 10 · ACCESSIBILITY TESTING</p><h2>MAKE THE INTERFACE OPERABLE BY EVERYONE</h2><p>Check semantic HTML, labels, keyboard operation, visible focus, contrast, meaningful headings, error announcements and alternative text. A placeholder is not a substitute for a persistent label.</p><pre><code>// Better than an unlabeled placeholder-only field
+&lt;label htmlFor="patient-name"&gt;Patient name&lt;/label&gt;
+&lt;input id="patient-name" name="patientName" /&gt;</code></pre><table class="lesson-table"><thead><tr><th>Check</th><th>What to verify</th></tr></thead><tbody><tr><td>Labels</td><td>Every form control has an accessible name</td></tr><tr><td>Keyboard</td><td>All actions work without a mouse</td></tr><tr><td>Focus</td><td>Visible focus and sensible focus order</td></tr><tr><td>Contrast</td><td>Text and controls remain distinguishable</td></tr><tr><td>Semantics</td><td>Headings, buttons, landmarks and tables are meaningful</td></tr><tr><td>Errors</td><td>Errors are associated with fields and announced</td></tr><tr><td>Images</td><td>Informative images have useful alt text</td></tr></tbody></table><p>Automated tools detect only a subset of issues. Manually test keyboard-only navigation and representative screen-reader workflows.</p></section>
+
+<section class="chapter"><p class="label">PART 11 · VISUAL REGRESSION</p><h2>COMPARE APPROVED SCREENSHOTS</h2><p>Visual regression tests catch clipped text, shifted dialogs, broken spacing and unexpected responsive changes that functional assertions may miss.</p><pre><code>import { test, expect } from "@playwright/test";
+
+test("dashboard visual baseline", async ({ page }) => {
+  await page.goto("/dashboard");
+  await expect(page).toHaveScreenshot("dashboard.png");
+});</code></pre><p>Create and review baseline snapshots intentionally. Stabilize fonts, browser versions, animations, time-dependent content and test data to reduce flaky comparisons. A changed screenshot is a review signal, not automatically a bug.</p></section>
+
+<section class="chapter"><p class="label">PART 12 · PERFORMANCE TESTING</p><h2>MEASURE REAL USER EXPERIENCE</h2><p>Measure page loading, API latency, interaction responsiveness, JavaScript execution, memory use and rendering. A single timing run is noisy; repeat measurements under controlled conditions.</p><pre><code>const start = performance.now();
+
+const result = Array.from(
+  { length: 100000 },
+  (_, index) => index * 2
+);
+
+const elapsed = performance.now() - start;
+console.log("Execution time:", elapsed.toFixed(2), "ms");</code></pre><table class="lesson-table"><thead><tr><th>Core Web Vital</th><th>Measures</th><th>Good target</th></tr></thead><tbody><tr><td>LCP</td><td>Loading performance</td><td>≤ 2.5 seconds</td></tr><tr><td>INP</td><td>Interaction responsiveness</td><td>≤ 200 ms</td></tr><tr><td>CLS</td><td>Visual stability</td><td>≤ 0.1</td></tr></tbody></table><p>These are field assessment thresholds at the 75th percentile, not a promise for every device or network. Measure real-user data as well as lab runs.</p></section>
+
+<section class="chapter"><p class="label">PART 13 · LOAD TESTING</p><h2>TEST CAPACITY IN AN ISOLATED ENVIRONMENT</h2><p>Load testing explores how a service behaves as concurrent users and request rates increase. Tools include k6, Apache JMeter and Artillery.</p><pre><code>// load-test.js — k6
+import http from "k6/http";
+import { check, sleep } from "k6";
+
+export const options = {
+  vus: 50,
+  duration: "30s"
+};
+
+export default function () {
+  const response = http.get("http://127.0.0.1:3000/api/health");
+  check(response, {
+    "status is 200": result => result.status === 200
+  });
+  sleep(1);
+}</code></pre><p>Run <code>k6 run load-test.js</code>. This example targets a health endpoint. Define traffic profiles, test data, safety limits and stop conditions before testing a real system. Never load-test production without explicit authorization and a controlled plan.</p></section>
+
+<section class="chapter"><p class="label">PART 14 · QUALITY METRICS</p><h2>INTERPRET THE NUMBERS CAREFULLY</h2><div class="formula">Defect density = (Defects ÷ Lines of code) × 1,000</div><p>40 identified defects across 20,000 lines gives 2 defects per 1,000 lines. This helps compare trends, but ignores severity, complexity and user impact.</p><div class="formula">Pass rate = (Passed tests ÷ Total tests) × 100</div><p>475 passing tests out of 500 gives 95%. A release can still be unsafe if the failed tests involve patient registration, permissions or billing.</p><div class="formula">Workflow reliability = p₁ × p₂ × … × pₙ</div><p>Four independent stages each succeeding with probability 0.99 produce 0.99⁴ = 96.06% end-to-end success. Independence is a simplifying assumption; failures can be correlated.</p><div class="formula">MTTR = Total repair time ÷ Number of incidents</div><p>Incidents repaired in 20, 40 and 60 minutes give an average MTTR of 40 minutes. Define consistently whether the metric measures repair, recovery or restoration.</p><div class="calculator"><h3>Interactive quality calculator</h3><div class="calc-grid"><label>Tests passed<input id="passed" type="number" min="0" value="475"></label><label>Total tests<input id="totalTests" type="number" min="1" value="500"></label><label>Defects found<input id="defects" type="number" min="0" value="40"></label><label>Lines of code<input id="lines" type="number" min="1" value="20000"></label><label>Repair minutes, comma-separated<input id="repairTimes" type="text" value="20,40,60"></label><label>Stage success probability (%)<input id="stageProbability" type="number" min="0" max="100" step="0.1" value="99"></label><label>Number of stages<input id="stageCount" type="number" min="1" max="100" value="4"></label></div><div class="calc-results"><div><span>Test pass rate</span><strong id="passOutput">95.00%</strong></div><div><span>Defect density / 1,000 LOC</span><strong id="defectOutput">2.00</strong></div><div><span>Mean repair time</span><strong id="mttrOutput">40.00 min</strong></div><div><span>Workflow success</span><strong id="reliabilityOutput">96.06%</strong></div></div><p class="calc-note" id="calcStatus" aria-live="polite">Illustrative metrics only. Interpret them alongside severity, risk and user impact.</p></div></section>
+
+<section class="chapter"><p class="label">PART 15 · CI QUALITY GATES</p><h2>RUN CHECKS ON EVERY CHANGE</h2><p>Continuous integration can install dependencies, lint, run tests and build the application before code is merged or deployed.</p><pre><code># .github/workflows/frontend-ci.yml
+name: Frontend Quality Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:run
+      - run: npm run build</code></pre><p>This starter assumes the project has the corresponding npm scripts and lockfile. Add Playwright browser installation and E2E execution in a separate job or after starting a built preview server. Configure branch protection so required checks must pass before merge.</p></section>
+
+<section class="chapter"><p class="label">PART 16 · HOSPITAL TEST STRATEGY</p><h2>CHOOSE TESTS BY RISK</h2><table class="lesson-table"><thead><tr><th>Feature</th><th>Unit</th><th>Integration</th><th>E2E</th></tr></thead><tbody><tr><td>Patient registration</td><td>Validation rules</td><td>Form + API</td><td>Complete registration</td></tr><tr><td>Appointments</td><td>Date and slot rules</td><td>API + persistence</td><td>Book and verify slot</td></tr><tr><td>Billing</td><td>Calculations</td><td>Payment adapter</td><td>Invoice workflow</td></tr><tr><td>Pharmacy</td><td>Stock calculations</td><td>Inventory API</td><td>Dispensing workflow</td></tr><tr><td>Authentication</td><td>Token helpers</td><td>Login API</td><td>Login and logout</td></tr><tr><td>Permissions</td><td>Policy logic</td><td>Protected API</td><td>Role-based access</td></tr></tbody></table><p>Include unauthorized access, duplicate submissions, concurrent edits, network and database failures, invalid input, audit events, data leakage and recovery after interruption. Use synthetic records and isolated test accounts.</p></section>
+
+<section class="chapter"><p class="label">PART 17 · ADVANCED TESTING</p><h2>PROPERTY-BASED AND MUTATION TESTING</h2><h3>Property-based testing</h3><p>Instead of checking only a few hand-picked examples, property-based testing generates many inputs and checks a general rule. Install <code>npm install -D fast-check</code>.</p><pre><code>import { test, expect } from "vitest";
+import fc from "fast-check";
+import { calculateTotal } from "./calculations";
+
+test("nonnegative inputs produce a nonnegative total", () => {
+  fc.assert(
+    fc.property(fc.nat(), fc.nat(), (price, quantity) => {
+      expect(calculateTotal(price, quantity))
+        .toBeGreaterThanOrEqual(0);
+    })
+  );
+});</code></pre><p>Generated tests can reveal edge cases that were not anticipated. Keep generators within the domain your function is designed to support.</p><h3>Mutation testing</h3><p>Mutation tools deliberately alter code—for example, changing multiplication to addition—and rerun tests. If the suite still passes, it may not detect that defect.</p><div class="formula">Mutation score = (Killed valid mutants ÷ Valid mutants) × 100</div><p>A killed mutant is detected by at least one test. Some mutants are equivalent to the original behavior and should be excluded from the denominator. Mutation testing can be computationally expensive.</p></section>
+
+<section class="chapter" id="project"><p class="label">PART 18 · PRACTICAL ASSIGNMENT</p><h2>BUILD A TESTED HOSPITAL FRONTEND</h2><p>Complete each engineering deliverable. Use synthetic records only; integration and E2E tests must use a dedicated test environment, never live patient data.</p><div class="homework-list">
+<label class="homework-item"><input type="checkbox" data-project><span><b>01 · Configure Vitest</b><br>Set up React Testing Library, jsdom and a reusable test setup file.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>02 · Test billing calculations</b><br>Cover normal values, zero, invalid values and rounding boundaries.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>03 · Validate patient registration</b><br>Test empty, malformed, boundary and valid form submissions.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>04 · Test appointment components</b><br>Check available slots, unavailable slots and duplicate-click behavior.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>05 · Mock APIs with MSW</b><br>Cover success, empty, loading, network and HTTP error states.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>06 · Build a Playwright workflow</b><br>Automate patient registration against synthetic test data.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>07 · Test mobile layouts</b><br>Verify dashboard behavior at mobile, tablet and desktop widths.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>08 · Run an accessibility audit</b><br>Check labels, keyboard flow, focus, contrast and error announcements.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>09 · Add CI quality gates</b><br>Run lint, tests and build automatically with GitHub Actions.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>10 · Measure coverage</b><br>Review statement, branch and function coverage without chasing 100% blindly.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>11 · Test duplicate submissions</b><br>Verify idempotency and concurrency handling at the backend boundary.</span></label>
+<label class="homework-item"><input type="checkbox" data-project><span><b>12 · Review failure recovery</b><br>Test authorization, audit logs, network loss and safe retry behavior.</span></label>
+</div><div class="project-progress"><strong id="projectCount">0 / 12 completed</strong><button type="button" class="reset-homework" id="resetProject">Reset checklist</button></div><div class="progress-track"><span id="projectBar"></span></div></section>
+
+<section class="chapter" id="exam"><p class="label">FINAL EXAM · 10 QUESTIONS</p><h2>TEST YOUR QUALITY ENGINEERING KNOWLEDGE</h2><p>Answer all ten questions. You need at least 7 correct answers to pass.</p><form class="exam-form" id="examForm">
+<div class="question" data-answer="b"><strong>1. Which test checks one small function?</strong><label><input type="radio" name="q1" value="a"> End-to-end</label><label><input type="radio" name="q1" value="b"> Unit</label><label><input type="radio" name="q1" value="c"> Load</label><label><input type="radio" name="q1" value="d"> Visual regression</label></div>
+<div class="question" data-answer="a"><strong>2. Which framework works especially well with Vite?</strong><label><input type="radio" name="q2" value="a"> Vitest</label><label><input type="radio" name="q2" value="b"> JMeter</label><label><input type="radio" name="q2" value="c"> Docker</label><label><input type="radio" name="q2" value="d"> PostgreSQL</label></div>
+<div class="question" data-answer="b"><strong>3. What does React Testing Library emphasize?</strong><label><input type="radio" name="q3" value="a"> Internal implementation</label><label><input type="radio" name="q3" value="b"> User-visible behavior</label><label><input type="radio" name="q3" value="c"> Database indexes</label><label><input type="radio" name="q3" value="d"> Server deployment</label></div>
+<div class="question" data-answer="a"><strong>4. What does MSW help you do?</strong><label><input type="radio" name="q4" value="a"> Mock network requests</label><label><input type="radio" name="q4" value="b"> Compress CSS</label><label><input type="radio" name="q4" value="c"> Back up databases</label><label><input type="radio" name="q4" value="d"> Deploy apps</label></div>
+<div class="question" data-answer="a"><strong>5. Which tool automates browser E2E tests?</strong><label><input type="radio" name="q5" value="a"> Playwright</label><label><input type="radio" name="q5" value="b"> Zod</label><label><input type="radio" name="q5" value="c"> Dexie</label><label><input type="radio" name="q5" value="d"> Redux</label></div>
+<div class="question" data-answer="b"><strong>6. What does branch coverage measure?</strong><label><input type="radio" name="q6" value="a"> Database size</label><label><input type="radio" name="q6" value="b"> Decision outcomes executed</label><label><input type="radio" name="q6" value="c"> Network bandwidth</label><label><input type="radio" name="q6" value="d"> Number of components</label></div>
+<div class="question" data-answer="a"><strong>7. What is a visual regression test?</strong><label><input type="radio" name="q7" value="a"> Comparing screenshots with a baseline</label><label><input type="radio" name="q7" value="b"> Testing password hashing</label><label><input type="radio" name="q7" value="c"> Checking database locks</label><label><input type="radio" name="q7" value="d"> Measuring CPU temperature</label></div>
+<div class="question" data-answer="b"><strong>8. What is mutation testing?</strong><label><input type="radio" name="q8" value="a"> Changing test data only</label><label><input type="radio" name="q8" value="b"> Altering code to see whether tests detect it</label><label><input type="radio" name="q8" value="c"> Deleting production records</label><label><input type="radio" name="q8" value="d"> Measuring API latency</label></div>
+<div class="question" data-answer="a"><strong>9. What does MTTR commonly measure?</strong><label><input type="radio" name="q9" value="a"> Mean time to repair or restore</label><label><input type="radio" name="q9" value="b"> Maximum table transfer rate</label><label><input type="radio" name="q9" value="c"> Memory test total ratio</label><label><input type="radio" name="q9" value="d"> Minimum response time</label></div>
+<div class="question" data-answer="b"><strong>10. Does 100% code coverage guarantee bug-free software?</strong><label><input type="radio" name="q10" value="a"> Yes</label><label><input type="radio" name="q10" value="b"> No</label><label><input type="radio" name="q10" value="c"> Only in React</label><label><input type="radio" name="q10" value="d"> Only in TypeScript</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div><p class="exam-result" id="examResult" aria-live="polite">0/10 answered · Pass mark: 7/10</p></form></section>
+
+<section class="next-lesson"><p class="label">LESSON 074 COMPLETE</p><h2>Confidence comes from repeatable evidence.</h2><p>You have covered unit, integration and E2E testing, React Testing Library, MSW, Playwright, API contracts, accessibility, visual regression, performance, load testing, quality metrics, property-based testing, mutation testing and CI quality gates.</p><a class="back-link" href="lesson-073.html">← Lesson 073</a><a class="next-link" href="lesson-075.html">Next: Lesson 075 →</a><p><b>COMING NEXT:</b> Advanced Frontend Accessibility, Design Systems & Universal Responsive Engineering.</p></section>
+</main></body></html>
