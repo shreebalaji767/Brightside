@@ -1,0 +1,240 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Lesson 065: Observability, production monitoring, structured logging, Prometheus, Grafana, OpenTelemetry, tracing, SLOs and incident response."><title>Lesson 065 — Advanced Observability &amp; Production Monitoring | JavaScript University</title><link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-065.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E"><script src="lesson-065.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script></head><body><header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-064.html">Lesson 064</a><a href="#project">Project</a><a href="#exam">Final exam</a></nav></header><main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 065 · ADVANCED OBSERVABILITY &amp; PRODUCTION MONITORING</p><h1>Make production <em>visible.</em></h1><p class="subtitle">See inside your application, find why APIs are slow, trace requests across services and detect failures before users report them. Learn structured logs, metrics, Prometheus, Grafana, OpenTelemetry, SLOs and incident response.</p><div class="lesson-meta"><span>Zero → Advanced</span><span>Node.js + Prometheus + Grafana + OpenTelemetry</span></div></section>
+<section class="chapter"><p class="label">PART 01</p><h2>WHAT IS OBSERVABILITY?</h2><p>Imagine patient registration becomes slow, appointment booking returns HTTP 500 and billing takes 12 seconds. Restarting the server may hide the symptom temporarily, but does not explain the cause: database timeout, connection-pool exhaustion, memory leak, CPU overload, third-party API or blocked event loop.</p><p><strong>Observability</strong> is the ability to understand a system's internal behaviour from the information it produces. Its three pillars are logs (what happened), metrics (how much, how often and how long) and traces (where a request spent its time).</p><div class="architecture"><div class="arch-row"><div class="arch-node"><strong>LOGS</strong><br>Individual events</div><div class="arch-node"><strong>METRICS</strong><br>Measurements over time</div><div class="arch-node"><strong>TRACES</strong><br>Journey across services</div></div></div><table class="lesson-table"><tr><th>Monitoring</th><th>Observability</th></tr><tr><td>Watches known conditions and thresholds</td><td>Helps investigate unexpected behaviour</td></tr><tr><td>Detects that something is wrong</td><td>Helps explain why it is wrong</td></tr></table></section>
+<section class="chapter"><p class="label">PART 02</p><h2>STRUCTURED LOGGING</h2><p>Logs are recorded events. Plain text is difficult to filter at scale. Structured JSON logs can be filtered by level, event, service, environment, request ID and error code.</p><pre><code>console.log(JSON.stringify({
+  timestamp: new Date().toISOString(),
+  level: "error",
+  service: "hospital-api",
+  event: "patient_registration_failed",
+  requestId: "req-test-001",
+  errorCode: "DATABASE_UNAVAILABLE"
+}));</code></pre><p>Common levels: <code>trace</code>, <code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code> and <code>fatal</code>. Use levels intentionally. If every event is critical, monitoring becomes noise.</p><div class="callout"><strong>Privacy:</strong> Never log patient names, medical details, passwords, authentication tokens or payment data. Use synthetic identifiers and redact sensitive fields before telemetry leaves the application.</div></section>
+<section class="chapter"><p class="label">PART 03</p><h2>BUILD A TYPESCRIPT LOGGER</h2><p>Create <code>src/utils/logger.ts</code>. Mature production applications commonly use Pino or Winston instead of expanding a custom logger indefinitely.</p><pre><code>type LogLevel = "info" | "warn" | "error";
+type LogData = {
+  event: string;
+  requestId?: string;
+  errorCode?: string;
+  durationMs?: number;
+};
+
+export function log(level: LogLevel, data: LogData) {
+  const entry = {
+    timestamp: new Date().toISOString(),
+    level,
+    service: "hospital-api",
+    environment: process.env.NODE_ENV ?? "development",
+    ...data
+  };
+  console.log(JSON.stringify(entry));
+}</code></pre><pre><code>log("info", {
+  event: "appointment_created",
+  requestId: "req-test-001"
+});
+log("error", {
+  event: "appointment_creation_failed",
+  requestId: "req-test-002",
+  errorCode: "DATABASE_TIMEOUT"
+});</code></pre><p>Allow-list safe fields. Do not spread arbitrary request bodies or headers into logs.</p></section>
+<section class="chapter"><p class="label">PART 04</p><h2>REQUEST LOGGING AND REQUEST IDS</h2><p>A request ID connects events from one HTTP request. Measure elapsed time with a monotonic clock.</p><pre><code>import type { Request, Response, NextFunction } from "express";
+import { randomUUID } from "node:crypto";
+import { log } from "../utils/logger";
+
+export function requestLogger(
+  req: Request, res: Response, next: NextFunction
+) {
+  const requestId = randomUUID();
+  const startedAt = performance.now();
+  res.setHeader("X-Request-ID", requestId);
+
+  res.on("finish", () => {
+    log("info", {
+      event: "http_request_completed",
+      requestId,
+      durationMs: Number((performance.now() - startedAt).toFixed(2))
+    });
+  });
+  next();
+}</code></pre><p>Register middleware early. A production implementation should safely capture method, normalized route template, status and outcome. Avoid raw URLs as metric labels: IDs and query strings create sensitive, high-cardinality values. Validate incoming correlation IDs from trusted proxies.</p></section>
+<section class="chapter"><p class="label">PART 05</p><h2>METRICS: COUNTERS, GAUGES, HISTOGRAMS</h2><p>Metrics summarize behaviour over time. Examples: <code>http_requests_total</code>, <code>http_request_duration_seconds</code>, <code>database_connections_active</code>, <code>appointment_booking_failures_total</code>.</p><table class="lesson-table"><tr><th>Type</th><th>Behaviour</th><th>Example</th></tr><tr><td>Counter</td><td>Only increases; calculate rates between samples</td><td>Total requests, failed bookings</td></tr><tr><td>Gauge</td><td>Can rise or fall</td><td>Active connections, queue depth, memory</td></tr><tr><td>Histogram</td><td>Observations accumulated into buckets</td><td>Request duration distribution</td></tr><tr><td>Summary</td><td>Statistical summaries in the instrumented process</td><td>Latency quantiles, depending on library</td></tr></table><p>Histograms are often easier to aggregate across multiple servers than client-side summary quantiles.</p></section>
+<section class="chapter"><p class="label">PART 06</p><h2>PROMETHEUS INSTRUMENTATION</h2><p>Prometheus commonly uses a pull model: it periodically scrapes an application's metrics endpoint.</p><pre><code>npm install prom-client</code></pre><pre><code>import client from "prom-client";
+client.collectDefaultMetrics();
+
+export const httpRequestsTotal = new client.Counter({
+  name: "http_requests_total",
+  help: "Total completed HTTP requests",
+  labelNames: ["method", "route", "status"]
+});
+export const httpRequestDuration = new client.Histogram({
+  name: "http_request_duration_seconds",
+  help: "HTTP request duration in seconds",
+  labelNames: ["method", "route", "status"],
+  buckets: [0.05, 0.1, 0.25, 0.5, 1, 2, 5]
+});</code></pre><p>Record metrics after the response finishes. Use route templates such as <code>/patients/:id</code>, never unique paths such as <code>/patients/123</code>.</p><pre><code>const start = process.hrtime.bigint();
+res.on("finish", () => {
+  const seconds =
+    Number(process.hrtime.bigint() - start) / 1_000_000_000;
+  const labels = {
+    method: req.method,
+    route: req.route?.path ?? "unmatched",
+    status: String(res.statusCode)
+  };
+  httpRequestsTotal.inc(labels);
+  httpRequestDuration.observe(labels, seconds);
+});
+
+app.get("/metrics", async (_req, res) => {
+  res.setHeader("Content-Type", client.register.contentType);
+  res.end(await client.register.metrics());
+});</code></pre><p>Protect <code>/metrics</code> with network restrictions or authentication. It should not expose internal operational information publicly by default.</p></section>
+<section class="chapter"><p class="label">PART 07</p><h2>PROMQL: QUERY METRICS</h2><pre><code># Requests per second over five minutes
+rate(http_requests_total[5m])
+
+# HTTP 5xx responses per second
+sum(rate(http_requests_total{status=~"5.."}[5m]))
+
+# HTTP 5xx percentage
+100 *
+sum(rate(http_requests_total{status=~"5.."}[5m]))
+/
+clamp_min(sum(rate(http_requests_total[5m])), 1e-9)
+
+# Estimated P95 from histogram buckets
+histogram_quantile(
+  0.95,
+  sum by (le) (
+    rate(http_request_duration_seconds_bucket[5m])
+  )
+)</code></pre><p>Error-rate queries assume the counter includes all completed requests and consistent labels. For low traffic, pair percentage alerts with a minimum request-volume condition.</p></section>
+<section class="chapter"><p class="label">PART 08</p><h2>GRAFANA DASHBOARDS</h2><p>Grafana turns metrics into dashboards and supports exploration and alerting integrations. Build panels that answer operational questions.</p><div class="architecture"><div class="arch-row"><div class="arch-node"><strong>125 req/s</strong><br>Example rate</div><div class="arch-node"><strong>0.4%</strong><br>Example 5xx</div><div class="arch-node"><strong>240 ms</strong><br>Example P95</div><div class="arch-node"><strong>68%</strong><br>Example memory</div></div><p><small>Illustrative values only — not live measurements.</small></p></div><p>Include request rate, error rate, P50/P95/P99 latency, CPU, memory, database connections, query latency, queue depth, deployment version and availability. Link panels to relevant traces and logs.</p></section>
+<section class="chapter"><p class="label">PART 09</p><h2>DISTRIBUTED TRACING</h2><p>A trace represents one request's journey across services. A span represents one operation. Parent-child relationships show nested work.</p><pre><code>Trace: appointment-booking-test-001
+API request                 4000 ms
+  ├── Authentication        100 ms
+  ├── Appointment service   500 ms
+  ├── Database query       3000 ms
+  └── Notification           300 ms</code></pre><p>The database operation is the largest contributor in this example. A trace ID identifies the whole trace; a span ID identifies one operation. Traces help reveal slow dependencies, failures and where time was spent.</p></section>
+<section class="chapter"><p class="label">PART 10</p><h2>OPENTELEMETRY</h2><p>OpenTelemetry provides vendor-neutral APIs, SDKs, semantic conventions and collectors for producing and exporting telemetry. It supports traces, metrics and logs.</p><div class="architecture"><div class="arch-node">Hospital API + instrumentation</div><b>↓</b><div class="arch-node">OpenTelemetry SDK</div><b>↓</b><div class="arch-node">OpenTelemetry Collector</div><div class="arch-row"><div class="arch-node">Metrics backend</div><div class="arch-node">Trace backend</div><div class="arch-node">Log backend</div></div></div><pre><code>npm install @opentelemetry/api
+npm install @opentelemetry/sdk-node
+npm install @opentelemetry/auto-instrumentations-node
+npm install @opentelemetry/exporter-trace-otlp-http</code></pre><pre><code>import { NodeSDK } from "@opentelemetry/sdk-node";
+import { getNodeAutoInstrumentations } from
+  "@opentelemetry/auto-instrumentations-node";
+import { OTLPTraceExporter } from
+  "@opentelemetry/exporter-trace-otlp-http";
+
+const sdk = new NodeSDK({
+  traceExporter: new OTLPTraceExporter({
+    url: "http://localhost:4318/v1/traces"
+  }),
+  instrumentations: [getNodeAutoInstrumentations()]
+});
+sdk.start();</code></pre><p>The endpoint assumes a collector is running there. Initialize instrumentation before importing application modules that need automatic instrumentation. APIs evolve, so verify compatible package versions and current startup/shutdown guidance.</p></section>
+<section class="chapter"><p class="label">PART 11</p><h2>CORRELATE LOGS, METRICS AND TRACES</h2><p>A dashboard shows latency rising; metrics reveal database duration rising; a trace identifies the slow SQL span; correlated logs reveal a timeout. Include trace and span identifiers in logs so investigators can move between views.</p><pre><code>{
+  "event": "database_query_failed",
+  "service": "appointment-service",
+  "trace_id": "synthetic-trace-id",
+  "span_id": "synthetic-span-id",
+  "errorCode": "DATABASE_TIMEOUT"
+}</code></pre><p>Propagate trace context across service boundaries. A request ID, trace ID and span ID are related but not interchangeable.</p></section>
+<section class="chapter"><p class="label">PART 12</p><h2>DATABASE OBSERVABILITY</h2><p>Monitor slow queries, connection-pool saturation, wait time, locks, deadlocks, long transactions, cache hit ratio, replication lag, CPU and storage.</p><pre><code>SELECT *
+FROM appointments
+WHERE doctor_id = 'doctor-test-001';
+
+CREATE INDEX idx_appointments_doctor_id
+ON appointments(doctor_id);
+
+EXPLAIN ANALYZE
+SELECT *
+FROM appointments
+WHERE doctor_id = 'doctor-test-001';</code></pre><p>An index may help depending on query plan, data distribution and workload. <code>EXPLAIN ANALYZE</code> executes the statement; use care with expensive queries and data-modifying statements. Measure before adding indexes.</p></section>
+<section class="chapter"><p class="label">PART 13</p><h2>APM AND ERROR TRACKING</h2><p>Application Performance Monitoring tools combine request monitoring, traces, exception tracking, database analysis, runtime metrics and service maps. Examples include Datadog, New Relic, Sentry and Elastic Observability. Compare cost, privacy, data residency and integrations.</p><pre><code>import type { ErrorRequestHandler } from "express";
+
+export const errorHandler: ErrorRequestHandler =
+  (error, req, res, _next) => {
+    log("error", {
+      event: "unhandled_application_error",
+      requestId: res.getHeader("X-Request-ID")?.toString(),
+      errorCode: "INTERNAL_ERROR"
+    });
+    res.status(500).json({ error: "Internal server error" });
+  };
+
+// Register after routes:
+app.use(errorHandler);</code></pre><p>Preserve appropriate status codes, classify expected errors, capture safe diagnostic context and never return internal stack traces or secrets to clients.</p></section>
+<section class="chapter"><p class="label">PART 14</p><h2>ALERTING WITHOUT ALERT FATIGUE</h2><p>Alerts should represent meaningful conditions requiring action. Include severity, service, impact, runbook and diagnostic context. Group repeated notifications and tune thresholds to traffic and criticality.</p><pre><code>groups:
+  - name: hospital-api-alerts
+    rules:
+      - alert: HighHTTPErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total[5m])), 1e-9)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hospital API error rate is elevated"</code></pre><p>This is simplified. Production rules need minimum traffic, baseline behaviour, impact and routing. Alert fatigue occurs when low-value notifications train responders to ignore alerts.</p></section>
+<section class="chapter"><p class="label">PART 15</p><h2>SLIs, SLOs AND SLAs</h2><table class="lesson-table"><tr><th>Term</th><th>Meaning</th><th>Example</th></tr><tr><td>SLI</td><td>Service Level Indicator: what is measured?</td><td>Successful valid requests / total valid requests</td></tr><tr><td>SLO</td><td>Service Level Objective: what target?</td><td>99.9% successful requests over 30 days</td></tr><tr><td>SLA</td><td>Service Level Agreement: what is formally promised?</td><td>Contractual terms and remedies</td></tr></table><p>An internal SLO may be stricter than an external SLA. Define measurement window, eligible traffic, exclusions and calculation method.</p></section>
+<section class="chapter"><p class="label">PART 16</p><h2>ERROR BUDGETS</h2><p>An error budget is the allowed unreliability under an SLO. For a 99.9% time-based availability objective, the allowed downtime fraction is 0.1%.</p><div class="math-panel"><p>30 days = 30 × 24 × 60 = 43,200 minutes</p><p>Allowed downtime = 43,200 × 0.001</p><strong>43.2 minutes</strong></div><p>If the budget is consumed, teams may pause risky releases and prioritize reliability work. Request-based and time-based SLOs use different denominators and must not be mixed.</p></section>
+<section class="chapter"><p class="label">PART 17</p><h2>INCIDENT RESPONSE</h2><ol><li><strong>Detect:</strong> monitoring identifies abnormal behaviour.</li><li><strong>Triage:</strong> assess severity, scope and user impact.</li><li><strong>Contain:</strong> stop the issue spreading.</li><li><strong>Mitigate:</strong> restore service or reduce impact.</li><li><strong>Investigate:</strong> identify contributing causes.</li><li><strong>Recover:</strong> confirm stable operation.</li><li><strong>Review:</strong> document learning and follow-up actions.</li></ol><table class="lesson-table"><tr><th>Severity</th><th>Illustrative impact</th></tr><tr><td>SEV-1</td><td>Critical service unavailable or serious safety impact</td></tr><tr><td>SEV-2</td><td>Major functionality significantly degraded</td></tr><tr><td>SEV-3</td><td>Limited feature disruption</td></tr><tr><td>SEV-4</td><td>Minor issue without significant user impact</td></tr></table><p>Severity definitions are organization-specific. In hospitals, clinical impact and patient safety can outweigh raw technical metrics.</p></section>
+<section class="chapter"><p class="label">PART 18</p><h2>ROOT CAUSE ANALYSIS: FIVE WHYS</h2><ol><li>Why did booking fail? Database connections were unavailable.</li><li>Why? The connection pool was exhausted.</li><li>Why? A code path failed to release connections.</li><li>Why? An error path skipped cleanup.</li><li>Why was this missed? Failure-path tests and connection metrics were insufficient.</li></ol><p>Write blameless postmortems recording impact, timeline, detection gaps, contributing factors, what worked, and corrective actions with owners and due dates. Improve the system rather than punish an individual.</p></section>
+<section class="chapter"><p class="label">PART 19</p><h2>PERFORMANCE DEBUGGING WITH TRACES</h2><table class="lesson-table"><tr><th>Operation</th><th>Duration</th></tr><tr><td>Authentication</td><td>40 ms</td></tr><tr><td>Validation</td><td>10 ms</td></tr><tr><td>Business logic</td><td>50 ms</td></tr><tr><td>Database query</td><td>2,700 ms</td></tr><tr><td>Serialization</td><td>20 ms</td></tr><tr><td>Other overhead</td><td>180 ms</td></tr></table><p>Total = 3,000 ms. Database share = 2,700 / 3,000 × 100 = <strong>90%</strong>. Optimizing authentication by a few milliseconds barely changes the total. Investigate query plan, indexes, locks and pool pressure first.</p></section>
+<section class="chapter"><p class="label">PART 20</p><h2>NODE.JS RUNTIME MONITORING</h2><p>Monitor RSS, V8 heap, external memory, CPU, garbage collection, active handles, unhandled rejections and event-loop delay.</p><pre><code>const memory = process.memoryUsage();
+console.log({
+  rss: memory.rss,
+  heapTotal: memory.heapTotal,
+  heapUsed: memory.heapUsed,
+  external: memory.external
+});</code></pre><p>RSS is resident process memory; heapTotal is allocated V8 heap; heapUsed is occupied V8 heap; external is memory associated with native objects and buffers.</p><pre><code>import { monitorEventLoopDelay } from "node:perf_hooks";
+
+const histogram = monitorEventLoopDelay({ resolution: 20 });
+histogram.enable();
+
+setInterval(() => {
+  console.log({
+    eventLoopDelayMeanMs: histogram.mean / 1e6,
+    eventLoopDelayP99Ms: histogram.percentile(99) / 1e6
+  });
+  histogram.reset();
+}, 10000);</code></pre><p>Long synchronous JavaScript blocks the event loop. Production collectors need controlled shutdown, export and sensible sampling intervals.</p></section>
+<section class="chapter"><p class="label">PART 21</p><h2>BACKGROUND QUEUE OBSERVABILITY</h2><p>Workers may send appointment reminders, generate invoices, process reports and synchronize external systems. Monitor:</p><pre><code>queue_messages_pending
+queue_processing_duration_seconds
+queue_failed_messages_total
+queue_oldest_message_age_seconds
+worker_active_jobs</code></pre><p>A queue with 50,000 pending notifications harms users even while the HTTP API is healthy. Alert on backlog growth and oldest-message age, not only worker uptime.</p></section>
+<section class="chapter"><p class="label">PART 22</p><h2>SYNTHETIC MONITORING</h2><p>Synthetic monitoring runs controlled checks even when real users are not active. A health endpoint probe is useful but insufficient: the process may be alive while booking or billing is broken.</p><pre><code>const response = await fetch(
+  "https://staging.example.com/health"
+);
+if (!response.ok) {
+  throw new Error("Health check failed");
+}</code></pre><p>Use synthetic test accounts and safe data. Never create real appointments, charges or clinical records in production without an explicitly controlled test procedure.</p></section>
+<section class="chapter"><p class="label">PART 23</p><h2>OBSERVABILITY SECURITY AND PRIVACY</h2><ul><li>Collect only necessary telemetry.</li><li>Redact sensitive fields before export.</li><li>Restrict dashboard, trace and log access by role.</li><li>Encrypt telemetry in transit and at rest.</li><li>Set retention and deletion policies.</li><li>Audit access to sensitive operational data.</li><li>Avoid patient identifiers and unbounded metric labels.</li><li>Protect metrics endpoints and collector interfaces.</li></ul><p>Observability platforms are production systems too. Apply access controls, retention, encryption and audit requirements.</p></section>
+<section class="chapter"><p class="label">PART 24</p><h2>BUILD A LOCAL OBSERVABILITY STACK</h2><p>One possible stack: Node.js API + OpenTelemetry SDK + Collector + Prometheus for metrics + Tempo for traces + Loki for logs + Grafana for dashboards.</p><pre><code>services:
+  prometheus:
+    image: prom/prometheus:&lt;PINNED_VERSION&gt;
+    ports:
+      - "9090:9090"
+  grafana:
+    image: grafana/grafana:&lt;PINNED_VERSION&gt;
+    ports:
+      - "3001:3000"
+  loki:
+    image: grafana/loki:&lt;PINNED_VERSION&gt;
+    ports:
+      - "3100:3100"</code></pre><p>This is a service illustration, not a complete deployment. A functional stack needs config files, volumes, authentication, networking, data sources and collector pipelines. Pin image versions or digests; avoid <code>latest</code> in repeatable production deployments.</p></section>
+<section class="chapter"><p class="label">PART 25</p><h2>RELIABILITY MATHEMATICS</h2><div class="calculator"><label for="sloInput">Availability SLO (%)</label><input id="sloInput" type="number" min="90" max="100" step="0.001" value="99.9"><label for="daysInput">Measurement window (days)</label><input id="daysInput" type="number" min="1" max="365" value="30"><div class="calc-results"><div><span>Allowed downtime</span><strong id="downtimeResult">43.20 min</strong></div><div><span>Failure fraction</span><strong id="failureResult">0.1%</strong></div><div><span>Window</span><strong id="windowResult">30 days</strong></div></div><p class="calc-note">Illustrative time-based availability budget. Request-based SLOs use request counts instead.</p></div><p>Error rate = failed requests / total requests × 100. MTTD = average time to detect. Define whether MTTR means recovery, repair or resolution. Latency improvement = (old − new) / old × 100.</p></section>
+<section class="chapter" id="project"><p class="label">PRACTICAL PROJECT</p><h2>BUILD HOSPITAL OBSERVABILITY</h2><p>Use a dedicated test environment and synthetic records. Track the implementation:</p><div class="project-progress"><strong id="projectCount">0 / 16 completed</strong><div class="progress-track"><span id="projectBar"></span></div></div><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project><span>Implement structured JSON logs</span></label><label class="homework-item"><input type="checkbox" data-project><span>Add request IDs and duration logging</span></label><label class="homework-item"><input type="checkbox" data-project><span>Redact credentials and sensitive fields</span></label><label class="homework-item"><input type="checkbox" data-project><span>Instrument HTTP request counters</span></label><label class="homework-item"><input type="checkbox" data-project><span>Measure request-duration histograms</span></label><label class="homework-item"><input type="checkbox" data-project><span>Expose a protected Prometheus endpoint</span></label><label class="homework-item"><input type="checkbox" data-project><span>Write PromQL rate and error queries</span></label><label class="homework-item"><input type="checkbox" data-project><span>Build a Grafana overview dashboard</span></label><label class="homework-item"><input type="checkbox" data-project><span>Initialize OpenTelemetry before app modules</span></label><label class="homework-item"><input type="checkbox" data-project><span>Export traces through an OTLP collector</span></label><label class="homework-item"><input type="checkbox" data-project><span>Correlate trace IDs with structured logs</span></label><label class="homework-item"><input type="checkbox" data-project><span>Monitor database connections and query latency</span></label><label class="homework-item"><input type="checkbox" data-project><span>Define an availability SLI and SLO</span></label><label class="homework-item"><input type="checkbox" data-project><span>Create actionable alerts and a runbook</span></label><label class="homework-item"><input type="checkbox" data-project><span>Write a blameless incident postmortem</span></label><label class="homework-item"><input type="checkbox" data-project><span>Test dashboard access and retention policies</span></label></div><button class="reset-homework" id="resetProject" type="button">Reset project checklist</button><p>Do not connect this exercise to real patient workflows or production transactions.</p></section>
+<section class="chapter" id="exam"><p class="label">KNOWLEDGE CHECK</p><h2>LESSON 065 — FINAL EXAM</h2><p>Answer all 10 questions. A score of 7/10 passes and records this lesson in your learning progress.</p><form class="exam-form" id="examForm">
+<fieldset class="question" data-answer="1"><legend><strong>1. What are the three pillars of observability?</strong></legend><label><input type="radio" name="q0" value="0"> HTML, CSS, JavaScript</label><label><input type="radio" name="q0" value="1"> Logs, metrics, traces</label><label><input type="radio" name="q0" value="2"> Git, Docker, Kubernetes</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>2. What does a counter do?</strong></legend><label><input type="radio" name="q1" value="0"> Only decreases</label><label><input type="radio" name="q1" value="1"> Increases as events occur</label><label><input type="radio" name="q1" value="2"> Stores screenshots</label></fieldset>
+<fieldset class="question" data-answer="0"><legend><strong>3. What does a distributed trace represent?</strong></legend><label><input type="radio" name="q2" value="0"> A request's journey across operations and services</label><label><input type="radio" name="q2" value="1"> A database password</label><label><input type="radio" name="q2" value="2"> A Docker image</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>4. What does P95 latency represent?</strong></legend><label><input type="radio" name="q3" value="0"> Average response time</label><label><input type="radio" name="q3" value="1"> 95th percentile response time</label><label><input type="radio" name="q3" value="2"> Slowest possible response</label></fieldset>
+<fieldset class="question" data-answer="0"><legend><strong>5. What is OpenTelemetry used for?</strong></legend><label><input type="radio" name="q4" value="0"> Standardized telemetry instrumentation and export</label><label><input type="radio" name="q4" value="1"> Frontend styling</label><label><input type="radio" name="q4" value="2"> Database migrations</label></fieldset>
+<fieldset class="question" data-answer="0"><legend><strong>6. What is an SLO?</strong></legend><label><input type="radio" name="q5" value="0"> A service performance target</label><label><input type="radio" name="q5" value="1"> A database table</label><label><input type="radio" name="q5" value="2"> A deployment script</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>7. What is an error budget?</strong></legend><label><input type="radio" name="q6" value="0"> A software purchase budget</label><label><input type="radio" name="q6" value="1"> Allowed unreliability under an SLO</label><label><input type="radio" name="q6" value="2"> Number of bugs in source code</label></fieldset>
+<fieldset class="question" data-answer="0"><legend><strong>8. What does high cardinality mean in metrics?</strong></legend><label><input type="radio" name="q7" value="0"> Many distinct label combinations</label><label><input type="radio" name="q7" value="1"> Large font size</label><label><input type="radio" name="q7" value="2"> Many Git branches</label></fieldset>
+<fieldset class="question" data-answer="1"><legend><strong>9. What is a primary incident-response objective?</strong></legend><label><input type="radio" name="q8" value="0"> Assign blame</label><label><input type="radio" name="q8" value="1"> Assess impact and contain the incident</label><label><input type="radio" name="q8" value="2"> Delete all logs</label></fieldset>
+<fieldset class="question" data-answer="0"><legend><strong>10. Why protect observability data?</strong></legend><label><input type="radio" name="q9" value="0"> It can contain sensitive operational or personal information</label><label><input type="radio" name="q9" value="1"> It cannot contain useful information</label><label><input type="radio" name="q9" value="2"> It automatically deletes databases</label></fieldset>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div></form><p id="examResult" role="status" aria-live="polite">0/10 answered · Pass mark: 7/10</p></section>
+<section class="chapter"><p class="label">FINAL TAKEAWAYS</p><h2>MAKE PRODUCTION UNDERSTANDABLE</h2><ol><li>Observability vs monitoring.</li><li>Structured logging and request IDs.</li><li>Metrics: counters, gauges, histograms.</li><li>Prometheus and PromQL.</li><li>Grafana dashboards and alerting.</li><li>Distributed traces and context propagation.</li><li>OpenTelemetry instrumentation and collectors.</li><li>Database, APM and runtime monitoring.</li><li>SLIs, SLOs, SLAs and error budgets.</li><li>Incident response, root cause analysis and privacy.</li></ol><div class="callout"><strong>Central principle:</strong> Production should not be a mysterious black box. Measure health, investigate failures and understand behaviour without compromising confidentiality.</div><p><strong>Next lesson — 066: Advanced Performance Engineering &amp; Optimization.</strong> V8, event-loop optimization, memory leaks, CPU profiling, query optimization, caching, Redis, load balancing, CDN, Web Vitals, bundle optimization and scalability mathematics.</p></section><section class="chapter"><p class="label">CONTINUE LEARNING</p><h2>READY FOR LESSON 066?</h2><p><a class="lesson-link" href="lesson-066.html">Next lesson: Advanced Performance Engineering &amp; Optimization ↗</a></p><p><a href="../campus.html#curriculum">Return to the curriculum</a></p></section></main><footer class="lesson-footer"><a href="../index.html">JavaScript University</a> · Learn it. Build it. Observe it.</footer></body></html>
