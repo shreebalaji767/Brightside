@@ -283,3 +283,53 @@ body.landing-page button:focus-visible{
   body.landing-page *::before,
   body.landing-page *::after{transition:none!important;animation:none!important}
 }
+
+
+/* Full-viewport gold treatment: remove pale/blank gaps while keeping the landing page minimal. */
+html:has(body.landing-page),
+body.landing-page{
+  width:100%;
+  min-height:100dvh!important;
+  background:#edca4c!important;
+  background-image:
+    radial-gradient(ellipse at 14% 18%,rgba(255,244,177,.48) 0,rgba(255,244,177,0) 38%),
+    radial-gradient(ellipse at 86% 82%,rgba(190,139,18,.16) 0,rgba(190,139,18,0) 42%),
+    linear-gradient(135deg,#f7df79 0%,#f0d15b 46%,#e5bf43 100%)!important;
+  background-attachment:fixed!important;
+}
+body.landing-page .landing-topbar{
+  background:rgba(246,218,103,.94)!important;
+  border-bottom:1px solid rgba(112,79,7,.2)!important;
+}
+body.landing-page main#top{
+  position:relative;
+  isolation:isolate;
+  background:transparent!important;
+}
+body.landing-page .hero-minimal{
+  position:relative;
+  background:
+    radial-gradient(ellipse at 50% 48%,rgba(255,241,164,.34) 0%,rgba(255,241,164,0) 52%),
+    radial-gradient(ellipse at 0% 100%,rgba(255,230,120,.22) 0%,rgba(255,230,120,0) 44%),
+    linear-gradient(145deg,rgba(247,223,121,.22),rgba(229,190,60,.12))!important;
+}
+body.landing-page .hero-minimal .hero-copy{
+  width:min(980px,100%)!important;
+  padding:clamp(22px,4vw,54px)!important;
+}
+body.landing-page .hero-minimal h1{
+  font-size:clamp(3.6rem,9vw,7.8rem)!important;
+  line-height:.98!important;
+}
+body.landing-page .hero-minimal .hero-lead{
+  max-width:600px!important;
+  color:#49370c!important;
+}
+body.landing-page .hero-minimal .hero-actions .btn-primary{
+  min-height:56px!important;
+  padding-inline:34px!important;
+}
+@media(max-width:650px){
+  body.landing-page .hero-minimal .hero-copy{padding:14px 0!important}
+  body.landing-page .hero-minimal h1{font-size:clamp(3rem,12.5vw,4.6rem)!important}
+}
