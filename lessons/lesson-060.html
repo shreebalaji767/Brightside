@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 060: Clean Architecture, SOLID, dependency injection, repositories, Unit of Work, Domain-Driven Design, CQRS, hexagonal architecture and maintainable hospital systems.">
+<title>Lesson 060 — Advanced Software Architecture & Design Patterns | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-060.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=responsive-v103">
+<link rel="icon" href="../javascript-logo.png?v=logo-20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-060.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt="JavaScript University"><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../campus.html#curriculum">Curriculum</a><a href="lesson-059.html">Lesson 059</a><a href="#project">Architecture project</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
+<main class="wrap" id="top">
+<section class="hero"><p class="kicker">LESSON 060 · ADVANCED SOFTWARE ARCHITECTURE &amp; DESIGN PATTERNS</p><h1>Build systems that stay <em>maintainable.</em></h1><p class="subtitle">Separate business rules from frameworks, databases and external providers. Design a hospital backend that can grow without becoming one giant, tightly coupled Express application.</p><div class="lesson-meta"><span>Beginner → Advanced</span><span>TypeScript + Node.js + Express + Prisma + PostgreSQL</span></div></section>
+<section class="chapter"><p class="label">PART 01</p><h2>WHY SOFTWARE ARCHITECTURE MATTERS</h2><p>A hospital application may begin with patient registration, doctor management, appointments, billing, payments, laboratory reports, pharmacy and authentication. If every feature lives in one giant routes file, a change to billing can unexpectedly break patient registration or authentication.</p><p><strong>Coupling</strong> measures how strongly one component depends on another. High coupling makes changes ripple through the system. Low coupling allows components to change more independently. <strong>Cohesion</strong> measures how closely related the responsibilities inside one component are.</p><div class="callout"><strong>Architecture goal:</strong> low coupling, high cohesion, clear responsibilities, testable components and maintainable code. A patient module should own patient-related functionality, not payment processing, email delivery and laboratory analysis.</div></section>
+<section class="chapter"><p class="label">PART 02</p><h2>THE FOUR MAIN ARCHITECTURE LAYERS</h2><div class="architecture"><div class="arch-node"><strong>PRESENTATION</strong><br>Express routes · Controllers · Middleware<br><small>Receives HTTP requests and returns responses</small></div><b>↓</b><div class="arch-node"><strong>APPLICATION</strong><br>Use cases · Application services<br><small>Coordinates what the system should do</small></div><b>↓</b><div class="arch-node"><strong>DOMAIN</strong><br>Entities · Value objects · Business rules<br><small>Contains core business logic</small></div><b>↓</b><div class="arch-node"><strong>INFRASTRUCTURE</strong><br>Prisma · PostgreSQL · Redis · Email · Payment gateway<br><small>Connects the application to external technologies</small></div></div><h3>Presentation layer</h3><p>Handles HTTP communication, status codes, request parsing and response formatting. It should not contain complicated appointment business rules.</p><pre><code>app.post("/appointments", appointmentController.create);</code></pre><h3>Application layer</h3><p>Coordinates a business workflow and delegates rules to domain objects or services.</p><pre><code>class BookAppointment {
+  async execute(input: BookAppointmentInput) {
+    // Check workflow conditions.
+    // Check doctor availability.
+    // Create appointment.
+    // Return the result.
+  }
+}</code></pre><h3>Domain layer</h3><p>Contains rules that should not need Express or Prisma.</p><pre><code>class Appointment {
+  constructor(
+    public patientId: string,
+    public doctorId: string,
+    public scheduledAt: Date
+  ) {}
+
+  canBeCancelled(now = new Date()): boolean {
+    return this.scheduledAt.getTime() > now.getTime();
+  }
+}</code></pre><h3>Infrastructure layer</h3><p>Implements technical details such as database access, email delivery and payment-provider integration.</p><pre><code>class PrismaAppointmentRepository {
+  // Communicates with PostgreSQL through Prisma.
+}</code></pre><p>The domain should not care whether persistence uses PostgreSQL, MySQL or another technology.</p></section>
+<section class="chapter"><p class="label">PART 03</p><h2>SOLID — FIVE DESIGN PRINCIPLES</h2><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Letter</th><th>Principle</th><th>Main idea</th></tr></thead><tbody><tr><td>S</td><td>Single Responsibility</td><td>One clear responsibility</td></tr><tr><td>O</td><td>Open/Closed</td><td>Extend behavior without constantly modifying stable code</td></tr><tr><td>L</td><td>Liskov Substitution</td><td>Subtypes honor the contract expected of their parent type</td></tr><tr><td>I</td><td>Interface Segregation</td><td>Prefer small, focused interfaces</td></tr><tr><td>D</td><td>Dependency Inversion</td><td>Depend on abstractions, not implementation details</td></tr></tbody></table></div></section>
+<section class="chapter"><p class="label">PART 04</p><h2>S — SINGLE RESPONSIBILITY PRINCIPLE</h2><p>A class should have one primary responsibility and one main reason to change.</p><pre><code>// Too many unrelated responsibilities
+class PatientService {
+  createPatient() {}
+  sendEmail() {}
+  generateInvoice() {}
+  createLabReport() {}
+  exportExcel() {}
+}</code></pre><p>Separate those responsibilities into focused components:</p><pre><code>class PatientService { createPatient() {} }
+class EmailService { sendEmail() {} }
+class InvoiceService { generateInvoice() {} }
+class LabReportService { createReport() {} }</code></pre><p>This makes each component easier to understand, test and change.</p></section>
+<section class="chapter"><p class="label">PART 05</p><h2>O — OPEN/CLOSED PRINCIPLE</h2><p>Software should be open for extension but closed for unnecessary modification. Consider payment processing fees.</p><pre><code>interface PaymentMethod {
+  calculateFee(amount: number): number;
+}
+
+class CardPayment implements PaymentMethod {
+  calculateFee(amount: number) { return amount * 0.02; }
+}
+class UpiPayment implements PaymentMethod {
+  calculateFee(amount: number) { return amount * 0.01; }
+}
+class BankPayment implements PaymentMethod {
+  calculateFee(amount: number) { return amount * 0.005; }
+}
+
+function processPayment(method: PaymentMethod, amount: number) {
+  const fee = method.calculateFee(amount);
+  return { amount, fee, total: amount + fee };
+}</code></pre><p>A new payment method can implement the interface without rewriting the stable <code>processPayment</code> function.</p></section>
+<section class="chapter"><p class="label">PART 06</p><h2>L — LISKOV SUBSTITUTION PRINCIPLE</h2><p>A subtype should be usable wherever its parent contract is expected without breaking expected behavior.</p><pre><code>interface ReportExporter {
+  export(data: string): string;
+}
+
+class PdfExporter implements ReportExporter {
+  export(data: string) { return `PDF: ${data}`; }
+}
+class CsvExporter implements ReportExporter {
+  export(data: string) { return `CSV: ${data}`; }
+}
+
+function generateReport(exporter: ReportExporter) {
+  return exporter.export("Monthly hospital report");
+}</code></pre><p>Either exporter can be supplied. An implementation that unexpectedly rejects valid inputs or violates the contract is a design problem.</p></section>
+<section class="chapter"><p class="label">PART 07</p><h2>I — INTERFACE SEGREGATION PRINCIPLE</h2><p>Do not force a class to implement methods it does not need. A receptionist should not need to implement laboratory analysis or clinical examination methods.</p><pre><code>interface PatientExaminer { examinePatient(): void; }
+interface MedicineDispenser { dispenseMedicine(): void; }
+interface InvoiceProcessor { processInvoice(): void; }
+interface LabAnalyst { analyzeBloodSample(): void; }</code></pre><p>Small interfaces create focused, understandable contracts.</p></section>
+<section class="chapter"><p class="label">PART 08</p><h2>D — DEPENDENCY INVERSION PRINCIPLE</h2><p>High-level business logic should not directly depend on low-level implementation details.</p><pre><code>// Tightly coupled
+class RegisterPatient {
+  private database = new PrismaClient();
+}
+
+// Depend on an abstraction instead
+interface PatientRepository {
+  create(data: PatientInput): Promise<Patient>;
+}
+
+class RegisterPatient {
+  constructor(private patients: PatientRepository) {}
+
+  async execute(data: PatientInput) {
+    return this.patients.create(data);
+  }
+}</code></pre><p>The use case depends on a contract. A PostgreSQL repository, test fake or alternative implementation can satisfy that contract.</p></section>
+<section class="chapter"><p class="label">PART 09</p><h2>DEPENDENCY INJECTION (DI)</h2><p>Dependency Injection means providing a component with the dependencies it needs instead of making it construct those dependencies itself. This is constructor injection:</p><pre><code>interface EmailSender {
+  send(to: string, message: string): Promise<void>;
+}
+
+class SmtpEmailSender implements EmailSender {
+  async send(to: string, message: string) {
+    console.log("Sending email:", to, message);
+  }
+}
+
+class AppointmentNotification {
+  constructor(private emailSender: EmailSender) {}
+
+  async notify(patientEmail: string) {
+    await this.emailSender.send(
+      patientEmail,
+      "Your appointment is confirmed."
+    );
+  }
+}</code></pre><p>The notification workflow depends on an email contract, not SMTP directly. A different provider or fake can be injected for tests.</p></section>
+<section class="chapter"><p class="label">PART 10</p><h2>COMPOSITION ROOT — ASSEMBLE DEPENDENCIES</h2><p>A composition root is the place where application dependencies are constructed and connected.</p><pre><code>src/
+├── app.ts
+├── container.ts
+├── modules/
+│   └── appointments/
+│       ├── appointment.controller.ts
+│       ├── appointment.service.ts
+│       └── appointment.repository.ts
+└── infrastructure/
+    ├── prisma.ts
+    └── email/
+        └── smtp-email-sender.ts</code></pre><pre><code>// container.ts
+const emailSender = new SmtpEmailSender();
+const notificationService =
+  new AppointmentNotification(emailSender);
+
+export { notificationService };</code></pre><p>Manual dependency injection is often enough for small and medium TypeScript projects. A DI framework is not automatically better.</p></section>
+<section class="chapter"><p class="label">PART 11</p><h2>REPOSITORY PATTERN</h2><p>A repository separates data access from business workflows. It provides a meaningful interface for retrieving and persisting domain data.</p><pre><code>type Patient = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+interface PatientRepository {
+  findById(id: string): Promise&lt;Patient | null&gt;;
+  create(data: Omit&lt;Patient, "id"&gt;): Promise&lt;Patient&gt;;
+}
+
+class PrismaPatientRepository implements PatientRepository {
+  constructor(private prisma: PrismaClient) {}
+
+  findById(id: string) {
+    return this.prisma.patient.findUnique({ where: { id } });
+  }
+
+  create(data: Omit&lt;Patient, "id"&gt;) {
+    return this.prisma.patient.create({ data });
+  }
+}</code></pre><p>The service does not need to know how Prisma works:</p><pre><code>class PatientService {
+  constructor(private patients: PatientRepository) {}
+
+  async getPatient(id: string) {
+    const patient = await this.patients.findById(id);
+    if (!patient) throw new Error("Patient not found");
+    return patient;
+  }
+}</code></pre><div class="callout"><strong>Tradeoff:</strong> Do not blindly wrap every ORM operation in a repository method. Prisma already provides a data-access abstraction. A repository is valuable when it expresses domain operations or isolates infrastructure; otherwise, it can add unnecessary layers.</div></section>
+<section class="chapter"><p class="label">PART 12</p><h2>DATABASE TRANSACTIONS &amp; UNIT OF WORK</h2><p>Suppose booking an appointment must check availability, create an appointment, create an invoice and record an audit event. If appointment creation succeeds but invoice creation fails, the system can become inconsistent.</p><p>A database transaction groups operations into an atomic unit: all succeed or the database rolls them back.</p><pre><code>await prisma.$transaction(async (tx) => {
+  const appointment = await tx.appointment.create({
+    data: {
+      patientId: "patient-101",
+      doctorId: "doctor-201",
+      scheduledAt: new Date("2027-01-10T10:00:00Z")
+    }
+  });
+
+  await tx.invoice.create({
+    data: { appointmentId: appointment.id, total: 500 }
+  });
+});</code></pre><p>A Unit of Work tracks changes belonging to one business operation and coordinates their persistence. In Prisma, this coordination is often explicit through <code>$transaction</code>.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Concept</th><th>Responsibility</th></tr></thead><tbody><tr><td>Repository</td><td>Accesses and persists data</td></tr><tr><td>Unit of Work</td><td>Coordinates changes in a transaction</td></tr><tr><td>Service / use case</td><td>Executes a business workflow</td></tr><tr><td>Database transaction</td><td>Provides atomicity and isolation guarantees</td></tr></tbody></table></div><p>Do not wrap every database call in a transaction automatically. Transactions should match real consistency requirements.</p></section>
+<section class="chapter"><p class="label">PART 13</p><h2>CLEAN ARCHITECTURE &amp; THE DEPENDENCY RULE</h2><p>Clean Architecture keeps business rules independent of frameworks and databases. Dependencies point inward toward the business rules.</p><div class="architecture"><div class="arch-node">INFRASTRUCTURE &amp; FRAMEWORKS<br><small>Prisma · Express · PostgreSQL · External APIs</small></div><b>↓</b><div class="arch-node">APPLICATION USE CASES<br><small>RegisterPatient · BookAppointment · PayInvoice</small></div><b>↓</b><div class="arch-node">DOMAIN BUSINESS RULES<br><small>Patient · Appointment · Invoice · Payment</small></div></div><p>The inner layers should not import Express, Prisma or provider-specific SDKs.</p><pre><code>src/
+├── domain/
+│   ├── entities/
+│   │   ├── patient.ts
+│   │   └── appointment.ts
+│   └── repositories/
+│       └── patient.repository.ts
+├── application/
+│   └── use-cases/
+│       ├── register-patient.ts
+│       └── book-appointment.ts
+├── infrastructure/
+│   ├── database/prisma-patient.repository.ts
+│   └── email/smtp-email-sender.ts
+├── presentation/
+│   ├── controllers/
+│   └── routes/
+├── container.ts
+└── server.ts</code></pre><p>The exact folder structure can vary. Dependency direction and separation of responsibilities matter more than matching a particular folder diagram.</p></section>
+<section class="chapter"><p class="label">PART 14</p><h2>HEXAGONAL ARCHITECTURE — PORTS &amp; ADAPTERS</h2><p>Business logic communicates with the outside world through defined interfaces called <strong>ports</strong>. External technologies connect through <strong>adapters</strong>.</p><pre><code>interface PaymentGateway {
+  charge(
+    amount: number,
+    paymentToken: string
+  ): Promise&lt;{ transactionId: string }&gt;;
+}
+
+class StripePaymentAdapter implements PaymentGateway {
+  async charge(amount: number, paymentToken: string) {
+    // Call the payment provider SDK here.
+    return { transactionId: "txn_demo_123" };
+  }
+}
+
+class PayInvoice {
+  constructor(private gateway: PaymentGateway) {}
+
+  async execute(amount: number, token: string) {
+    return this.gateway.charge(amount, token);
+  }
+}</code></pre><p>The application depends on the port, not on the payment provider. HTTP, database, email and payment integrations can each be adapters.</p></section>
+<section class="chapter"><p class="label">PART 15</p><h2>DOMAIN-DRIVEN DESIGN (DDD)</h2><p>DDD models software around the actual business domain. A hospital is not merely a collection of database tables: it has patients, consultations, appointments, invoices, payment reconciliation, laboratory orders and prescriptions.</p><h3>Entities</h3><p>An entity has an identity that remains meaningful even when its properties change.</p><pre><code>class Patient {
+  constructor(
+    public readonly id: string,
+    public name: string,
+    public email: string
+  ) {}
+}</code></pre><p>A patient can change an email address without becoming a different patient.</p><h3>Value objects</h3><p>A value object is defined by its values rather than a unique identity. Money is a common example.</p><pre><code>class Money {
+  constructor(
+    public readonly amount: number,
+    public readonly currency: string
+  ) {
+    if (!Number.isFinite(amount) || amount &lt; 0) {
+      throw new Error("Invalid money amount");
+    }
+  }
+
+  equals(other: Money): boolean {
+    return this.amount === other.amount &&
+      this.currency === other.currency;
+  }
+}</code></pre><p>For real financial systems, use decimal arithmetic or integer minor units instead of JavaScript floating-point arithmetic for monetary calculations.</p></section>
+<section class="chapter"><p class="label">PART 16</p><h2>AGGREGATES &amp; AGGREGATE ROOTS</h2><p>An aggregate is a consistency boundary around related domain objects. The aggregate root controls changes to the objects inside that boundary.</p><pre><code>type InvoiceItem = {
+  description: string;
+  amount: number;
+};
+
+class Invoice {
+  private items: InvoiceItem[] = [];
+
+  addItem(item: InvoiceItem) {
+    if (item.amount &lt;= 0) {
+      throw new Error("Invalid invoice item");
+    }
+    this.items.push(item);
+  }
+
+  getTotal(): number {
+    return this.items.reduce(
+      (total, item) =&gt; total + item.amount, 0
+    );
+  }
+}</code></pre><p>Instead of allowing arbitrary code to mutate invoice internals, the aggregate root protects its invariants.</p></section>
+<section class="chapter"><p class="label">PART 17</p><h2>DOMAIN SERVICES, EVENTS &amp; UBIQUITOUS LANGUAGE</h2><p>A domain service coordinates a business rule that does not naturally belong to one entity, such as deciding whether a doctor is eligible for a particular appointment.</p><p>A domain event represents something meaningful that has happened:</p><pre><code>type AppointmentBookedEvent = {
+  appointmentId: string;
+  patientId: string;
+  doctorId: string;
+  occurredAt: Date;
+};</code></pre><p>Other components may send a confirmation, update reporting or schedule a reminder. If an event must reliably publish after a database transaction, consider the <strong>transactional outbox</strong> pattern. Writing to a database and then publishing to a broker creates a failure window.</p><p>DDD also encourages a shared language between developers and hospital staff: use names such as <code>Admission</code>, <code>Discharge</code>, <code>Appointment</code>, <code>Invoice</code> and <code>LabOrder</code>.</p></section>
+<section class="chapter"><p class="label">PART 18</p><h2>BOUNDED CONTEXTS</h2><p>A bounded context is a boundary around a particular domain model and its language. The same word may represent different models in different contexts.</p><div class="table-wrap"><table class="lesson-table"><thead><tr><th>Bounded context</th><th>Responsibility</th></tr></thead><tbody><tr><td>Patient Management</td><td>Registration and patient profiles</td></tr><tr><td>Appointment Management</td><td>Scheduling and cancellations</td></tr><tr><td>Billing</td><td>Invoices and charges</td></tr><tr><td>Payments</td><td>Payment processing and reconciliation</td></tr><tr><td>Laboratory</td><td>Orders and results</td></tr><tr><td>Pharmacy</td><td>Prescriptions and dispensing</td></tr><tr><td>Identity</td><td>Users, roles and permissions</td></tr></tbody></table></div><p>A billing profile is not necessarily the same model as a clinical record. Avoid one giant <code>Hospital</code> class containing every business rule.</p></section>
+<section class="chapter"><p class="label">PART 19</p><h2>CQRS — COMMAND QUERY RESPONSIBILITY SEGREGATION</h2><p>CQRS separates operations that change state from operations that read information.</p><pre><code>// Command: changes state
+type RegisterPatientCommand = {
+  name: string;
+  email: string;
+};
+
+// Query: retrieves information
+type GetPatientQuery = {
+  patientId: string;
+};</code></pre><p>Commands and queries may have separate handlers even while using the same PostgreSQL database. Different read and write models can be introduced when justified by workload.</p><div class="callout"><strong>CQRS does not automatically mean microservices or event sourcing.</strong> For a small CRUD application, ordinary services may be simpler. Use CQRS when read/write workflows or performance needs justify the added structure.</div></section>
+<section class="chapter"><p class="label">PART 20</p><h2>START WITH A MODULAR MONOLITH</h2><p>You do not need dozens of microservices to build a hospital application. A modular monolith runs as one deployable application while enforcing clear internal module boundaries.</p><pre><code>src/
+├── modules/
+│   ├── patients/
+│   ├── appointments/
+│   ├── billing/
+│   ├── payments/
+│   ├── laboratory/
+│   └── pharmacy/
+├── shared/
+├── infrastructure/
+└── server.ts</code></pre><p>It can share a database and is often easier to operate than a distributed system early on. Microservices introduce network failures, distributed transactions, service discovery, observability and deployment complexity. Split services when there is a concrete reason, not because a diagram looks impressive.</p></section>
+<section class="chapter"><p class="label">PART 21</p><h2>TEST BUSINESS LOGIC WITH FAKE DEPENDENCIES</h2><p>Dependency injection lets you test a workflow without a real database. A fake repository can hold in-memory data and implement the same interface.</p><pre><code>class FakePatientRepository implements PatientRepository {
+  private patients: Patient[] = [];
+
+  async findById(id: string) {
+    return this.patients.find(p => p.id === id) ?? null;
+  }
+
+  async create(data: Omit&lt;Patient, "id"&gt;) {
+    const patient = { id: crypto.randomUUID(), ...data };
+    this.patients.push(patient);
+    return patient;
+  }
+}</code></pre><pre><code>it("throws when patient does not exist", async () => {
+  const repository = new FakePatientRepository();
+  const service = new PatientService(repository);
+
+  await expect(
+    service.getPatient("missing")
+  ).rejects.toThrow("Patient not found");
+});</code></pre><p>For production confidence, also write integration tests against a real test database. A fake cannot prove that Prisma queries, database constraints or transaction behavior work correctly.</p></section>
+<section class="chapter"><p class="label">PART 22</p><h2>MATHEMATICS &amp; ARCHITECTURE TRADE-OFFS</h2><h3>How dependencies can grow</h3><p>For <em>n</em> components, the maximum number of directed dependencies without self-dependencies is:</p><div class="formula">E = n(n − 1)</div><p>For 10 components: <strong>10 × 9 = 90</strong>. For 30 components: <strong>30 × 29 = 870</strong>. This illustrates how unrestricted coupling can grow; it does not mean every real application has that many dependencies.</p><h3>Availability across required dependencies</h3><p>If three independent services are each 99% available and all three are required:</p><div class="formula">P = 0.99³ = 0.970299 ≈ 97.03%</div><p>Adding required dependencies can reduce end-to-end reliability.</p><h3>Search complexity</h3><p>A linear search over <em>n</em> records is O(n). A properly indexed B-tree lookup often has logarithmic search behavior, with practical performance depending on data distribution, caching and query execution. Good architecture alone does not make a database query fast.</p></section>
+<section class="chapter" id="project"><p class="label">PART 23</p><h2>HANDS-ON PROJECT — PATIENT REGISTRATION</h2><p>Design a patient registration workflow using the architecture from this lesson. Use synthetic patient data only.</p><ol><li>Define a Patient domain entity.</li><li>Define a PatientRepository interface.</li><li>Implement PrismaPatientRepository.</li><li>Create a RegisterPatient use case.</li><li>Inject the repository through the constructor.</li><li>Validate input using Zod at the application boundary.</li><li>Create an Express controller.</li><li>Write a unit test using a fake repository.</li><li>Write an integration test against a test database.</li><li>Ensure the domain layer does not import Prisma or Express.</li></ol><div class="architecture"><div class="arch-node">HTTP REQUEST</div><b>↓</b><div class="arch-node">EXPRESS CONTROLLER</div><b>↓</b><div class="arch-node">REGISTER PATIENT USE CASE</div><b>↓</b><div class="arch-node">PATIENT REPOSITORY INTERFACE</div><b>↓</b><div class="arch-node">PRISMA ADAPTER → POSTGRESQL</div></div><div class="homework-list" id="projectChecklist"><label class="homework-item"><input type="checkbox" data-project><span>Patient entity and invariants</span></label><label class="homework-item"><input type="checkbox" data-project><span>Repository interface</span></label><label class="homework-item"><input type="checkbox" data-project><span>Prisma repository implementation</span></label><label class="homework-item"><input type="checkbox" data-project><span>RegisterPatient use case with injected dependency</span></label><label class="homework-item"><input type="checkbox" data-project><span>Zod validation and Express controller</span></label><label class="homework-item"><input type="checkbox" data-project><span>Unit test with fake repository</span></label><label class="homework-item"><input type="checkbox" data-project><span>Integration test against test database</span></label><label class="homework-item"><input type="checkbox" data-project><span>Verify domain imports no Prisma or Express</span></label></div><p id="projectCount" class="calc-note">0 / 8 completed</p><div class="progress-track"><span id="projectBar"></span></div><button class="reset-homework" id="resetProject" type="button">Reset project checklist</button></section>
+<section class="chapter"><p class="label">PART 24</p><h2>REVISION QUESTIONS</h2><ol><li>Explain the difference between coupling and cohesion.</li><li>Explain all five SOLID principles with hospital examples.</li><li>Why is dependency injection useful?</li><li>What is the difference between a repository and a service?</li><li>Why should the domain layer not import Prisma?</li><li>What is the Dependency Rule?</li><li>Explain Ports and Adapters.</li><li>What is an aggregate root?</li><li>What is a bounded context?</li><li>Explain CQRS and when not to use it.</li><li>Why might a modular monolith be better than microservices initially?</li><li>What is the difference between a Unit of Work and a database transaction?</li></ol></section>
+<section class="chapter exam-section" id="exam"><p class="label">PART 25</p><h2>INTERACTIVE QUIZ — LESSON 060</h2><p>10-question architecture assessment. Choose one answer for each question, then submit.</p><form id="examForm" class="exam-form">
+<div class="question" data-answer="b"><strong>1. Which SOLID principle says a class should have one primary responsibility?</strong><label><input type="radio" name="q1" value="a"> Open/Closed</label><label><input type="radio" name="q1" value="b"> Single Responsibility</label><label><input type="radio" name="q1" value="c"> Dependency Inversion</label><label><input type="radio" name="q1" value="d"> Liskov Substitution</label></div>
+<div class="question" data-answer="b"><strong>2. What does Dependency Injection do?</strong><label><input type="radio" name="q2" value="a"> Creates more database tables</label><label><input type="radio" name="q2" value="b"> Provides dependencies from outside</label><label><input type="radio" name="q2" value="c"> Deletes dependencies</label><label><input type="radio" name="q2" value="d"> Replaces TypeScript</label></div>
+<div class="question" data-answer="c"><strong>3. Which layer should contain core business rules?</strong><label><input type="radio" name="q3" value="a"> Presentation</label><label><input type="radio" name="q3" value="b"> Infrastructure</label><label><input type="radio" name="q3" value="c"> Domain</label><label><input type="radio" name="q3" value="d"> HTTP middleware</label></div>
+<div class="question" data-answer="b"><strong>4. What does a repository primarily do?</strong><label><input type="radio" name="q4" value="a"> Render React components</label><label><input type="radio" name="q4" value="b"> Access and persist data</label><label><input type="radio" name="q4" value="c"> Send every email</label><label><input type="radio" name="q4" value="d"> Manage CSS</label></div>
+<div class="question" data-answer="a"><strong>5. What does a database transaction provide?</strong><label><input type="radio" name="q5" value="a"> Atomic execution of grouped operations</label><label><input type="radio" name="q5" value="b"> Automatic UI rendering</label><label><input type="radio" name="q5" value="c"> Unlimited storage</label><label><input type="radio" name="q5" value="d"> Faster internet</label></div>
+<div class="question" data-answer="b"><strong>6. In Clean Architecture, where should dependencies point?</strong><label><input type="radio" name="q6" value="a"> Outward only</label><label><input type="radio" name="q6" value="b"> Toward inner business rules</label><label><input type="radio" name="q6" value="c"> Randomly</label><label><input type="radio" name="q6" value="d"> Only toward Express</label></div>
+<div class="question" data-answer="b"><strong>7. What is the root of an aggregate responsible for?</strong><label><input type="radio" name="q7" value="a"> Changing every database table</label><label><input type="radio" name="q7" value="b"> Controlling consistency of its aggregate</label><label><input type="radio" name="q7" value="c"> Rendering reports</label><label><input type="radio" name="q7" value="d"> Authenticating HTTP requests</label></div>
+<div class="question" data-answer="b"><strong>8. What does CQRS separate?</strong><label><input type="radio" name="q8" value="a"> CSS and HTML</label><label><input type="radio" name="q8" value="b"> Commands and queries</label><label><input type="radio" name="q8" value="c"> Frontend and keyboard</label><label><input type="radio" name="q8" value="d"> Users and passwords</label></div>
+<div class="question" data-answer="b"><strong>9. What is a bounded context?</strong><label><input type="radio" name="q9" value="a"> A database password</label><label><input type="radio" name="q9" value="b"> A boundary around a particular domain model and language</label><label><input type="radio" name="q9" value="c"> A React hook</label><label><input type="radio" name="q9" value="d"> An HTTP status code</label></div>
+<div class="question" data-answer="c"><strong>10. What is often a sensible starting architecture for a growing hospital application?</strong><label><input type="radio" name="q10" value="a"> Hundreds of microservices immediately</label><label><input type="radio" name="q10" value="b"> One enormous controller</label><label><input type="radio" name="q10" value="c"> A modular monolith</label><label><input type="radio" name="q10" value="d"> No architecture</label></div>
+<div class="exam-actions"><button type="submit">Submit answers</button><button type="button" id="retryExam">Try again</button></div><p id="examResult" role="status" aria-live="polite">0/10 answered · Pass mark: 7/10</p></form></section>
+<section class="chapter"><p class="label">PART 26</p><h2>FINAL REVISION</h2><p>You now understand:</p><ul><li>Coupling, cohesion and layered architecture.</li><li>All five SOLID principles.</li><li>Dependency Inversion, Dependency Injection and composition roots.</li><li>Repository Pattern, transactions and Unit of Work.</li><li>Clean Architecture and the Dependency Rule.</li><li>Hexagonal Architecture, ports and adapters.</li><li>DDD entities, value objects, aggregates, domain services and events.</li><li>Bounded contexts and ubiquitous language.</li><li>CQRS and when not to use it.</li><li>Modular monoliths and the trade-offs of microservices.</li><li>Testing workflows with fake repositories and integration databases.</li></ul><div class="callout"><strong>The central rule:</strong> keep business rules independent from frameworks and infrastructure. Add architectural layers when they solve real complexity—not just to create more folders.</div></section>
+<section class="chapter next-lesson"><p class="label">UP NEXT</p><h2>LESSON 061</h2><h3>Advanced Event-Driven Architecture</h3><p>Message queues, publisher-subscriber, Redis, RabbitMQ, Kafka, event sourcing, transactional outbox, Saga pattern, retries, dead-letter queues and reliable hospital workflows.</p><a class="btn btn-primary" href="lesson-061.html">Continue to Lesson 061 <span>↗</span></a><p><a href="../campus.html#curriculum">← Back to the curriculum</a></p></section>
+</main></body></html>
