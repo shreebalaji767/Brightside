@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 081: production-ready React forms, Zod validation, multi-step workflows, secure drafts, idempotency, file uploads, accessibility and upload mathematics.">
+<title>Lesson 081 — Advanced Frontend Form Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-081.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-081.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-080.html" class="back-link">← Lesson 080</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 081</p><h1>Advanced Frontend Form Engineering: Complex Validation, File Uploads, Multi-Step Workflows &amp; Production-Ready Forms</h1><p>Build robust registration workflows that validate data, guide users through multiple steps, handle uploads and network failures, prevent duplicate operations and remain accessible.</p><div class="lesson-meta"><span>JavaScript</span><span>React</span><span>Zod</span><span>File API</span><span>Mathematics</span></div></section>
+<section class="chapter"><p class="label">01 · WHY FORMS ARE SYSTEMS</p><h2>INPUT IS ONLY THE BEGINNING</h2><p>A production form coordinates user input, validation, conditional logic, files, network requests, persistence, authorization and database integrity. A patient-registration workflow must remain understandable when a field is invalid, a connection fails, a user refreshes, or two people compete for the same appointment slot.</p><div class="comparison-grid"><article><b>Experience</b><p>Clear labels, helpful errors, progress and preserved input.</p></article><article><b>Correctness</b><p>Schema validation, server checks and database constraints.</p></article><article><b>Reliability</b><p>Retries, idempotency, draft recovery and conflict handling.</p></article><article><b>Security</b><p>Authorization, safe file processing and sensitive-data protection.</p></article></div><p>Use fictional patient records only in this lesson. The examples teach architecture, not a live medical-record system.</p></section>
+<section class="chapter"><p class="label">02 · HTML FORM FUNDAMENTALS</p><h2>SEMANTIC CONTROLS AND SUBMISSION</h2><pre><code>&lt;form id="patientForm"&gt;
+  &lt;label for="name"&gt;Patient name&lt;/label&gt;
+  &lt;input id="name" name="name" type="text"
+    required autocomplete="name" minlength="2" maxlength="100"&gt;
+  &lt;label for="email"&gt;Email&lt;/label&gt;
+  &lt;input id="email" name="email" type="email" required
+    autocomplete="email"&gt;
+  &lt;button type="submit"&gt;Register patient&lt;/button&gt;
+&lt;/form&gt;</code></pre><table class="lesson-table"><thead><tr><th>Attribute</th><th>Purpose</th></tr></thead><tbody><tr><td>id / name</td><td>Element association / submitted field name</td></tr><tr><td>type</td><td>Input behavior and native validation</td></tr><tr><td>required</td><td>Value must be supplied</td></tr><tr><td>min / max</td><td>Numeric or date bounds</td></tr><tr><td>minlength / maxlength</td><td>Text length limits</td></tr><tr><td>pattern</td><td>Regular-expression constraint</td></tr><tr><td>autocomplete</td><td>Browser autofill hint</td></tr><tr><td>disabled / readonly</td><td>Disabled controls are generally omitted from submission; readonly values are generally submitted</td></tr></tbody></table><p>Group related controls with <code>fieldset</code> and <code>legend</code>. Use a real <code>label</code>; placeholder text is not a replacement.</p></section>
+<section class="chapter"><p class="label">03 · REACT INPUT MODELS</p><h2>CONTROLLED AND UNCONTROLLED INPUTS</h2><h3>Controlled</h3><pre><code>const [name, setName] = useState("");
+&lt;input value={name}
+  onChange={event =&gt; setName(event.target.value)} /&gt;</code></pre><p>React state is the source of truth. Controlled inputs are useful for live calculations, conditional fields and custom validation.</p><h3>Uncontrolled</h3><pre><code>const nameRef = useRef(null);
+function submit(event) {
+  event.preventDefault();
+  console.log(nameRef.current.value);
+}
+&lt;form onSubmit={submit}&gt;&lt;input ref={nameRef} /&gt;&lt;/form&gt;</code></pre><p>The browser maintains the value; React reads it through a ref or <code>FormData</code>. This can be efficient for simple forms. For complex forms, a library such as React Hook Form provides optimized subscriptions and validation integration.</p></section>
+<section class="chapter"><p class="label">04 · FOUR VALIDATION LAYERS</p><h2>NEVER TRUST THE BROWSER ALONE</h2><ol><li><b>Browser:</b> native constraints such as required, email type and min/max.</li><li><b>Frontend:</b> immediate feedback and user-friendly messages.</li><li><b>Backend:</b> independently validates every incoming request and enforces authorization.</li><li><b>Database:</b> NOT NULL, UNIQUE, CHECK and foreign-key constraints protect stored state.</li></ol><p>A user can bypass the interface and call an API directly. Frontend validation improves experience; it is not a security boundary. The server and database must enforce the rules that matter.</p></section>
+<section class="chapter"><p class="label">05 · ZOD SCHEMAS</p><h2>DESCRIBE THE DATA CONTRACT</h2><pre><code>import { z } from "zod";
+
+const patientSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email(),
+  phone: z.string().regex(/^\+?[0-9]{10,15}$/),
+  age: z.number().int().min(0).max(120),
+  gender: z.enum(["male", "female", "other", "prefer_not_to_say"])
+});
+
+const result = patientSchema.safeParse(payload);
+if (result.success) {
+  console.log(result.data);
+} else {
+  console.log(result.error.issues);
+}</code></pre><p><code>safeParse()</code> returns a success/failure result rather than throwing for ordinary invalid input. Schemas can describe nested objects and arrays too.</p><pre><code>const contactSchema = z.object({
+  name: z.string().min(2),
+  phone: z.string().min(10)
+});
+const registrationSchema = z.object({
+  name: z.string().min(2),
+  emergencyContact: contactSchema
+});</code></pre></section>
+<section class="chapter"><p class="label">06 · CROSS-FIELD AND CONDITIONAL RULES</p><h2>VALIDATE RELATIONSHIPS BETWEEN VALUES</h2><pre><code>const appointmentSchema = z.object({
+  startTime: z.number(),
+  endTime: z.number()
+}).refine(data =&gt; data.endTime &gt; data.startTime, {
+  message: "End time must be after start time",
+  path: ["endTime"]
+});</code></pre><p>Conditional fields appear when another value selects a branch. Decide whether hidden values are cleared, retained, or excluded before submission.</p><pre><code>const [category, setCategory] = useState("general");
+const [details, setDetails] = useState("");
+{category === "other" &amp;&amp; (
+  &lt;label&gt;Additional details
+    &lt;input value={details}
+      onChange={event =&gt; setDetails(event.target.value)} /&gt;
+  &lt;/label&gt;
+)}</code></pre><p>Availability checks for appointments must be repeated transactionally by the server. A client-side check cannot reserve a slot safely.</p></section>
+<section class="chapter"><p class="label">07 · DYNAMIC FIELDS</p><h2>USE STABLE IDENTITIES</h2><pre><code>const [contacts, setContacts] = useState([
+  { id: crypto.randomUUID(), name: "", phone: "" }
+]);
+
+function addContact() {
+  setContacts(previous =&gt; [
+    ...previous,
+    { id: crypto.randomUUID(), name: "", phone: "" }
+  ]);
+}
+function removeContact(id) {
+  setContacts(previous =&gt;
+    previous.filter(contact =&gt; contact.id !== id)
+  );
+}</code></pre><p>Render each item with <code>key={contact.id}</code>, not its array index when items can move or disappear. Stable IDs help React associate component state with the correct field after an insertion or deletion.</p></section>
+<section class="chapter"><p class="label">08 · MULTI-STEP WIZARDS</p><h2>BREAK A LONG WORKFLOW INTO CLEAR STEPS</h2><div class="workflow-grid"><article><b>01 · Personal</b><p>Name and date of birth</p></article><article><b>02 · Contact</b><p>Email, phone and address</p></article><article><b>03 · Emergency</b><p>Contact name and phone</p></article><article><b>04 · Documents</b><p>Attachments and review</p></article></div><pre><code>const [step, setStep] = useState(0);
+const steps = ["Personal", "Contact", "Emergency", "Review"];
+const next = () =&gt; setStep(current =&gt;
+  Math.min(current + 1, steps.length - 1));
+const back = () =&gt; setStep(current =&gt;
+  Math.max(current - 1, 0));</code></pre><p>Validate the current step before advancing, preserve data when moving backward, validate the complete payload on the server, and announce step changes to assistive technology. A final review screen should summarize values without exposing unnecessary sensitive details.</p></section>
+<section class="chapter"><p class="label">09 · REACT HOOK FORM + ZOD</p><h2>LET A FORM LIBRARY HANDLE FIELD SUBSCRIPTIONS</h2><pre><code>npm install react-hook-form zod @hookform/resolvers</code></pre><pre><code>const schema = z.object({
+  name: z.string().min(2),
+  email: z.string().email(),
+  phone: z.string().min(10)
+});
+
+const { register, handleSubmit, formState: { errors, isSubmitting } }
+  = useForm({ resolver: zodResolver(schema) });
+
+async function onSubmit(data) {
+  const response = await fetch("/api/patients", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) throw new Error("Registration failed");
+}</code></pre><p>Use <code>handleSubmit(onSubmit)</code> so configured validation runs before the request. Production code also needs visible network errors, server field errors, duplicate protection, authentication and authorization.</p></section>
+<section class="chapter"><p class="label">10 · ASYNC VALIDATION AND RACES</p><h2>THE LAST RESPONSE IS NOT NECESSARILY THE LATEST INPUT</h2><p>A user selects 10:00, 10:30 and 11:00 quickly. The requests may return in a different order. Without protection, a stale response can overwrite the current availability state.</p><pre><code>let controller;
+async function checkAvailability(slot) {
+  controller?.abort();
+  controller = new AbortController();
+  try {
+    const response = await fetch(
+      "/api/availability?slot=" + encodeURIComponent(slot),
+      { signal: controller.signal }
+    );
+    if (!response.ok) throw new Error("Check failed");
+    return await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") return null;
+    throw error;
+  }
+}</code></pre><p>Abort stale requests or associate each response with a request ID and ignore outdated results. Aborting the browser request does not guarantee server work stopped; writes still require server-side idempotency and transaction controls.</p></section>
+<section class="chapter"><p class="label">11 · DEBOUNCE AND AUTOSAVE</p><h2>WAIT FOR A PAUSE BEFORE NON-URGENT WORK</h2><pre><code>function debounce(callback, delay) {
+  let timer;
+  return (...args) =&gt; {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; callback(...args), delay);
+  };
+}
+const search = debounce(query =&gt; fetchResults(query), 400);</code></pre><p>Debouncing reduces repeated search requests while a user types. It is not a replacement for validation or rate limiting.</p><p>Draft saving can use a debounced authenticated API request with version checks and cleanup. Do not casually put patient information, medical records or identity documents in localStorage or sessionStorage: scripts running in the same origin may access them. Prefer an authenticated backend draft service with authorization, encryption, retention/expiry policies, audit controls where appropriate and conflict handling.</p></section>
+<section class="chapter"><p class="label">12 · DUPLICATE SUBMISSIONS AND IDEMPOTENCY</p><h2>ONE USER ACTION SHOULD NOT CREATE TWO RECORDS</h2><pre><code>const [loading, setLoading] = useState(false);
+async function submit() {
+  if (loading) return;
+  setLoading(true);
+  try {
+    await sendRegistration();
+  } finally {
+    setLoading(false);
+  }
+}</code></pre><p>Disable the submit control and show progress, but do not rely on the browser alone. Send an idempotency key for a logical operation:</p><pre><code>const key = crypto.randomUUID();
+await fetch("/api/patients", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Idempotency-Key": key
+  },
+  body: JSON.stringify(patientData)
+});</code></pre><p>The server stores the key and result under a uniqueness constraint and transaction. Repeating the same key returns the original result. A retry of the same logical operation must reuse its key; generating a new key for every retry defeats the protection.</p></section>
+<section class="chapter"><p class="label">13 · FILE INPUTS AND LIMITS</p><h2>THE ACCEPT ATTRIBUTE IS ONLY A HINT</h2><pre><code>&lt;input type="file" accept=".pdf,image/jpeg,image/png"&gt;
+
+function validateFile(file) {
+  const MAX = 5 * 1024 * 1024;
+  const allowed = [".pdf", ".jpg", ".jpeg", ".png"];
+  const extension = file.name.toLowerCase().slice(
+    file.name.lastIndexOf(".")
+  );
+  if (file.size &gt; MAX) throw new Error("Maximum size is 5 MB");
+  if (!allowed.includes(extension)) throw new Error("Unsupported extension");
+}</code></pre><p>Client checks provide quick feedback only. A filename extension and browser-reported MIME type can be forged. The server must enforce size limits, inspect file signatures/content, scan for malware where appropriate, safely process files and prevent path or storage-key manipulation.</p></section>
+<section class="chapter"><p class="label">14 · FORMDATA AND UPLOAD ARCHITECTURE</p><h2>KEEP FILE BYTES OUT OF JSON</h2><pre><code>async function uploadDocument(file) {
+  const form = new FormData();
+  form.append("document", file);
+  const response = await fetch("/api/documents", {
+    method: "POST",
+    body: form
+  });
+  if (!response.ok) throw new Error("Upload failed");
+  return response.json();
+}</code></pre><p>Do not manually set multipart <code>Content-Type</code>; the browser must add the boundary. A secure architecture authenticates and authorizes the upload, uses private object storage, validates and scans content, then stores metadata such as file ID, owner, storage key, status and timestamps. Use short-lived signed upload/download URLs when appropriate, and never make a confidential bucket public for convenience.</p></section>
+<section class="chapter"><p class="label">15 · PROGRESS AND RESUMABLE UPLOADS</p><h2>SHOW THE USER WHAT IS HAPPENING</h2><pre><code>xhr.upload.addEventListener("progress", event =&gt; {
+  if (event.lengthComputable) {
+    const percent = event.loaded / event.total * 100;
+    onProgress(percent);
+  }
+});</code></pre><p>XMLHttpRequest exposes upload progress events. Large uploads may use multipart or resumable protocols. The server/storage provider must track chunk identity, order and integrity, and clean up abandoned sessions. Retries should use bounded exponential backoff with jitter; a resumable protocol avoids restarting every byte after a temporary failure.</p></section>
+<section class="chapter"><p class="label">16 · ACCESSIBLE FORMS</p><h2>MAKE ERRORS AND PROGRESS UNDERSTANDABLE</h2><pre><code>&lt;label htmlFor="patientEmail"&gt;Email address&lt;/label&gt;
+&lt;input id="patientEmail" type="email"
+  aria-invalid={Boolean(error)}
+  aria-describedby={error ? "emailError" : undefined} /&gt;
+{error &amp;&amp; &lt;p id="emailError" role="alert"&gt;{error}&lt;/p&gt;}</code></pre><ul><li>Give every input a persistent, meaningful label.</li><li>Explain how to fix errors; do not rely on colour alone.</li><li>Provide an error summary with links for long forms.</li><li>Keep every control keyboard reachable with visible focus.</li><li>Move focus appropriately after failed submission.</li><li>Announce wizard step changes and upload progress.</li><li>Preserve user-entered data when validation fails.</li></ul></section>
+<section class="chapter"><p class="label">17 · FORM TESTING</p><h2>TEST FAILURE PATHS, NOT ONLY THE HAPPY PATH</h2><table class="lesson-table"><thead><tr><th>Test</th><th>Expected behavior</th></tr></thead><tbody><tr><td>Empty or invalid input</td><td>Specific field errors; no request</td></tr><tr><td>Very long text / invalid date</td><td>Limits and date rules enforced</td></tr><tr><td>Repeated submit click</td><td>One logical record</td></tr><tr><td>Network timeout / 500</td><td>Useful error and safe retry</td></tr><tr><td>Oversized or fake file</td><td>Client feedback and server rejection</td></tr><tr><td>Keyboard-only use</td><td>All fields and actions reachable</td></tr><tr><td>Back / next navigation</td><td>Data retained and step validated</td></tr><tr><td>Expired session</td><td>Unauthorized request rejected</td></tr></tbody></table><p>Useful tools: Vitest for unit tests, React Testing Library for component behavior, Playwright for end-to-end workflows, MSW for mocked APIs and axe-core for accessibility checks.</p><pre><code>it("rejects an invalid email", () =&gt; {
+  const result = schema.safeParse({
+    name: "Alex", email: "not-an-email"
+  });
+  expect(result.success).toBe(false);
+});</code></pre></section>
+<section class="chapter"><p class="label">18 · MATHEMATICS OF FORM ENGINEERING</p><h2>TURN TRANSFER AND WORKFLOW COSTS INTO NUMBERS</h2><h3>A · Validation success rate</h3><div class="formula">850 valid submissions ÷ 1,000 attempts × 100 = 85%</div><p>A low rate may indicate confusing instructions, overly strict rules or a difficult user experience.</p><h3>B · Ideal upload time</h3><div class="formula">20 MB × 8 = 160 megabits; 160 ÷ 10 Mbps = 16 seconds</div><p>Real transfers take longer because of protocol overhead, network variation and server processing.</p><h3>C · Chunk count and batches</h3><div class="formula">100 MB ÷ 5 MB = 20 chunks; ceil(20 ÷ 4 parallel) = 5 batches</div><h3>D · Debounce request reduction</h3><div class="formula">(20 − 1) ÷ 20 × 100 = 95%</div><p>This assumes one request after a single pause instead of 20 immediate requests.</p><h3>E · Retry probability</h3><div class="formula">0.1³ = 0.001 = 0.1%</div><p>If independent attempts each fail with probability 10%, three consecutive failures have probability 0.1%. Real network failures may be correlated, so this is a simplifying assumption.</p></section>
+<section class="chapter"><p class="label">19 · INTERACTIVE UPLOAD CALCULATOR</p><h2>ESTIMATE TRANSFER TIME AND CHUNK SCHEDULING</h2><div class="calculator"><div class="calc-fields"><label>File size (MB)<input id="fileSize" type="number" min="0.1" max="100000" step="0.1" value="50"></label><label>Upload speed (Mbps)<input id="uploadSpeed" type="number" min="0.1" max="100000" step="0.1" value="20"></label><label>Chunk size (MB)<input id="chunkSize" type="number" min="0.1" max="10000" step="0.1" value="5"></label><label>Parallel uploads<input id="parallelUploads" type="number" min="1" max="100" step="1" value="3"></label></div><div class="calc-results"><div><span>Ideal upload time</span><strong id="uploadSeconds">20.0 s</strong></div><div><span>Number of chunks</span><strong id="chunkCount">10</strong></div><div><span>Scheduling batches</span><strong id="batchCount">4</strong></div><div><span>Time in minutes</span><strong id="uploadMinutes">0.33 min</strong></div></div><p id="calcExplanation" class="calc-note" aria-live="polite">50 MB × 8 ÷ 20 Mbps = 20 seconds.</p><p class="calc-note">Idealized estimate assumes sustained speed. Parallelism does not multiply the total available network bandwidth.</p></div></section>
+<section class="chapter"><p class="label">20 · SYNTHETIC REGISTRATION LAB</p><h2>TRY A FOUR-STEP CLIENT-SIDE WORKFLOW</h2><p>This browser-only exercise uses fictional values. It does not upload files, contact an API or save patient information. Real systems need server validation, authorization and secure backend drafts.</p><div class="wizard" id="demoWizard"><div class="wizard-head"><span id="wizardStepLabel">STEP 1 OF 4 · PERSONAL</span><span id="wizardStatus" aria-live="polite">Demo only</span></div><div class="wizard-track"><span id="wizardBar"></span></div><div class="wizard-panel" data-step="0"><label>Fictional full name<input id="demoName" autocomplete="off" placeholder="Alex Kumar"></label><label>Date of birth<input id="demoDob" type="date"></label></div><div class="wizard-panel" data-step="1" hidden><label>Email<input id="demoEmail" type="email" autocomplete="off" placeholder="alex@example.test"></label><label>Phone<input id="demoPhone" inputmode="tel" placeholder="+919876543210"></label><label>Address<input id="demoAddress" placeholder="Sample address"></label></div><div class="wizard-panel" data-step="2" hidden><label>Emergency contact name<input id="demoEmergencyName" placeholder="Sam Kumar"></label><label>Emergency contact phone<input id="demoEmergencyPhone" inputmode="tel" placeholder="+919876543211"></label></div><div class="wizard-panel" data-step="3" hidden><div id="reviewSummary" class="review-summary"></div><label>Demo attachment (PDF/JPG/PNG, max 5 MB)<input id="demoFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label><p id="fileFeedback" class="calc-note" aria-live="polite">No file selected. File is checked locally and never uploaded.</p></div><p id="wizardError" class="wizard-error" role="alert"></p><div class="wizard-actions"><button type="button" id="wizardBack" disabled>Back</button><button type="button" id="wizardNext">Next</button></div></div></section>
+<section class="chapter"><p class="label">21 · ENGINEERING ASSIGNMENT</p><h2>BUILD A SECURE PATIENT REGISTRATION FLOW</h2><p>Use synthetic patient information only. Your implementation should include:</p><ul class="assignment-list"><li>Personal information: full name, date of birth, email and phone.</li><li>Contact information: address and emergency contact details.</li><li>Multiple steps with Back, Next, step validation and final review.</li><li>PDF/image selection, file size limits, name and upload progress display.</li><li>Backend file-content validation and private storage architecture.</li><li>Duplicate-submission protection with server-enforced idempotency.</li><li>Loading states, network error handling and safe retries.</li><li>Authenticated backend drafts; do not store sensitive patient data in browser storage.</li><li>Keyboard accessibility and automated workflow tests.</li></ul><div class="homework-list"><label class="homework-item"><input type="checkbox" data-project> Define a Zod schema and test valid and invalid payloads.</label><label class="homework-item"><input type="checkbox" data-project> Implement a four-step wizard with per-step validation.</label><label class="homework-item"><input type="checkbox" data-project> Add secure file-upload validation and progress feedback.</label><label class="homework-item"><input type="checkbox" data-project> Design idempotency and authenticated draft endpoints.</label><label class="homework-item"><input type="checkbox" data-project> Test network failure, duplicate clicks and keyboard navigation.</label></div><div class="project-progress"><strong id="projectCount">0 / 5 completed</strong><div class="progress-track"><span id="projectBar"></span></div><button type="button" id="resetProject">Reset checklist</button></div></section>
+<section class="chapter"><p class="label">22 · LESSON 081 QUIZ</p><h2>TEST YOUR UNDERSTANDING</h2><p id="quizProgress" class="quiz-progress">0 / 10 answered</p><form id="examForm">
+<div class="question" data-answer="c"><b>1. Which layer must independently validate submitted data?</b><label><input type="radio" name="q1" value="a"> Only HTML</label><label><input type="radio" name="q1" value="b"> Only React</label><label><input type="radio" name="q1" value="c"> Backend/server</label><label><input type="radio" name="q1" value="d"> Only CSS</label></div>
+<div class="question" data-answer="b"><b>2. What does Zod provide?</b><label><input type="radio" name="q2" value="a"> Database hosting</label><label><input type="radio" name="q2" value="b"> Runtime data validation</label><label><input type="radio" name="q2" value="c"> Image compression</label><label><input type="radio" name="q2" value="d"> CSS styling</label></div>
+<div class="question" data-answer="b"><b>3. Why use stable IDs for dynamic React fields?</b><label><input type="radio" name="q3" value="a"> Improve font size</label><label><input type="radio" name="q3" value="b"> Preserve correct component identity</label><label><input type="radio" name="q3" value="c"> Compress data</label><label><input type="radio" name="q3" value="d"> Change URLs</label></div>
+<div class="question" data-answer="b"><b>4. What is a race condition in async validation?</b><label><input type="radio" name="q4" value="a"> A CSS error</label><label><input type="radio" name="q4" value="b"> Responses arrive out of order and can produce stale UI</label><label><input type="radio" name="q4" value="c"> A file is too large</label><label><input type="radio" name="q4" value="d"> A password is weak</label></div>
+<div class="question" data-answer="b"><b>5. Is the HTML accept attribute a security guarantee?</b><label><input type="radio" name="q5" value="a"> Yes</label><label><input type="radio" name="q5" value="b"> No</label></div>
+<div class="question" data-answer="b"><b>6. What does an idempotency key help prevent?</b><label><input type="radio" name="q6" value="a"> Slow CSS</label><label><input type="radio" name="q6" value="b"> Duplicate processing of the same operation</label><label><input type="radio" name="q6" value="c"> Invalid colors</label><label><input type="radio" name="q6" value="d"> Large fonts</label></div>
+<div class="question" data-answer="b"><b>7. Ideal upload time for 16 megabits at 8 Mbps?</b><label><input type="radio" name="q7" value="a"> 0.5 seconds</label><label><input type="radio" name="q7" value="b"> 2 seconds</label><label><input type="radio" name="q7" value="c"> 8 seconds</label><label><input type="radio" name="q7" value="d"> 16 seconds</label></div>
+<div class="question" data-answer="c"><b>8. Where should confidential patient drafts generally be stored?</b><label><input type="radio" name="q8" value="a"> Public URL</label><label><input type="radio" name="q8" value="b"> Unprotected localStorage</label><label><input type="radio" name="q8" value="c"> Authenticated, access-controlled backend</label><label><input type="radio" name="q8" value="d"> Public Git repository</label></div>
+<div class="question" data-answer="a"><b>9. What is debouncing useful for?</b><label><input type="radio" name="q9" value="a"> Reducing repeated calls during rapid input</label><label><input type="radio" name="q9" value="b"> Encrypting files</label><label><input type="radio" name="q9" value="c"> Replacing database constraints</label><label><input type="radio" name="q9" value="d"> Increasing image dimensions</label></div>
+<div class="question" data-answer="b"><b>10. Should frontend validation replace database constraints?</b><label><input type="radio" name="q10" value="a"> Yes</label><label><input type="radio" name="q10" value="b"> No</label></div>
+<button class="submit-quiz" type="submit">Submit answers</button><p id="quizResult" class="quiz-result" role="status" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">23 · WHAT YOU LEARNED</p><h2>FROM INPUT BOXES TO RELIABLE WORKFLOWS</h2><p>You covered HTML forms, controlled/uncontrolled React inputs, four validation layers, Zod schemas, conditional and dynamic fields, multi-step wizards, React Hook Form, async race conditions, debouncing, secure autosaving, idempotency, file validation and uploads, accessibility, testing and upload mathematics.</p><p><b>Engineering principle:</b> Never trust incoming data. Validate it, authorize it, process it safely and protect it throughout its lifecycle.</p></section>
+<nav class="lesson-navigation"><a href="lesson-080.html">← Previous: Lesson 080</a><a href="lesson-082.html">Next: Lesson 082 →</a><a href="../campus.html">Back to Campus</a></nav>
+</main></body></html>
