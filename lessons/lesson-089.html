@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 089: AI integration with JavaScript, Node.js, LLM APIs, structured outputs, function calling, streaming, embeddings and security.">
+<title>Lesson 089 — AI Integration &amp; LLM Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-089.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-089.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-088.html" class="back-link">← Lesson 088</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 089 · 89 / 100</p><h1>AI Integration &amp; Large Language Model Engineering: Tokens, Context Windows, Prompt Engineering, API Integration, Structured Outputs, Function Calling, Streaming, Embeddings &amp; AI Application Security</h1><p>Build AI-powered applications using JavaScript, Node.js, databases and mathematics. Connect language models to useful tools while keeping data, permissions and business rules under application control.</p><div class="lesson-meta"><span>JavaScript</span><span>Node.js</span><span>LLM APIs</span><span>AI Engineering</span><span>Mathematics</span></div><div class="course-progress"><b>COURSE PROGRESS</b><span>11 lessons remain · Final chapter: 100</span><div><i></i></div></div></section>
+<section class="chapter"><p class="label">01 · LARGE LANGUAGE MODELS</p><h2>WHAT IS AN LLM?</h2><p>A large language model is a neural network trained to recognize patterns and generate useful outputs. Many modern models use transformer architectures. They can summarize, classify, extract, translate and generate text, and some can request application tools.</p><div class="diagram">USER INPUT → TOKENIZATION → MODEL → NEXT-TOKEN DISTRIBUTION → GENERATED OUTPUT</div><p>Generation is incremental: the model repeatedly selects or samples a next token based on context and decoding configuration. Any probabilities shown in teaching examples are illustrative, not actual model measurements.</p></section>
+<section class="chapter"><p class="label">02 · TOKENS</p><h2>TEXT BECOMES TOKEN IDS</h2><p>A token may represent a word, part of a word, punctuation or a whitespace-attached fragment. The tokenizer depends on the model. Token counts affect context capacity, latency and usage charges.</p><pre><code>const text = "Machine learning is powerful.";
+// A tokenizer may split this into several pieces.
+// Exact pieces depend on the model tokenizer.
+function roughTokenEstimate(value) {
+  return Math.ceil(value.length / 4);
+}
+console.log(roughTokenEstimate(text));</code></pre><p>Four characters per token is only a rough planning shortcut for some English text. Use the provider tokenizer or reported usage for real limits and billing.</p></section>
+<section class="chapter"><p class="label">03 · CONTEXT WINDOWS</p><h2>PLAN THE COMPLETE REQUEST BUDGET</h2><p>A context window is the model's information budget for an interaction. Depending on the API, it may include instructions, conversation history, retrieved documents, tool definitions, tool results, current input and generated output.</p><p class="formula">Ttotal = Tinstructions + Thistory + Tdocuments + Tinput + Ttools + Toutput</p><p>With a 100,000-token budget, suppose instructions use 2,000, history 8,000, documents 15,000, input 1,000 and output 4,000. Planned use is 30,000 tokens.</p><pre><code>function contextBudget(parts, limit) {
+  const used = Object.values(parts).reduce((sum, n) => sum + n, 0);
+  return { used, remaining: limit - used,
+    percentage: used / limit * 100, exceeds: used > limit };
+}</code></pre></section>
+<section class="chapter"><p class="label">04 · AI, ML AND DEEP LEARNING</p><h2>UNDERSTAND THE RELATIONSHIP</h2><ul><li><b>Artificial intelligence:</b> the broad field of systems performing tasks associated with intelligent behavior.</li><li><b>Machine learning:</b> methods that learn patterns from data.</li><li><b>Deep learning:</b> machine learning using multi-layer neural networks.</li><li><b>Transformers:</b> a neural-network architecture used by many modern language models.</li></ul><p>You usually integrate an existing model through an API rather than train a foundation model from scratch.</p></section>
+<section class="chapter"><p class="label">05 · PROMPT ENGINEERING</p><h2>GIVE THE MODEL A CLEAR TASK</h2><p>A useful prompt states the task, context, constraints and expected output. For an operational reporting assistant, specify that it must distinguish totals from percentages, name the reporting period, avoid inventing missing values and keep the answer concise.</p><pre><code>const instructions = [
+  "You are an administrative reporting assistant.",
+  "Explain only the supplied statistics.",
+  "Do not invent missing values.",
+  "Distinguish totals from percentages.",
+  "Mention the reporting period.",
+  "Keep the answer under 150 words."
+].join("\n");</code></pre><p><b>Zero-shot prompting</b> supplies no worked examples. <b>Few-shot prompting</b> includes examples demonstrating the expected pattern. Do not rely on hidden model reasoning as a security or correctness mechanism; validate important results in deterministic code.</p></section>
+<section class="chapter"><p class="label">06 · TEMPERATURE AND SOFTMAX</p><h2>TURN LOGITS INTO PROBABILITIES</h2><p>Some model APIs expose a temperature setting that influences output randomness. Lower values often make selection more predictable; higher values can increase variation. Temperature does not guarantee truth or correctness.</p><p class="formula">Pi = exp(zi / T) / Σj exp(zj / T)</p><p>Here, zi is a candidate token's logit and T is a positive temperature. Softmax converts scores into probabilities that sum to one.</p><pre><code>function softmax(logits, temperature = 1) {
+  if (!(temperature > 0)) throw new Error("Temperature must be positive");
+  const scaled = logits.map(x => x / temperature);
+  const max = Math.max(...scaled);
+  const exps = scaled.map(x => Math.exp(x - max));
+  const total = exps.reduce((a, b) => a + b, 0);
+  return exps.map(x => x / total);
+}
+console.log(softmax([2, 1, 0]));</code></pre><p>Subtracting the maximum score before exponentiation improves numerical stability.</p></section>
+<section class="chapter"><p class="label">07 · NODE.JS API INTEGRATION</p><h2>KEEP PROVIDER CREDENTIALS ON THE SERVER</h2><p>Never put a secret model API key in browser JavaScript. A user can inspect downloaded frontend code. Keep the key in a backend environment variable or secret manager, validate incoming requests, authenticate users and enforce usage limits.</p><pre><code>npm init -y
+npm install express dotenv openai</code></pre><p>Example environment configuration:</p><pre><code>OPENAI_API_KEY=your_secret_key
+OPENAI_MODEL=your_supported_model
+PORT=3000</code></pre><p>Add <code>.env</code> to <code>.gitignore</code>. Use a model identifier available to your account and compatible with the API.</p><pre><code>import express from "express";
+import OpenAI from "openai";
+import "dotenv/config";
+
+const app = express();
+app.use(express.json({ limit: "20kb" }));
+const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+app.post("/api/ai/explain", async (req, res) => {
+  const question = req.body?.question;
+  if (typeof question !== "string" || !question.trim()) {
+    return res.status(400).json({ error: "A question is required" });
+  }
+  if (question.length > 4000) {
+    return res.status(400).json({ error: "Question is too long" });
+  }
+  try {
+    const result = await client.responses.create({
+      model: process.env.OPENAI_MODEL,
+      instructions: "Explain clearly. Do not invent facts.",
+      input: question
+    });
+    res.json({ answer: result.output_text });
+  } catch (error) {
+    console.error("AI request failed", error);
+    res.status(502).json({ error: "AI service unavailable" });
+  }
+});
+app.listen(process.env.PORT || 3000);</code></pre><p>This is a teaching skeleton. Production also needs authentication, authorization, rate limiting, request timeouts, quotas, monitoring and safe error handling.</p></section>
+<section class="chapter"><p class="label">08 · REACT CHAT INTERFACE</p><h2>HANDLE INPUT, LOADING AND ERRORS</h2><pre><code>import { useState } from "react";
+
+export default function AIChat() {
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function ask() {
+    if (!question.trim() || loading) return;
+    setLoading(true);
+    setAnswer("");
+    try {
+      const response = await fetch("/api/ai/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed");
+      setAnswer(data.answer);
+    } catch (error) {
+      setAnswer(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+  return <section>
+    <h2>AI Assistant</h2>
+    <textarea value={question}
+      onChange={event => setQuestion(event.target.value)}
+      placeholder="Ask something..." />
+    <button disabled={loading || !question.trim()} onClick={ask}>
+      {loading ? "Thinking..." : "Ask AI"}
+    </button>
+    <div aria-live="polite">{answer}</div>
+  </section>;
+}</code></pre><p>Render model output as text or through a safe, sanitized renderer. Never inject arbitrary generated HTML into the page.</p></section>
+<section class="chapter"><p class="label">09 · STRUCTURED OUTPUTS</p><h2>RETURN DATA YOUR PROGRAM CAN VALIDATE</h2><p>Applications often need a predictable object for dashboards, classification, extraction and workflows. Schema-constrained output can help enforce a shape when the selected API and model support it.</p><pre><code>const appointmentSchema = {
+  type: "object",
+  properties: {
+    total: { type: "integer" },
+    completed: { type: "integer" },
+    cancelled: { type: "integer" },
+    pending: { type: "integer" }
+  },
+  required: ["total", "completed", "cancelled", "pending"],
+  additionalProperties: false
+};</code></pre><pre><code>function validateStats(data) {
+  for (const key of ["total", "completed", "cancelled", "pending"]) {
+    if (!Number.isInteger(data[key]) || data[key] < 0) {
+      throw new Error("Invalid " + key);
+    }
+  }
+  if (data.completed + data.cancelled + data.pending !== data.total) {
+    throw new Error("Totals do not reconcile");
+  }
+  return true;
+}</code></pre><p>Valid JSON is not necessarily accurate. Retrieve authoritative facts from the database and verify values against business rules.</p></section>
+<section class="chapter"><p class="label">10 · FUNCTION CALLING</p><h2>LET THE MODEL REQUEST APPROVED APPLICATION TOOLS</h2><p>Function calling lets a model request that your application run a function. The model does not execute your JavaScript directly and does not gain database access merely because a tool is described.</p><div class="diagram">USER → MODEL TOOL REQUEST → BACKEND VALIDATION → AUTHORIZED FUNCTION → TOOL RESULT → MODEL RESPONSE</div><pre><code>const tools = [{
+  type: "function",
+  name: "get_appointment_statistics",
+  description: "Retrieve authorized appointment statistics.",
+  parameters: {
+    type: "object",
+    properties: { date: { type: "string" } },
+    required: ["date"],
+    additionalProperties: false
+  },
+  strict: true
+}];</code></pre><p>The backend must authenticate the caller, check permissions, validate arguments, enforce facility scope and execute only an allowlisted handler. Never allow model-generated arbitrary SQL.</p></section>
+<section class="chapter"><p class="label">11 · TOOL EXECUTION LOOP</p><h2>VALIDATE THE REQUEST BEFORE EXECUTION</h2><pre><code>const toolRegistry = {
+  get_appointment_statistics: async (args, user) => {
+    if (!user.permissions.includes("reports:read")) {
+      throw new Error("Access denied");
+    }
+    if (typeof args.date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(args.date)) {
+      throw new Error("Invalid date");
+    }
+    // Replace with a parameterized, scope-limited database query.
+    return { date: args.date, total: 250, completed: 210,
+      cancelled: 25, pending: 15 };
+  }
+};
+async function executeTool(name, rawArguments, user) {
+  const handler = toolRegistry[name];
+  if (!handler) throw new Error("Unknown tool");
+  const args = JSON.parse(rawArguments);
+  return handler(args, user);
+}</code></pre><p>A full Responses API tool loop inspects function-call items, validates each call, executes the selected handler, sends the result with the matching call ID and requests the model's follow-up response. Limit tool rounds and handle malformed arguments or failures.</p></section>
+<section class="chapter"><p class="label">12 · STREAMING</p><h2>DELIVER OUTPUT IN INCREMENTS</h2><p>Streaming lets the backend forward generated text as it arrives instead of waiting for the complete response. Server-Sent Events (SSE) is one option for one-way server-to-browser updates.</p><pre><code>app.get("/api/ai/stream", async (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  const stream = await client.responses.create({
+    model: process.env.OPENAI_MODEL,
+    input: "Explain JavaScript promises.",
+    stream: true
+  });
+  try {
+    for await (const event of stream) {
+      if (event.type === "response.output_text.delta") {
+        res.write("data: " + JSON.stringify({ text: event.delta }) + "\n\n");
+      }
+      if (event.type === "response.completed") {
+        res.write("event: done\ndata: {}\n\n");
+      }
+    }
+  } finally {
+    res.end();
+  }
+});</code></pre><p>Production code should stop upstream work when the browser disconnects, set timeouts, handle provider errors and enforce authentication and usage limits.</p></section>
+<section class="chapter"><p class="label">13 · EMBEDDINGS</p><h2>REPRESENT CONTENT AS VECTORS</h2><p>An embedding model maps content to a numerical vector. Semantically related text can occupy nearby regions in the learned vector space. Embeddings support semantic search, recommendations, similarity matching and retrieval-augmented generation (RAG).</p><p class="formula">cos(θ) = (A · B) / (||A|| ||B||)</p><p>Cosine similarity compares vector direction. Values near 1 indicate similar direction, near 0 indicate near-perpendicular directions and near -1 indicate opposite directions.</p><pre><code>function cosineSimilarity(a, b) {
+  if (!a.length || a.length !== b.length) {
+    throw new Error("Vectors must have equal non-zero length");
+  }
+  let dot = 0, aa = 0, bb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    aa += a[i] ** 2;
+    bb += b[i] ** 2;
+  }
+  const denominator = Math.sqrt(aa) * Math.sqrt(bb);
+  return denominator === 0 ? 0 : dot / denominator;
+}
+console.log(cosineSimilarity([1, 2, 3], [2, 4, 6])); // 1</code></pre></section>
+<section class="chapter"><p class="label">14 · RETRIEVAL-AUGMENTED GENERATION</p><h2>GROUND ANSWERS IN APPROVED DOCUMENTS</h2><p>RAG retrieves relevant passages from a controlled document collection and supplies them as context for a model response.</p><div class="diagram">DOCUMENTS → CHUNKS → EMBEDDINGS → VECTOR INDEX<br>QUESTION → QUERY EMBEDDING → RETRIEVAL → MODEL + SOURCES → ANSWER</div><p>Chunking must preserve useful context. Store document identifiers and access metadata with each chunk. Apply authorization filters before retrieval, not only after generation. Show sources and verify important facts.</p></section>
+<section class="chapter"><p class="label">15 · AI APPLICATION SECURITY</p><h2>MODEL INSTRUCTIONS ARE NOT A SECURITY BOUNDARY</h2><ul><li><b>Prompt injection:</b> treat user messages and retrieved documents as untrusted input.</li><li><b>Data exposure:</b> minimize sensitive information sent to external services and logs.</li><li><b>Excessive permissions:</b> expose narrowly scoped tools rather than unrestricted database access.</li><li><b>Output validation:</b> validate types, lengths, allowed values and business rules.</li><li><b>Abuse controls:</b> authenticate, rate-limit, cap input/output and monitor usage.</li><li><b>Human approval:</b> require approval for high-impact actions.</li></ul><p>Use synthetic records for this exercise. Real patient data requires appropriate authorization, contracts, safeguards and organizational approval before external processing.</p></section>
+<section class="chapter"><p class="label">16 · TOKEN COST MATHEMATICS</p><h2>CALCULATE REQUEST COST</h2><p>Suppose a hypothetical model costs $2 per million input tokens and $8 per million output tokens. A request with 10,000 input tokens and 2,000 output tokens costs:</p><p class="formula">(10,000 / 1,000,000 × $2) + (2,000 / 1,000,000 × $8) = $0.036</p><p>At 5,000 requests per day for 30 days, this illustrative rate costs $5,400 per month. These are teaching prices, not current provider pricing.</p><pre><code>function estimateCost(inputTokens, outputTokens, inputRate, outputRate) {
+  const inputCost = inputTokens / 1_000_000 * inputRate;
+  const outputCost = outputTokens / 1_000_000 * outputRate;
+  return { inputCost, outputCost, total: inputCost + outputCost };
+}</code></pre></section>
+<section class="chapter"><p class="label">17 · LATENCY AND THROUGHPUT</p><h2>PLAN RESPONSE PERFORMANCE</h2><p>If validation takes 10 ms, network transfer 100 ms, model processing 900 ms and response processing 20 ms, simplified total latency is 1,030 ms. Real latency varies with provider load, model, prompt size, output length and network conditions.</p><p class="formula">Throughput = completed requests / elapsed seconds</p><p>120 completed requests in 60 seconds equals 2 requests per second. Throughput is not concurrency: many requests may be in progress simultaneously.</p></section>
+<section class="chapter"><p class="label">18 · MINI AI ANALYTICS ASSISTANT</p><h2>LET CODE CALCULATE; LET AI EXPLAIN</h2><p>Use deterministic code to calculate authoritative values, then let the model explain the verified result in plain language.</p><pre><code>const appointments = [
+  { status: "completed", waitMinutes: 12 },
+  { status: "completed", waitMinutes: 18 },
+  { status: "cancelled", waitMinutes: null },
+  { status: "pending", waitMinutes: null },
+  { status: "completed", waitMinutes: 20 }
+];
+function getStatistics(records) {
+  const count = status => records.filter(x => x.status === status).length;
+  const waits = records.map(x => x.waitMinutes).filter(Number.isFinite);
+  return {
+    total: records.length,
+    completed: count("completed"),
+    cancelled: count("cancelled"),
+    pending: count("pending"),
+    averageWait: waits.length
+      ? waits.reduce((sum, n) => sum + n, 0) / waits.length
+      : null
+  };
+}
+console.log(getStatistics(appointments));
+// total 5, completed 3, cancelled 1, pending 1, averageWait 16.67</code></pre><p>The model can summarize the result, but it should not invent counts or independently decide permissions.</p></section>
+<section class="chapter"><p class="label">19 · INTERACTIVE CALCULATORS</p><h2>PLAN CONTEXT AND API COST</h2><div class="tool-card"><h3>Context-window budget</h3><label>Context limit <input id="contextLimit" type="number" min="1" value="100000"></label><label>Instructions <input id="ctxInstructions" type="number" min="0" value="5000"></label><label>History <input id="ctxHistory" type="number" min="0" value="20000"></label><label>Documents <input id="ctxDocuments" type="number" min="0" value="30000"></label><label>Current input <input id="ctxInput" type="number" min="0" value="2000"></label><label>Output budget <input id="ctxOutput" type="number" min="0" value="4000"></label><p class="result" id="contextResult" aria-live="polite"></p><button type="button" id="resetContext">Reset calculator</button></div><div class="tool-card"><h3>Monthly API cost estimator</h3><p class="muted">Hypothetical USD prices per million tokens.</p><label>Requests per day <input id="requestsDay" type="number" min="0" value="5000"></label><label>Input tokens per request <input id="inputTokens" type="number" min="0" value="10000"></label><label>Output tokens per request <input id="outputTokens" type="number" min="0" value="2000"></label><label>Input price ($/million) <input id="inputRate" type="number" min="0" step="0.01" value="2"></label><label>Output price ($/million) <input id="outputRate" type="number" min="0" step="0.01" value="8"></label><p class="result" id="costResult" aria-live="polite"></p></div></section>
+<section class="chapter" id="exam"><p class="label">20 · KNOWLEDGE TEST</p><h2>LESSON 089 QUIZ</h2><form id="examForm">
+<div class="question" data-answer="0"><h3>1. What is a token?</h3><label><input type="radio" name="q1" value="0"> A unit of text processed by a model</label><label><input type="radio" name="q1" value="1"> A database password</label><label><input type="radio" name="q1" value="2"> A CSS selector</label><label><input type="radio" name="q1" value="3"> A server port</label></div>
+<div class="question" data-answer="0"><h3>2. What is a context window?</h3><label><input type="radio" name="q2" value="0"> The information budget a model can process in an interaction</label><label><input type="radio" name="q2" value="1"> The browser window size</label><label><input type="radio" name="q2" value="2"> A React component</label><label><input type="radio" name="q2" value="3"> A database index</label></div>
+<div class="question" data-answer="0"><h3>3. Where should a secret AI API key be stored?</h3><label><input type="radio" name="q3" value="0"> Backend environment or secret manager</label><label><input type="radio" name="q3" value="1"> Public React code</label><label><input type="radio" name="q3" value="2"> HTML source</label><label><input type="radio" name="q3" value="3"> Browser local storage</label></div>
+<div class="question" data-answer="0"><h3>4. What is function calling?</h3><label><input type="radio" name="q4" value="0"> A model requesting an application-defined tool</label><label><input type="radio" name="q4" value="1"> A model directly accessing every database</label><label><input type="radio" name="q4" value="2"> A CSS function</label><label><input type="radio" name="q4" value="3"> A browser refresh</label></div>
+<div class="question" data-answer="0"><h3>5. What does cosine similarity compare?</h3><label><input type="radio" name="q5" value="0"> The direction of vectors</label><label><input type="radio" name="q5" value="1"> Database row counts</label><label><input type="radio" name="q5" value="2"> API response sizes</label><label><input type="radio" name="q5" value="3"> HTML elements</label></div>
+<div class="question" data-answer="0"><h3>6. What is an embedding?</h3><label><input type="radio" name="q6" value="0"> A numerical representation of content</label><label><input type="radio" name="q6" value="1"> An HTML image</label><label><input type="radio" name="q6" value="2"> A secret API key</label><label><input type="radio" name="q6" value="3"> A SQL transaction</label></div>
+<div class="question" data-answer="0"><h3>7. What does streaming do?</h3><label><input type="radio" name="q7" value="0"> Delivers response pieces incrementally</label><label><input type="radio" name="q7" value="1"> Deletes model output</label><label><input type="radio" name="q7" value="2"> Automatically trains the model</label><label><input type="radio" name="q7" value="3"> Compresses databases</label></div>
+<div class="question" data-answer="0"><h3>8. How should an app protect against prompt injection?</h3><label><input type="radio" name="q8" value="0"> Enforce permissions and validate operations in backend code</label><label><input type="radio" name="q8" value="1"> Trust every model instruction</label><label><input type="radio" name="q8" value="2"> Give the model unrestricted SQL</label><label><input type="radio" name="q8" value="3"> Disable authentication</label></div>
+<button class="lesson-button" type="submit">Submit answers</button><p id="quizResult" class="quiz-result" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">21 · PRACTICAL ASSIGNMENT</p><h2>BUILD AN AI-POWERED REPORTING ASSISTANT</h2><p>Use synthetic data and complete the project checklist:</p><div class="assignment-list"><label><input type="checkbox"> Create a React chat interface.</label><label><input type="checkbox"> Build a Node.js backend.</label><label><input type="checkbox"> Integrate an AI model API.</label><label><input type="checkbox"> Keep credentials on the server.</label><label><input type="checkbox"> Implement prompt templates and input validation.</label><label><input type="checkbox"> Return and validate structured JSON.</label><label><input type="checkbox"> Create two allowlisted application tools.</label><label><input type="checkbox"> Enforce authorization before tool execution.</label><label><input type="checkbox"> Stream a generated response.</label><label><input type="checkbox"> Estimate token cost and record latency.</label><label><input type="checkbox"> Handle API errors and timeouts.</label><label><input type="checkbox"> Add rate limits and usage quotas.</label><label><input type="checkbox"> Protect against prompt injection and excessive permissions.</label><label><input type="checkbox"> Add embeddings and semantic search as an advanced challenge.</label></div></section>
+<section class="chapter completion"><p class="label">LESSON 089 · COMPLETE</p><h2>YOU CAN NOW DESIGN A CONTROLLED AI INTEGRATION</h2><p>You have learned tokens, context budgets, prompt design, softmax, Node.js API integration, React chat interfaces, structured outputs, function calling, safe tool execution, streaming, embeddings, RAG, security, cost and latency mathematics.</p><div class="next-lesson"><b>LESSON 090 — NEXT</b><h3>Advanced AI Agents &amp; Autonomous Workflow Engineering</h3><p>Agent loops, tool orchestration, state management, planning, memory, multi-agent systems, human approval, retries and durable execution.</p><a href="lesson-090.html">Continue to Lesson 090 →</a></div><p class="course-remain">Course limit: 100 chapters · 11 chapters remain after Lesson 089.</p></section>
+<nav class="lesson-bottom-nav"><a href="lesson-088.html">← Previous: Lesson 088</a><a href="../campus.html">All lessons</a><a href="lesson-090.html">Next: Lesson 090 →</a></nav>
+</main></body></html>
