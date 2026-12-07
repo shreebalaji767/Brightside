@@ -1,0 +1,13 @@
+(() => {
+"use strict";
+const items=[...document.querySelectorAll("[data-project]")],key="jsu_l065_project";
+let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(saved))saved=[];}catch{}
+items.forEach((x,i)=>x.checked=saved[i]===true);
+function paint(){const done=items.filter(x=>x.checked).length;const count=document.getElementById("projectCount"),bar=document.getElementById("projectBar");if(count)count.textContent=done+" / "+items.length+" completed";if(bar)bar.style.width=(items.length?done/items.length*100:0)+"%";try{localStorage.setItem(key,JSON.stringify(items.map(x=>x.checked)));}catch{}}
+items.forEach(x=>x.addEventListener("change",paint));document.getElementById("resetProject")?.addEventListener("click",()=>{items.forEach(x=>x.checked=false);paint();});paint();
+const form=document.getElementById("examForm");
+if(form){const questions=[...form.querySelectorAll(".question")],result=document.getElementById("examResult");const update=()=>{const n=questions.filter(q=>q.querySelector("input:checked")).length;if(result&&!form.dataset.submitted)result.textContent=n+"/"+questions.length+" answered · Pass mark: 7/10";};form.addEventListener("change",update);form.addEventListener("submit",e=>{e.preventDefault();let score=0;questions.forEach(q=>{const a=q.querySelector("input:checked");q.classList.remove("correct","incorrect");if(a&&a.value===q.dataset.answer){score++;q.classList.add("correct");}else q.classList.add("incorrect");});form.dataset.submitted="true";if(result)result.textContent=score>=7?"Excellent — "+score+"/10. Lesson 065 exam passed!":"You scored "+score+"/10. Review the highlighted answers and try again.";if(score>=7&&window.AcademyProgress)window.AcademyProgress.markLesson(65,{score,total:questions.length});});document.getElementById("retryExam")?.addEventListener("click",()=>{form.reset();delete form.dataset.submitted;questions.forEach(q=>q.classList.remove("correct","incorrect"));update();});}
+const slo=document.getElementById("sloInput"),days=document.getElementById("daysInput");
+function calculate(){const s=Number(slo?.value),d=Number(days?.value),down=document.getElementById("downtimeResult"),failure=document.getElementById("failureResult"),win=document.getElementById("windowResult");if(!down||!failure||!win)return;if(!Number.isFinite(s)||s<90||s>100||!Number.isFinite(d)||d<1||d>365){down.textContent="—";failure.textContent="—";win.textContent="Check inputs";return;}const mins=d*1440*(1-s/100);down.textContent=mins>=60?(mins/60).toFixed(2)+" hr":mins.toFixed(2)+" min";failure.textContent=(100-s).toFixed(3).replace(/0+$/,"").replace(/\.$/,"")+"%";win.textContent=d+" days";}
+slo?.addEventListener("input",calculate);days?.addEventListener("input",calculate);calculate();
+})();
