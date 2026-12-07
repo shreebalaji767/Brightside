@@ -1,4 +1,4 @@
-const CACHE = "js-university-v126";
+const CACHE = "js-university-v127";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./campus.html","./welcome.html","./welcome.css","./homepage.css","./landing-page.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./campus-quest.js","./campus-quest.html","./campus-quest-page.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
@@ -127,7 +127,7 @@ self.addEventListener("fetch", event => {
     }
     if (url.pathname.endsWith("/glass-system.css") || url.pathname.endsWith("glass-system.css")) {
       try {
-        const freshUrl = new URL("./glass-system.css?v=campus-quest-v114", self.location.href);
+        const freshUrl = new URL("./glass-system.css?v=gold-glass-v115", self.location.href);
         const response = await fetch(new Request(freshUrl.href, { cache: "reload" }));
         if (response.ok) {
           const cache = await caches.open(CACHE);
