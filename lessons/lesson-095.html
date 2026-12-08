@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 095: Build a complete hospital management system with React, Node.js, Express, PostgreSQL, authentication, patient records, appointments, clinical workflows, laboratory, pharmacy, billing, security and mathematics.">
+<title>Lesson 095 — Complete Hospital Management System Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-095.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-095.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body><header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-094.html" class="back-link">← Lesson 094</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 095 OF 100</p><h1>Complete Hospital Management System Engineering</h1><p>End-to-end full-stack development with React, JavaScript, Node.js, Express, PostgreSQL, authentication, patient records, appointments, billing, pharmacy, laboratory, security and deployment.</p><div class="lesson-meta"><span>React</span><span>JavaScript</span><span>Node.js</span><span>Express</span><span>PostgreSQL</span><span>Security</span><span>Mathematics</span></div><div class="course-progress"><strong>95 / 100 lessons</strong><span>95% complete · 5 lessons remain · Lesson 100 is the final lesson</span><div class="course-track"><i style="width:95%"></i></div></div></section>
+<section class="chapter"><p class="label">01 · WHAT ARE WE BUILDING?</p><h2>ONE CONNECTED HOSPITAL APPLICATION</h2><p>A hospital management system coordinates operational and clinical workflows. It is not merely a collection of disconnected forms. We will use fictional workflows and synthetic patient records only.</p><div class="module-grid"><article><b>Patients</b><span>Registration and records</span></article><article><b>Appointments</b><span>Scheduling and queues</span></article><article><b>Clinical</b><span>Encounters and diagnoses</span></article><article><b>Laboratory</b><span>Orders and verified results</span></article><article><b>Pharmacy</b><span>Dispensing and stock</span></article><article><b>Billing</b><span>Invoices and payments</span></article><article><b>Admissions</b><span>Beds and discharge</span></article><article><b>Administration</b><span>Users and reports</span></article></div><div class="table-wrap"><table><thead><tr><th>Role</th><th>Typical responsibility</th></tr></thead><tbody><tr><td>Administrator</td><td>Users, departments, settings and policy</td></tr><tr><td>Receptionist</td><td>Patient registration and appointments</td></tr><tr><td>Doctor</td><td>Consultations and clinical documentation</td></tr><tr><td>Nurse</td><td>Nursing notes and observations</td></tr><tr><td>Laboratory staff</td><td>Sample processing and results</td></tr><tr><td>Pharmacist</td><td>Medicine dispensing and inventory</td></tr><tr><td>Billing staff</td><td>Invoices, payments and reconciliation</td></tr><tr><td>Hospital manager</td><td>Operational reporting and oversight</td></tr></tbody></table></div><p>A receptionist should not automatically read every clinical note. A pharmacist must not edit a doctor's diagnosis. Permissions must be enforced by the backend, not merely by hiding frontend buttons.</p></section>
+<section class="chapter"><p class="label">02 · FULL-STACK ARCHITECTURE</p><h2>SEPARATE PRESENTATION, POLICY AND DATA</h2><div class="diagram">REACT FRONTEND · Admin / Reception / Doctor / Pharmacy / Billing<br>↓ HTTPS + secure session<br>EXPRESS API · Routes / Validation / Authentication / Authorization<br>↓<br>SERVICES · Hospital business rules<br>↓<br>POSTGRESQL · Patients / Encounters / Appointments / Billing / Audit<br>↙ REDIS CACHE · OBJECT STORAGE ↘</div><div class="table-wrap"><table><thead><tr><th>Layer</th><th>Technology</th><th>Responsibility</th></tr></thead><tbody><tr><td>Frontend</td><td>React + JavaScript + CSS</td><td>Accessible user interface</td></tr><tr><td>Backend</td><td>Node.js + Express</td><td>HTTP API and business rules</td></tr><tr><td>Database</td><td>PostgreSQL</td><td>Persistent relational records</td></tr><tr><td>Authentication</td><td>Secure sessions</td><td>Verify identity</td></tr><tr><td>Authorization</td><td>RBAC + record policies</td><td>Control permitted actions</td></tr><tr><td>Cache</td><td>Redis</td><td>Short-lived cache and coordination</td></tr><tr><td>Storage</td><td>Private object storage</td><td>Documents and attachments</td></tr><tr><td>Testing / deployment</td><td>Vitest, integration tests, Docker, cloud</td><td>Quality and operations</td></tr></tbody></table></div><p>The frontend is not a security boundary. Every protected API request must authenticate the caller, authorize the action and check access to the specific record.</p></section>
+<section class="chapter"><p class="label">03 · DATABASE DESIGN</p><h2>MODEL THE REAL ENTITIES AND RELATIONSHIPS</h2><p>Relational design reduces duplication, update anomalies and inconsistent billing. Use foreign keys for relationships, unique constraints for identifiers, checks for valid ranges and transactions for multi-step workflows.</p><h3>Roles and users</h3><pre><code>CREATE TABLE roles (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name VARCHAR(50) UNIQUE NOT NULL
+);
+
+CREATE TABLE users (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role_id BIGINT NOT NULL REFERENCES roles(id),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre><h3>Patients and doctors</h3><pre><code>CREATE TABLE patients (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  patient_number VARCHAR(30) UNIQUE NOT NULL,
+  first_name VARCHAR(100) NOT NULL,
+  last_name VARCHAR(100),
+  date_of_birth DATE,
+  phone VARCHAR(30),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_by BIGINT REFERENCES users(id)
+);
+
+CREATE TABLE doctors (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT UNIQUE REFERENCES users(id),
+  full_name VARCHAR(200) NOT NULL,
+  department VARCHAR(100),
+  registration_number VARCHAR(100) UNIQUE
+);</code></pre><p>Generate patient numbers in a controlled backend service. A phone number is not a stable primary key: it can change or be shared. Keep professional identity separate from login identity.</p><h3>Appointments, encounters and invoices</h3><pre><code>CREATE TABLE appointments (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  patient_id BIGINT NOT NULL REFERENCES patients(id),
+  doctor_id BIGINT NOT NULL REFERENCES doctors(id),
+  scheduled_at TIMESTAMPTZ NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'scheduled'
+    CHECK (status IN ('scheduled','confirmed','checked_in',
+      'completed','cancelled','no_show')),
+  reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE encounters (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  patient_id BIGINT NOT NULL REFERENCES patients(id),
+  doctor_id BIGINT NOT NULL REFERENCES doctors(id),
+  appointment_id BIGINT REFERENCES appointments(id),
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  completed_at TIMESTAMPTZ,
+  clinical_status VARCHAR(30) NOT NULL DEFAULT 'open'
+);
+
+CREATE TABLE invoices (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  patient_id BIGINT NOT NULL REFERENCES patients(id),
+  encounter_id BIGINT REFERENCES encounters(id),
+  invoice_number VARCHAR(50) UNIQUE NOT NULL,
+  subtotal NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (subtotal >= 0),
+  tax_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (tax_amount >= 0),
+  total_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (total_amount >= 0),
+  status VARCHAR(30) NOT NULL DEFAULT 'draft'
+);</code></pre><p>An appointment reserves a time; an encounter records an actual clinical interaction. They are different events and should not be forced into one table. Use PostgreSQL <code>NUMERIC</code> for exact monetary values rather than binary floating-point types.</p></section>
+<section class="chapter"><p class="label">04 · NORMALIZATION</p><h2>REDUCE DUPLICATION WITHOUT LOSING PERFORMANCE</h2><p>Imagine one flat table repeating patient name, doctor name, department and appointment date in every row. Updating a department name could require many edits and create inconsistent data. Split entities into Patients, Doctors, Departments and Appointments, then connect them with keys.</p><div class="concept-grid"><article><b>1NF</b><p>Each field contains an atomic value; no repeating groups inside a column.</p></article><article><b>2NF</b><p>Meet 1NF and ensure every non-key attribute depends on the whole candidate key.</p></article><article><b>3NF</b><p>Meet 2NF and remove transitive dependencies between non-key attributes.</p></article></div><p>Normalization is the default for transactional records. Carefully controlled denormalization can help reporting, but it needs a reliable update strategy, reconciliation and clear ownership.</p></section>
+<section class="chapter"><p class="label">05 · NODE.JS BACKEND STRUCTURE</p><h2>KEEP HTTP HANDLERS THIN</h2><pre><code>hospital-management/
+├── client/                 # React application
+├── server/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── routes/
+│   │   ├── controllers/
+│   │   ├── services/
+│   │   ├── repositories/
+│   │   ├── middleware/
+│   │   ├── validators/
+│   │   └── server.js
+│   ├── package.json
+│   └── .env
+└── README.md</code></pre><div class="table-wrap"><table><thead><tr><th>Layer</th><th>What it does</th></tr></thead><tbody><tr><td>Routes</td><td>Map HTTP methods and paths</td></tr><tr><td>Controllers</td><td>Translate requests into responses</td></tr><tr><td>Services</td><td>Apply hospital business rules</td></tr><tr><td>Repositories</td><td>Perform database operations</td></tr><tr><td>Middleware</td><td>Authentication, authorization and cross-cutting controls</td></tr><tr><td>Validators</td><td>Validate untrusted input</td></tr><tr><td>Config</td><td>Configure dependencies safely</td></tr></tbody></table></div><h3>Initialize the API</h3><pre><code>mkdir hospital-management && cd hospital-management
+mkdir server && cd server
+npm init -y
+npm install express pg dotenv helmet cors express-rate-limit
+npm install --save-dev nodemon</code></pre><p>Set <code>"type": "module"</code> in package.json and add:</p><pre><code>{
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js"
+  }
+}</code></pre><h3>PostgreSQL connection pool</h3><pre><code>import pg from "pg";
+import dotenv from "dotenv";
+dotenv.config();
+
+const { Pool } = pg;
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+  ssl: process.env.NODE_ENV === "production"
+    ? { rejectUnauthorized: true }
+    : false
+});</code></pre><p>For production, use the database provider's trusted CA configuration. Never disable TLS certificate verification to make a connection succeed.</p><h3>Express server and health checks</h3><pre><code>import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import rateLimit from "express-rate-limit";
+import { pool } from "./config/database.js";
+
+const app = express();
+app.use(helmet());
+app.use(cors({
+  origin: process.env.FRONTEND_URL,
+  credentials: true
+}));
+app.use(express.json({ limit: "1mb" }));
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 200 }));
+
+app.get("/api/health", (_req, res) =>
+  res.json({ status: "healthy" })
+);
+app.get("/api/ready", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ status: "ready" });
+  } catch {
+    res.status(503).json({ status: "not_ready" });
+  }
+});
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log("API listening on", port));</code></pre><p>Liveness asks whether the process is alive. Readiness asks whether it can safely receive traffic, including whether essential dependencies are available. Keep secrets in environment or secret-management systems, never committed .env files.</p></section>
+<section class="chapter"><p class="label">06 · PATIENT REGISTRATION API</p><h2>VALIDATE, AUTHORIZE, WRITE, RESPOND</h2><p>Workflow: receptionist submits the form → API validates the payload → authentication identifies the caller → authorization checks permission → service applies business rules → database inserts the patient → API returns a safe response.</p><h3>Service using parameterized SQL</h3><pre><code>import { pool } from "../config/database.js";
+
+export async function registerPatient(data, userId) {
+  const result = await pool.query(
+    `INSERT INTO patients
+      (patient_number, first_name, last_name, date_of_birth, phone, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, patient_number, first_name, last_name, date_of_birth`,
+    [
+      data.patientNumber,
+      data.firstName,
+      data.lastName || null,
+      data.dateOfBirth || null,
+      data.phone || null,
+      userId
+    ]
+  );
+  return result.rows[0];
+}</code></pre><h3>Controller and route</h3><pre><code>export async function createPatient(req, res, next) {
+  try {
+    const patient = await registerPatient(req.body, req.user.id);
+    res.status(201).json({
+      message: "Patient registered",
+      data: patient
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// router.post("/", requireAuth,
+//   validatePatient, requirePermission("patients:create"),
+//   createPatient);</code></pre><p>Before production, implement schema validation, patient-number generation, duplicate handling, safe error mapping, audit logging, privacy controls and tests. Parameterized SQL prevents values from being interpreted as SQL syntax; it does not replace authorization or validation.</p></section>
+<section class="chapter"><p class="label">07 · AUTHENTICATION AND AUTHORIZATION</p><h2>IDENTITY IS NOT THE SAME AS PERMISSION</h2><div class="concept-grid"><article><b>Authentication</b><p>Who is making this request? Verify identity and session.</p></article><article><b>Authorization</b><p>What action may this identity perform on this particular resource?</p></article></div><div class="table-wrap"><table><thead><tr><th>Action</th><th>Receptionist</th><th>Doctor</th><th>Pharmacist</th><th>Admin</th></tr></thead><tbody><tr><td>Register patient</td><td>Yes</td><td>No*</td><td>No</td><td>Yes</td></tr><tr><td>Create appointment</td><td>Yes</td><td>Yes*</td><td>No</td><td>Yes</td></tr><tr><td>View clinical records</td><td>Limited</td><td>Assigned access</td><td>Limited</td><td>Policy-based</td></tr><tr><td>Enter diagnosis</td><td>No</td><td>Yes</td><td>No</td><td>No</td></tr><tr><td>Dispense medicine</td><td>No</td><td>No</td><td>Yes</td><td>Policy-based</td></tr><tr><td>Manage users</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr></tbody></table></div><p>*Exact permissions depend on hospital policy. A production system combines RBAC with department, assignment, purpose and record-level rules.</p><pre><code>const rolePermissions = {
+  receptionist: ["patients:create", "patients:read",
+    "appointments:create", "appointments:read"],
+  doctor: ["patients:read", "encounters:create",
+    "encounters:read", "appointments:read"],
+  pharmacist: ["prescriptions:read", "medicines:dispense",
+    "inventory:read"],
+  admin: ["patients:create", "patients:read",
+    "appointments:create", "appointments:read", "users:manage"]
+};
+
+export function requirePermission(permission) {
+  return (req, res, next) => {
+    const allowed = rolePermissions[req.user?.role] || [];
+    if (!allowed.includes(permission)) {
+      return res.status(403).json({ error: "Permission denied" });
+    }
+    next();
+  };
+}</code></pre><p>This is a teaching example, not a complete authorization system. Add record-level access checks, department boundaries, assigned-patient policies, emergency access procedures and audited overrides. Use secure, HTTP-only, SameSite cookies, CSRF protection where required, session rotation and Argon2id or another appropriately configured password hash.</p></section>
+<section class="chapter"><p class="label">08 · APPOINTMENT SCHEDULING</p><h2>CONCURRENCY CAN CREATE DOUBLE BOOKINGS</h2><p>Scheduling must account for doctor availability, working hours, duration, breaks, cancellations and simultaneous requests. Checking availability in application code alone is not enough: two requests can pass the check before either writes.</p><p>For fixed-duration slots, PostgreSQL can enforce non-overlap with a range and exclusion constraint. This example requires <code>btree_gist</code>:</p><pre><code>CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+CREATE TABLE doctor_appointments (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  doctor_id BIGINT NOT NULL REFERENCES doctors(id),
+  patient_id BIGINT NOT NULL REFERENCES patients(id),
+  appointment_period TSTZRANGE NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'scheduled',
+  EXCLUDE USING GIST (
+    doctor_id WITH =,
+    appointment_period WITH &&
+  )
+  WHERE (status IN ('scheduled','confirmed','checked_in'))
+);</code></pre><p>The <code>&amp;&amp;</code> range operator detects overlap. The database constraint remains authoritative even if two bookings arrive concurrently. Map exclusion-constraint violations to a clear “slot no longer available” response. Cancelled and completed slots are excluded from this particular rule.</p></section>
+<section class="chapter"><p class="label">09 · CLINICAL ENCOUNTERS</p><h2>PRESERVE THE CLINICAL RECORD HISTORY</h2><p>An encounter can contain a chief complaint, medical history, examination, observations, diagnosis, treatment plan, prescriptions, lab orders and follow-up instructions. Keep structured observations separate from narrative notes.</p><pre><code>CREATE TABLE clinical_notes (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  encounter_id BIGINT NOT NULL REFERENCES encounters(id),
+  author_user_id BIGINT NOT NULL REFERENCES users(id),
+  note_type VARCHAR(50) NOT NULL,
+  note_content TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  signed_at TIMESTAMPTZ
+);
+
+CREATE TABLE observations (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  encounter_id BIGINT NOT NULL REFERENCES encounters(id),
+  observation_code VARCHAR(50) NOT NULL,
+  numeric_value NUMERIC(12,3),
+  unit VARCHAR(30),
+  observed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  recorded_by BIGINT NOT NULL REFERENCES users(id)
+);</code></pre><p>A signed clinical note should not be silently overwritten. Corrections should use a controlled amendment process that preserves the original, records the author and timestamp, and creates an audit trail. The software records information and supports workflow; it does not replace qualified clinical judgment.</p></section>
+<section class="chapter"><p class="label">10 · LABORATORY MANAGEMENT</p><h2>ORDER → SAMPLE → RESULT → VERIFICATION</h2><div class="diagram">ORDERED → SAMPLE COLLECTED → PROCESSING → RESULT ENTERED → VERIFIED → RELEASED</div><p>Rejected samples and cancelled orders need separate documented transitions. A result that has merely been entered is not the same as a verified and released result.</p><pre><code>CREATE TABLE lab_orders (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  encounter_id BIGINT NOT NULL REFERENCES encounters(id),
+  test_code VARCHAR(50) NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'ordered',
+  ordered_by BIGINT NOT NULL REFERENCES users(id),
+  ordered_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE lab_results (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  lab_order_id BIGINT NOT NULL REFERENCES lab_orders(id),
+  result_value TEXT NOT NULL,
+  unit VARCHAR(30),
+  verified_by BIGINT REFERENCES users(id),
+  verified_at TIMESTAMPTZ
+);</code></pre><p>Production systems also need reference ranges where applicable, specimen identifiers, collection timestamps, amendments, result provenance, verification policy and access controls.</p></section>
+<section class="chapter"><p class="label">11 · PHARMACY AND INVENTORY</p><h2>TRACK MEDICINE BATCHES AND STOCK MOVEMENTS</h2><p>One medicine may have multiple batches with different expiry dates, suppliers, purchase prices and quantities. Store the catalogue separately from batch-level stock.</p><pre><code>CREATE TABLE medicines (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  strength VARCHAR(100),
+  dosage_form VARCHAR(100),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE medicine_batches (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  medicine_id BIGINT NOT NULL REFERENCES medicines(id),
+  batch_number VARCHAR(100) NOT NULL,
+  expiry_date DATE NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+  UNIQUE (medicine_id, batch_number)
+);</code></pre><p>To prevent two users from dispensing more than available, lock the selected batch row in a transaction:</p><pre><code>BEGIN;
+
+SELECT quantity
+FROM medicine_batches
+WHERE id = $1
+FOR UPDATE;
+
+UPDATE medicine_batches
+SET quantity = quantity - $2
+WHERE id = $1 AND quantity >= $2
+RETURNING quantity;
+
+-- Application must verify exactly one row was returned.
+-- If no row was returned, ROLLBACK and report insufficient stock.
+COMMIT;</code></pre><p>In application code, use one checked-out PostgreSQL client for every statement in the transaction, and always roll back on failure. Add an immutable stock-movement ledger for dispense, return and adjustment events. A simple quantity column alone cannot explain how stock changed.</p></section>
+<section class="chapter"><p class="label">12 · BILLING AND PAYMENTS</p><h2>AN INVOICE IS NOT A PAYMENT RECEIPT</h2><p>Charges may include consultation, laboratory, medicines, procedures and admission. A simplified formula is:</p><div class="formula">Subtotal = Σ (quantity × unit price)<br>Total = Subtotal + Tax − Discount</div><div class="table-wrap"><table><thead><tr><th>Service</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody><tr><td>Consultation</td><td>1</td><td>₹500</td><td>₹500</td></tr><tr><td>Laboratory test</td><td>2</td><td>₹300</td><td>₹600</td></tr><tr><td>Medicine</td><td>3</td><td>₹100</td><td>₹300</td></tr><tr><th colspan="3">Subtotal</th><th>₹1,400</th></tr></tbody></table></div><p>With ₹70 tax and ₹100 discount: ₹1,400 + ₹70 − ₹100 = <b>₹1,370</b>. This is an illustrative calculation; actual tax treatment depends on jurisdiction and service category.</p><pre><code>CREATE TABLE payments (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  invoice_id BIGINT NOT NULL REFERENCES invoices(id),
+  amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  payment_method VARCHAR(30) NOT NULL,
+  payment_reference VARCHAR(150),
+  status VARCHAR(30) NOT NULL DEFAULT 'pending',
+  paid_at TIMESTAMPTZ
+);</code></pre><p>Keep payments separate from invoices to support partial payments, failed transactions, refunds and reconciliation. Payment callbacks may be retried, so use provider event IDs or idempotency keys and unique constraints to prevent duplicate posting. Use decimal-safe arithmetic and database NUMERIC values for accounting.</p></section>
+<section class="chapter"><p class="label">13 · REACT FRONTEND</p><h2>BUILD ROLE-AWARE WORKSPACES</h2><pre><code>client/src/
+├── components/  # Sidebar, Header, DataTable, Modal
+├── pages/       # Dashboard, Patients, Appointments
+│                # Doctors, Laboratory, Pharmacy, Billing
+├── services/    # api.js
+├── hooks/
+├── context/
+├── layouts/
+└── App.jsx</code></pre><h3>API client</h3><pre><code>const API_BASE_URL = import.meta.env.VITE_API_URL;
+
+export async function apiRequest(path, options = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers
+    }
+  });
+
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("application/json")
+    ? await response.json()
+    : null;
+
+  if (!response.ok) {
+    throw new Error(data?.error || "Request failed");
+  }
+  return data;
+}</code></pre><p>Production clients must also handle network errors, empty responses, expired sessions, non-JSON errors and loading states. Do not place sensitive session credentials in localStorage. Cookie-based sessions require appropriate CSRF protections and carefully configured CORS.</p><h3>Patient registration component</h3><pre><code>import { useState } from "react";
+import { apiRequest } from "../services/api";
+
+export default function Patients() {
+  const [form, setForm] = useState({
+    firstName: "", lastName: "", dateOfBirth: "", phone: ""
+  });
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setLoading(true);
+    setMessage("");
+    try {
+      const result = await apiRequest("/api/patients", {
+        method: "POST",
+        body: JSON.stringify(form)
+      });
+      setMessage("Registered: " + result.data.patient_number);
+      setForm({ firstName: "", lastName: "", dateOfBirth: "", phone: "" });
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return <main>
+    <h1>Patient Registration</h1>
+    <form onSubmit={handleSubmit}>
+      <label>First name<input required value={form.firstName}
+        onChange={e => setForm({ ...form, firstName: e.target.value })} /></label>
+      <label>Last name<input value={form.lastName}
+        onChange={e => setForm({ ...form, lastName: e.target.value })} /></label>
+      <label>Date of birth<input type="date" value={form.dateOfBirth}
+        onChange={e => setForm({ ...form, dateOfBirth: e.target.value })} /></label>
+      <label>Phone<input value={form.phone}
+        onChange={e => setForm({ ...form, phone: e.target.value })} /></label>
+      <button disabled={loading}>{loading ? "Saving…" : "Register patient"}</button>
+    </form>
+    <p role="status" aria-live="polite">{message}</p>
+  </main>;
+}</code></pre><p>This is a teaching component. A production form also needs server validation, field-level errors, duplicate-submit protection, authorization and careful handling of personally identifiable information.</p></section>
+<section class="chapter"><p class="label">14 · DASHBOARDS AND ANALYTICS</p><h2>TURN TRANSACTIONAL DATA INTO OPERATIONS</h2><p>Useful indicators include registrations today, scheduled appointments, waiting patients, completed consultations, pending lab orders, low-stock batches, outstanding invoices and reconciled collections.</p><h3>Today's appointment counts</h3><pre><code>SELECT
+  COUNT(*) AS total_appointments,
+  COUNT(*) FILTER (WHERE status = 'completed') AS completed,
+  COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled,
+  COUNT(*) FILTER (WHERE status = 'scheduled') AS scheduled
+FROM appointments
+WHERE scheduled_at >= date_trunc('day', NOW())
+  AND scheduled_at < date_trunc('day', NOW()) + INTERVAL '1 day';</code></pre><h3>Monthly patient registrations</h3><pre><code>SELECT date_trunc('month', created_at) AS month,
+       COUNT(*) AS patients_registered
+FROM patients
+GROUP BY date_trunc('month', created_at)
+ORDER BY month;</code></pre><p>Define the hospital's reporting timezone explicitly. Calendar-day boundaries should be computed in the hospital's chosen timezone, not accidentally inherited from a database server default. Large dashboards may need indexes, pagination, materialized views or read replicas.</p></section>
+<section class="chapter"><p class="label">15 · SECURITY AND PRIVACY</p><h2>PROTECT PEOPLE, RECORDS AND OPERATIONS</h2><div class="table-wrap"><table><thead><tr><th>Area</th><th>Control</th></tr></thead><tbody><tr><td>Passwords</td><td>Argon2id or appropriately configured password hashing</td></tr><tr><td>Sessions</td><td>Secure, HTTP-only, SameSite cookies; rotation and expiry</td></tr><tr><td>Authorization</td><td>RBAC plus record-level and purpose-based policies</td></tr><tr><td>Database</td><td>Parameterized SQL and least-privilege accounts</td></tr><tr><td>Network</td><td>HTTPS and TLS with certificate verification</td></tr><tr><td>Storage</td><td>Encryption and private access controls</td></tr><tr><td>Audit</td><td>Record sensitive access and important changes</td></tr><tr><td>Backups</td><td>Encrypted backups and tested restoration</td></tr><tr><td>Uploads</td><td>Validate type, size, content and storage permissions</td></tr><tr><td>API</td><td>Input validation, rate limits and safe errors</td></tr></tbody></table></div><h3>Audit log structure</h3><pre><code>CREATE TABLE audit_logs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  actor_user_id BIGINT REFERENCES users(id),
+  action VARCHAR(100) NOT NULL,
+  resource_type VARCHAR(100) NOT NULL,
+  resource_id VARCHAR(100),
+  occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  request_id VARCHAR(100)
+);</code></pre><p>Examples: patient created, clinical record viewed, note amended, prescription issued, medicine dispensed, invoice changed, payment refunded and permissions modified. Avoid logging passwords, session tokens or full clinical payloads. Restrict audit access and protect logs from unauthorized alteration.</p><p>Apply data minimization, purpose limitation, retention rules, incident response, backup restoration tests and applicable healthcare/privacy laws for the deployment jurisdiction. Use synthetic records in development and demos; never copy real patient data into an unprotected test environment.</p></section>
+<section class="chapter"><p class="label">16 · TEST THE WHOLE SYSTEM</p><h2>VERIFY FUNCTIONS, INTEGRATION AND WORKFLOWS</h2><div class="concept-grid"><article><b>Unit tests</b><p>Individual functions and business rules.</p></article><article><b>Integration tests</b><p>API, database, transactions and service boundaries.</p></article><article><b>End-to-end tests</b><p>Complete workflows from a user's perspective.</p></article><article><b>Security tests</b><p>Authentication, authorization, injection and privacy boundaries.</p></article></div><h3>Billing unit test example</h3><pre><code>export function calculateTotal(subtotal, tax, discount) {
+  return subtotal + tax - discount;
+}
+
+// Example uses integer rupees only for a simple teaching test.
+import { describe, it, expect } from "vitest";
+describe("calculateTotal", () => {
+  it("calculates a total", () => {
+    expect(calculateTotal(1400, 70, 100)).toBe(1370);
+  });
+  it("supports zero discount", () => {
+    expect(calculateTotal(1000, 50, 0)).toBe(1050);
+  });
+});</code></pre><p>Real accounting should use decimal-safe arithmetic, currency precision rules and database transactions rather than relying on JavaScript binary floating-point values.</p><h3>End-to-end outpatient workflow</h3><ol><li>Receptionist signs in and registers a synthetic patient.</li><li>Receptionist books an appointment and the patient checks in.</li><li>Doctor opens an encounter and records a clinical note.</li><li>Doctor orders a laboratory test and/or prescription.</li><li>Laboratory staff enters and verifies the result.</li><li>Pharmacist dispenses the authorized medicine and stock is reduced once.</li><li>Billing generates an invoice and records a payment.</li><li>Dashboard reflects the correct operational state.</li></ol><p>Test failure paths too: duplicate booking, denied access, rejected sample, insufficient stock, payment callback retry, database outage and partial workflow recovery.</p></section>
+<section class="chapter"><p class="label">17 · MATHEMATICS FOR HOSPITAL SOFTWARE</p><h2>CAPACITY, UTILIZATION, COST AND GROWTH</h2><h3>A · Patient registration growth</h3><p>At 80 registrations each day: monthly (30-day assumption) = 80 × 30 = <b>2,400</b>; yearly (365-day assumption) = 80 × 365 = <b>29,200</b>.</p><h3>B · Appointment capacity</h3><p>Six doctors × eight hours × 60 minutes ÷ 20 minutes per appointment = <b>144 theoretical appointments/day</b>. Real capacity must account for breaks, emergencies, documentation and gaps.</p><h3>C · Utilization</h3><p>120 bookings ÷ 144 available slots × 100 = <b>83.33%</b>.</p><h3>D · Gross charges</h3><p>40 consultations × ₹500 + 20 tests × ₹300 + 15 procedures × ₹1,000 = ₹20,000 + ₹6,000 + ₹15,000 = <b>₹41,000 gross charges</b>. This is not necessarily collected revenue.</p><h3>E · Structured storage estimate</h3><p>30,000 records × 5 KB = 150,000 KB ≈ <b>150 MB</b> in decimal units, excluding indexes, audit events, attachments, backups and database overhead.</p><h3>F · Pharmacy reorder point</h3><p>ROP = (average daily demand × lead time) + safety stock. With 12 units/day, five days and 20 safety units: (12 × 5) + 20 = <b>80 units</b>.</p><h3>G · API throughput</h3><p>200 active users × 3 requests/minute ÷ 60 = <b>10 requests/second average</b>. Peak traffic may be higher; load tests must model realistic bursts.</p></section>
+<section class="chapter" id="calculator"><p class="label">18 · INTERACTIVE CALCULATOR</p><h2>HOSPITAL APPOINTMENT CAPACITY</h2><p>Change the assumptions to calculate theoretical daily capacity and utilization. These are planning estimates, not a real scheduling guarantee.</p><div class="calculator-grid"><label>Number of doctors<input id="doctors" type="number" min="1" max="200" value="6"></label><label>Working hours per doctor<input id="hours" type="number" min="1" max="24" step="0.5" value="8"></label><label>Minutes per appointment<input id="duration" type="number" min="5" max="240" value="20"></label><label>Booked appointments<input id="booked" type="number" min="0" max="10000" value="120"></label></div><div class="result-grid"><article><span>Daily theoretical capacity</span><strong id="capacityResult">144</strong></article><article><span>Appointment utilization</span><strong id="utilizationResult">83.3%</strong></article><article><span>Remaining capacity</span><strong id="remainingResult">24</strong></article></div><button class="secondary-button" id="resetCalculator" type="button">Reset calculator</button><p class="feedback" id="calculatorMessage" aria-live="polite"></p></section>
+<section class="chapter"><p class="label">19 · CONNECT THE WORKFLOWS</p><h2>THE OUTPATIENT JOURNEY</h2><ol class="workflow"><li><b>Patient registration</b><span>Create identity and demographic record.</span></li><li><b>Appointment booking</b><span>Select department, doctor and available slot.</span></li><li><b>Reception check-in</b><span>Confirm arrival and queue position.</span></li><li><b>Doctor consultation</b><span>Create encounter and clinical documentation.</span></li><li><b>Orders</b><span>Create laboratory and prescription orders as appropriate.</span></li><li><b>Laboratory and pharmacy</b><span>Process tests and dispense authorized medicines.</span></li><li><b>Billing and payment</b><span>Generate invoice and reconcile payment records.</span></li><li><b>Follow-up</b><span>Schedule next visit while preserving encounter history.</span></li></ol><p>Cancelling an appointment must not delete the patient or erase a completed encounter. Preserve history and represent each workflow transition explicitly.</p></section>
+<section class="chapter"><p class="label">20 · MAJOR PRACTICAL ASSIGNMENT</p><h2>BUILD THE COMPLETE HMS</h2><div class="assignment"><h3>Frontend deliverables</h3><ul><li>Login/logout and role-aware dashboards</li><li>Patient registration, search and profile</li><li>Appointment calendar and doctor management</li><li>Clinical encounter and observation screens</li><li>Laboratory orders and results</li><li>Pharmacy batches, dispensing and stock alerts</li><li>Invoices, payments and operational reports</li></ul><h3>Backend deliverables</h3><ul><li>Authentication and record-level authorization</li><li>Patient, appointment and doctor APIs</li><li>Clinical, laboratory and pharmacy APIs</li><li>Billing, payments and audit logging</li><li>Validation, transactions, error handling and reporting</li></ul><h3>Database entities</h3><p>roles, users, patients, doctors, departments, appointments, encounters, clinical_notes, observations, prescriptions, medicines, medicine_batches, lab_orders, lab_results, invoices, invoice_items, payments, admissions, beds and audit_logs.</p><h3>Production checklist</h3><ul><li>Database migrations and backups</li><li>Parameterized SQL and transaction management</li><li>Secure sessions and record-level access policies</li><li>Audit logs and privacy controls</li><li>Automated unit, integration, end-to-end and security tests</li><li>Monitoring, deployment documentation and recovery plan</li><li>Synthetic records only in development and demonstrations</li></ul></div></section>
+<section class="chapter exam-section"><p class="label">21 · KNOWLEDGE TEST</p><h2>LESSON 095 EXAMINATION</h2><p>Answer all eight questions. A score of at least 6/8 marks this lesson complete.</p><form id="examForm">
+<div class="question" data-answer="b"><h3>1. What is the backend's main responsibility?</h3><label><input type="radio" name="q1" value="a"> Only displaying buttons</label><label><input type="radio" name="q1" value="b"> Enforcing business rules and processing data</label><label><input type="radio" name="q1" value="c"> Only changing CSS</label></div>
+<div class="question" data-answer="a"><h3>2. Why are appointments and encounters separate?</h3><label><input type="radio" name="q2" value="a"> They represent different events</label><label><input type="radio" name="q2" value="b"> They are always identical</label><label><input type="radio" name="q2" value="c"> To avoid using a database</label></div>
+<div class="question" data-answer="a"><h3>3. Which constraint prevents duplicate patient numbers?</h3><label><input type="radio" name="q3" value="a"> UNIQUE</label><label><input type="radio" name="q3" value="b"> ORDER BY</label><label><input type="radio" name="q3" value="c"> LIMIT</label></div>
+<div class="question" data-answer="b"><h3>4. What does RBAC mean?</h3><label><input type="radio" name="q4" value="a"> Random Backend Access Control</label><label><input type="radio" name="q4" value="b"> Role-Based Access Control</label><label><input type="radio" name="q4" value="c"> Real Browser Application Cache</label></div>
+<div class="question" data-answer="a"><h3>5. Why use a transaction when dispensing medicine?</h3><label><input type="radio" name="q5" value="a"> To protect stock consistency</label><label><input type="radio" name="q5" value="b"> To increase font size</label><label><input type="radio" name="q5" value="c"> To change the user's password</label></div>
+<div class="question" data-answer="c"><h3>6. Which SQL type is suitable for exact monetary amounts?</h3><label><input type="radio" name="q6" value="a"> FLOAT</label><label><input type="radio" name="q6" value="b"> TEXT</label><label><input type="radio" name="q6" value="c"> NUMERIC</label></div>
+<div class="question" data-answer="a"><h3>7. What does laboratory verification mean?</h3><label><input type="radio" name="q7" value="a"> The result completed its required verification step</label><label><input type="radio" name="q7" value="b"> The patient has been discharged</label><label><input type="radio" name="q7" value="c"> The invoice has been paid</label></div>
+<div class="question" data-answer="a"><h3>8. Why maintain audit logs?</h3><label><input type="radio" name="q8" value="a"> To track important actions and changes</label><label><input type="radio" name="q8" value="b"> To store browser animations</label><label><input type="radio" name="q8" value="c"> To replace database backups</label></div>
+<button class="primary-button" type="submit">Submit examination</button><p id="examResult" class="feedback" role="status" aria-live="polite">0 / 8 answered</p></form></section>
+<section class="chapter"><p class="label">22 · FINAL REVISION</p><h2>WHAT YOU CAN NOW DESIGN</h2><div class="table-wrap"><table><thead><tr><th>Area</th><th>What you learned</th></tr></thead><tbody><tr><td>Architecture</td><td>React, Node.js, Express and PostgreSQL</td></tr><tr><td>Database</td><td>Relationships, normalization and constraints</td></tr><tr><td>Backend</td><td>Routes, controllers, services and repositories</td></tr><tr><td>Patients / appointments</td><td>Registration, scheduling and concurrency</td></tr><tr><td>Clinical / laboratory</td><td>Encounters, notes, orders and verification</td></tr><tr><td>Pharmacy / billing</td><td>Batch stock, invoices and payments</td></tr><tr><td>Security</td><td>Authentication, RBAC, record policies and audit</td></tr><tr><td>Analytics / testing</td><td>SQL reports, unit, integration and E2E tests</td></tr><tr><td>Mathematics</td><td>Capacity, utilization, revenue, storage and throughput</td></tr></tbody></table></div><p><b>Most important takeaway:</b> a hospital management system is a network of connected, security-sensitive workflows. Every action must preserve data accuracy, accountability, privacy and operational reliability.</p><div class="next-lesson"><span>NEXT · LESSON 096</span><h2>Advanced Mathematics & Computer Science for Software Engineers</h2><p>Discrete mathematics, logic, sets, relations, combinatorics, probability, statistics, linear algebra, calculus, optimization, graph theory, proofs, information theory and computational complexity.</p><strong>Course progress: 95 / 100 · Five lessons remain · Lesson 100 is final. No Lesson 101.</strong><a href="lesson-096.html">Continue to Lesson 096 →</a></div></section>
+</main><footer class="lesson-footer"><a href="../campus.html">Return to Campus</a><span>JAVASCRIPT UNIVERSITY · LEARN · PRACTISE · BUILD</span><a href="lesson-096.html">Next lesson →</a></footer></body></html>
