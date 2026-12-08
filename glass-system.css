@@ -3066,3 +3066,32 @@ html body :is(.primary-button,.submit-quiz,.reset-homework,.exam-actions button:
 html body :is(.secondary-button,.exam-actions button.secondary,.lesson-shell button.secondary){background:#E8EEF4!important;color:#243B53!important;border:1px solid #D4DEE8!important}
 html body :is(.calculator input,.calc-fields input,.calc-card input,.dash-toolbar select,.wizard input,.calculator-grid input){background:#F7F8FA!important;color:#172B43!important;border-color:#D4DEE8!important}
 html body :is(button,input,select,textarea,a,[role=button]):focus-visible{outline:3px solid #F7DF1E!important;outline-offset:3px!important}
+
+/* FINAL CANONICAL THEME — all lesson and platform components */
+:root{
+ --palette-base:#F7F8FA;--palette-surface:#E8EEF4;--palette-surface-strong:#DCE5EF;
+ --palette-navy:#243B53;--palette-navy-deep:#172B43;--palette-yellow:#F7DF1E;--palette-yellow-soft:#FFF6B8;
+ --palette-text:#172B43;--palette-muted:#526477;--palette-border:#D4DEE8;
+ --ui-bg:var(--palette-base);--ui-ink:var(--palette-text);--ui-muted:var(--palette-muted);
+ --ui-primary:var(--palette-navy);--ui-primary-hover:var(--palette-navy-deep);--ui-primary-soft:var(--palette-yellow-soft);
+ --ui-sage:var(--palette-surface);--ui-amber:var(--palette-yellow);--ui-amber-soft:var(--palette-yellow-soft);
+ --ui-success:var(--palette-navy);--ui-success-soft:var(--palette-surface);
+ --ink:var(--palette-text);--muted:var(--palette-muted);--paper:var(--palette-base);--line:var(--palette-border);--accent:var(--palette-navy);
+}
+html body:not(.cq-page-body){color:#172B43!important;background:#F7F8FA!important;background-image:radial-gradient(ellipse at 8% 0%,rgba(232,238,244,.58),transparent 38%),linear-gradient(180deg,#F7F8FA,#F7F8FA)!important}
+html body :is(.topbar,.lesson-header,header.site-header,.site-header){background:rgba(232,238,244,.96)!important;color:#172B43!important;border-color:#D4DEE8!important}
+html body :is(.lesson-card,.challenge-panel,.practice-section,.how-grid article,.toc,.lesson-tools,.lesson-search,.coming-soon,.academy-progress-card,.cards>div,.lesson-progress-widget){background:#E8EEF4!important;color:#172B43!important;border-color:#D4DEE8!important}
+html body :is(.lesson-progress-widget button,.lesson-card .lesson-link,.lesson-card .lesson-tag){color:#172B43!important}
+html body :is(.lesson-progress-widget button,.btn-primary,.primary,.run-button,.top-cta,.pwa-install-button,.button-primary,.primary-button,.submit-quiz,.reset-homework,.exam-actions button:not(.secondary),.calculator button,.wizard-actions button,.project-progress button,#cqGo){background:#F7DF1E!important;color:#172B43!important;border-color:rgba(23,43,67,.18)!important}
+html body :is(.lesson-progress-widget .academy-kicker,.lesson-progress-widget small){color:#526477!important}
+html body :is(.lesson-progress-widget.completed,.lesson-card.latest,.lesson-card.featured,.lesson-tag,.lesson-number,.status,.lesson-icon,.card-icon){background:#FFF6B8!important;color:#172B43!important;border-color:#D4DEE8!important}
+html body :is(.lesson-hero,.chapter,.dashboard-demo,.dash-panel,.wizard,.calculator,.calc-card,.architecture-grid article,.comparison-grid article,.workflow-grid article,.module-grid article,.concept-grid article,.result-grid article,.kpi-grid article,.calc-results>div,.homework-item,.question,.workflow li,.assignment,.calculator-grid,.contrast-preview){background:#E8EEF4!important;background-image:none!important;border-color:#D4DEE8!important;color:#172B43!important}
+html body :is(.callout,.formula,.review-summary,.sample-pill,.lesson-meta span,.quiz-progress){background:#FFF6B8!important;color:#172B43!important;border-color:#D4DEE8!important}
+html body :is(.lesson-table th,.chapter th){background:#DCE5EF!important;color:#172B43!important}
+html body :is(.progress-track,.course-track,.wizard-track,.bar-track){background:#DCE5EF!important}
+html body :is(.progress-track span,.course-track i,.wizard-track span,.bar-fill,.revenue-column i){background:#F7DF1E!important}
+html body :is(.lesson-header,.lesson-footer,.next-lesson,.completion,.diagram){background:#243B53!important;color:#F7F8FA!important;border-color:#34495F!important}
+html body :is(.lesson-header,.lesson-footer,.next-lesson,.completion,.diagram) :is(h1,h2,h3,p,span,a,strong,small){color:inherit!important}
+html body :is(.chapter pre,.code-window,.editor-card,.editor-shell,[data-code-editor],.output-card pre){background:#172B43!important;color:#F7F8FA!important;border-color:#34495F!important}
+html body :is(.lesson-navigation a,.lesson-footer a,.next-lesson a){color:#F7DF1E!important}
+html body :is(.calculator input,.calc-fields input,.calc-card input,.dash-toolbar select,.wizard input,.calculator-grid input){background:#F7F8FA!important;color:#172B43!important;border-color:#D4DEE8!important}

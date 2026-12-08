@@ -40,3 +40,13 @@ body{background:linear-gradient(145deg,#E8EEF4,#E8EEF4)!important;color:#172B43!
 .button-secondary{background:#E8EEF4!important;border-color:#E8EEF4!important;color:#172B43!important}
 footer{border-color:#E8EEF4;color:#243B53}
 a:focus-visible,button:focus-visible{outline:3px solid #F7DF1E;outline-offset:3px}
+
+/* FINAL CANONICAL THEME — standalone welcome page */
+:root{--ink:#172B43;--muted:#526477;--gold:#243B53;--line:#D4DEE8;--paper:#F7F8FA;--white:#F7F8FA}
+body{background:#F7F8FA!important;color:#172B43!important}
+.site-header,footer,.path{background:#E8EEF4!important;border-color:#D4DEE8!important}
+.wordmark span,.eyebrow,h1 span,.path span{color:#243B53!important}
+.intro-copy,.path p,footer a{color:#526477!important}
+.button-primary{background:#F7DF1E!important;color:#172B43!important;border-color:#D4DEE8!important}
+.button-secondary{background:#E8EEF4!important;color:#243B53!important;border-color:#D4DEE8!important}
+a:focus-visible,button:focus-visible{outline:3px solid #F7DF1E!important;outline-offset:3px}

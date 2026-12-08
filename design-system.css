@@ -1,5 +1,5 @@
 /* Unified JavaScript University design system */
-:root{--ink:#172B43;--muted:#243B53;--paper:#E8EEF4;--green:#E8EEF4;--lime:#F7DF1E;--line:#E8EEF4;--white:#E8EEF4;--deep:#172B43;--accent:#172B43;--radius:14px;--content:1240px}
+:root{--ink:#172B43;--muted:#526477;--paper:#F7F8FA;--green:#E8EEF4;--lime:#F7DF1E;--line:#D4DEE8;--white:#F7F8FA;--deep:#172B43;--accent:#243B53;--radius:14px;--content:1240px}
 .brand-logo{display:block;width:42px;height:42px;flex:0 0 42px;object-fit:contain;background:transparent;border:0;box-shadow:none;border-radius:0}
 .brand{min-width:0}
 .pwa-install-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #F7DF1E;border-radius:9px;background:#E8EEF4;color:#243B53;padding:10px 13px;font:700 .75rem/1.2 'DM Sans',Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}

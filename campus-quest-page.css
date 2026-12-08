@@ -112,3 +112,18 @@ body.cq-page-body{background:linear-gradient(145deg,#E8EEF4,#E8EEF4)!important;c
 #campusQuest.cq-page .cq-badge>span{background:#F7DF1E!important;color:#172B43!important}
 #campusQuest.cq-page .cq-answer.selected,#campusQuest.cq-page .cq-answer-result.correct{background:#F7DF1E!important;border-color:#172B43!important;color:#172B43!important}
 #campusQuest.cq-page :is(button,a):focus-visible{outline:3px solid #F7DF1E!important;outline-offset:3px!important}
+
+/* FINAL CANONICAL THEME — Campus Quest */
+body.cq-page-body{background:#F7F8FA!important;color:#172B43!important}
+.cq-page-shell>h1{color:#172B43!important}
+.cq-page-kicker{color:#243B53!important}
+.cq-page-intro{color:#526477!important}
+#campusQuest.cq-page :is(.cq-panel,.cq-daily,.cq-achievements,.cq-extra,.cq-settings){background:#E8EEF4!important;color:#172B43!important;border-color:#D4DEE8!important;box-shadow:0 12px 34px rgba(23,43,67,.07)!important}
+#campusQuest.cq-page :is(.cq-head,.cq-footer,.cq-settings,.cq-feedback,#cqFeedback){color:#526477!important}
+#campusQuest.cq-page .cq-progress{background:#DCE5EF!important}
+#campusQuest.cq-page .cq-progress span{background:#F7DF1E!important}
+#campusQuest.cq-page :is(.cq-daily button,.cq-quiz-actions button,#cqGo){background:#F7DF1E!important;color:#172B43!important;border-color:rgba(23,43,67,.18)!important}
+#campusQuest.cq-page :is(.cq-badge>span,.cq-answer.selected,.cq-answer-result.correct){background:#FFF6B8!important;color:#172B43!important;border-color:#D4DEE8!important}
+#campusQuest.cq-page :is(.cq-answer,.cq-answer-result){background:#F7F8FA!important;color:#172B43!important;border-color:#D4DEE8!important}
+#campusQuest.cq-page :is(.cq-quiz,.cq-badge,.cq-extra-card){background:#E8EEF4!important;color:#172B43!important;border-color:#D4DEE8!important}
+#campusQuest.cq-page :is(button,a):focus-visible{outline:3px solid #F7DF1E!important;outline-offset:3px!important}

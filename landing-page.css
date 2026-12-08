@@ -427,3 +427,18 @@ html body.landing-page .lesson-card,html body.landing-page .practice-section,htm
 html body.landing-page .lesson-card.latest{background:#F7DF1E!important}
 html body.landing-page footer{background:#E8EEF4!important;color:#243B53!important;border-color:#E8EEF4!important}
 html body.landing-page a:focus-visible,html body.landing-page button:focus-visible{outline:3px solid #F7DF1E!important;outline-offset:3px!important}
+
+/* FINAL CANONICAL THEME — homepage and Campus */
+:root{--landing-ink:#172B43;--landing-muted:#526477;--landing-gold:#243B53;--landing-gold-soft:#FFF6B8;--landing-glass:rgba(232,238,244,.88);--landing-line:rgba(36,59,83,.16)}
+html body.landing-page{background:#F7F8FA!important;color:#172B43!important}
+html body.landing-page :is(.topbar,.landing-topbar){background:rgba(232,238,244,.96)!important;border-color:#D4DEE8!important}
+html body.landing-page :is(.hero,.hero-minimal){background:linear-gradient(145deg,#F7F8FA,#E8EEF4)!important;border-color:#D4DEE8!important}
+html body.landing-page :is(.hero h1,.hero h1 em,.hero-minimal h1,.hero-minimal h1 em,.section-heading h2,.section-heading h2 em){color:#172B43!important;text-shadow:none!important}
+html body.landing-page :is(.hero-lead,.section-heading>p,.hero-minimal .hero-lead){color:#526477!important}
+html body.landing-page :is(.hero-panel,.roadmap,.final-cta,.code-window){background:#243B53!important;color:#F7F8FA!important;border-color:#34495F!important}
+html body.landing-page :is(.hero-panel,.roadmap,.final-cta) :is(h1,h2,h3,p,span,strong,small,a,b,i){color:inherit!important}
+html body.landing-page :is(.lesson-card,.stats,.practice-section,.how-grid article,.coming-soon,.academy-progress-card,.curriculum-bar){background:#E8EEF4!important;color:#172B43!important;border-color:#D4DEE8!important}
+html body.landing-page .lesson-card.latest{background:#FFF6B8!important}
+html body.landing-page :is(.btn-primary,.top-cta,.btn-light){background:#F7DF1E!important;color:#172B43!important;border-color:rgba(23,43,67,.18)!important}
+html body.landing-page .btn-quiet{background:#E8EEF4!important;color:#243B53!important;border-color:#D4DEE8!important}
+html body.landing-page footer{background:#E8EEF4!important;color:#526477!important;border-color:#D4DEE8!important}

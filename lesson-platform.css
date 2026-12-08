@@ -1,6 +1,5 @@
 /* JavaScript University — unified lesson campus skin */
-:root{--campus:#172B43;--campus-soft:#E8EEF4;--campus-line:#E8EEF4;--campus-accent:#F7DF1E}
-body{background:#E8EEF4;color:#172B43}
+:root{--campus:#243B53;--campus-soft:#E8EEF4;--campus-line:#D4DEE8;--campus-accent:#F7DF1E;color:#172B43}
 .lesson-header{padding-inline:max(4%,calc((100% - 1320px)/2));min-height:74px;background:#f8faf5f2;border-bottom:1px solid var(--campus-line);box-shadow:0 4px 18px #17251e08}
 .lesson-header .brand{display:flex;align-items:center;gap:11px;font:800 .78rem/1.15 'DM Sans',sans-serif;letter-spacing:.06em}
 .lesson-header .brand>span{display:grid;gap:4px}
