@@ -22,6 +22,22 @@
   const dashboard = document.querySelector("[data-academy-dashboard]");
   const progressMarkup = () => '<div class="academy-progress-card"><div class="academy-progress-head"><div><span class="academy-kicker">YOUR LEARNING RECORD</span><h2>Progress that sticks.</h2><p>Lessons and coding challenges completed on this browser.</p></div><strong class="academy-percent">' + percent + '%</strong></div><div class="academy-track"><span style="width:' + percent + '%"></span></div><div class="academy-progress-stats"><span><b>' + doneCount + '</b> / ' + lessonFiles.length + ' lessons</span><span><b>' + challengeCount + '</b> / 5 challenges</span><span>Saved exercises: <b>' + (data.saved || []).length + '</b></span></div><div class="academy-lesson-status">' + lessonNames.map((name, i) => '<a href="' + lessonFiles[i] + '" class="' + (data.lessons[String(i + 1)]?.done ? 'is-done' : '') + '"><span>LESSON ' + String(i + 1).padStart(3, '0') + '</span>' + name + (data.lessons[String(i + 1)]?.done ? ' ✓' : '') + '</a>').join('') + '</div></div>';
   if (dashboard) dashboard.innerHTML = progressMarkup();
+  // Load lesson titles from the canonical registry. The local array above remains
+  // a fallback for older/offline deployments until the cached registry is available.
+  const curriculumUrl = location.pathname.includes("/lessons/") ? "../curriculum.json" : "curriculum.json";
+  fetch(curriculumUrl)
+    .then(response => {
+      if (!response.ok) throw new Error("Curriculum registry request failed: " + response.status);
+      return response.json();
+    })
+    .then(curriculum => {
+      if (!Array.isArray(curriculum.lessons) || curriculum.lessons.length !== lessonFiles.length) {
+        throw new Error("Curriculum registry does not match the lesson tracker.");
+      }
+      lessonNames.splice(0, lessonNames.length, ...curriculum.lessons.map(lesson => lesson.title));
+      if (dashboard) dashboard.innerHTML = progressMarkup();
+    })
+    .catch(error => console.warn("Using built-in lesson titles; registry unavailable.", error));
   const match = location.pathname.match(/lesson-(\d{3})\.html$/);
   if (match) {
     const id = String(Number(match[1]));
