@@ -2918,3 +2918,130 @@ body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-score,
 body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-mission,
 body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-extra,
 body:not(.cq-page-body) #campusQuest:not(.cq-page) .cq-footer{display:none!important;}
+
+
+/* BRIGHTSIDE 60–30–10 PALETTE
+   60% foundation: cool warm-neutral paper
+   30% structure: navy and blue-grey surfaces
+   10% accent: JavaScript yellow for purposeful actions */
+:root{
+  --palette-base:#F7F8FA;
+  --palette-surface:#E8EEF4;
+  --palette-surface-strong:#DCE5EF;
+  --palette-navy:#243B53;
+  --palette-navy-deep:#172B43;
+  --palette-yellow:#F7DF1E;
+  --palette-yellow-soft:#FFF6B8;
+  --palette-text:#172B43;
+  --palette-muted:#526477;
+  --palette-border:#D4DEE8;
+  --ui-bg:var(--palette-base);
+  --ui-ink:var(--palette-text);
+  --ui-muted:var(--palette-muted);
+  --ui-primary:var(--palette-navy);
+  --ui-primary-hover:var(--palette-navy-deep);
+  --ui-primary-soft:var(--palette-yellow-soft);
+  --ui-sage:var(--palette-surface);
+  --ui-amber:#705900;
+  --ui-amber-soft:var(--palette-yellow-soft);
+  --ui-line:rgba(36,59,83,.16);
+  --ink:var(--palette-text);
+  --muted:var(--palette-muted);
+  --paper:var(--palette-base);
+  --line:var(--palette-border);
+  --accent:var(--palette-navy);
+  --js-yellow:var(--palette-yellow);
+}
+html body:not(.cq-page-body){
+  color:var(--palette-text)!important;
+  background-color:var(--palette-base)!important;
+  background-image:radial-gradient(ellipse at 8% 0%,rgba(220,229,239,.58),transparent 38%),linear-gradient(180deg,#F7F8FA 0%,#F7F8FA 100%)!important;
+}
+html body :is(.topbar,.lesson-header,header.site-header,.site-header){
+  background:rgba(232,238,244,.94)!important;
+  color:var(--palette-text)!important;
+  border-color:var(--palette-border)!important;
+  box-shadow:0 5px 22px rgba(23,43,67,.055)!important;
+}
+html body :is(.topbar nav,.lesson-header nav,header nav){
+  background:rgba(232,238,244,.98)!important;
+}
+html body :is(.topbar a,.lesson-header a,.site-header a,header nav a){
+  color:var(--palette-navy)!important;
+}
+html body :is(.hero,.hero-minimal,.section-heading,.section-head){
+  background-color:transparent!important;
+}
+html body :is(.hero-panel,.path-panel,.roadmap,.final-cta,.dark-panel,.is-dark,.academy-dashboard){
+  background:linear-gradient(145deg,var(--palette-navy),var(--palette-navy-deep))!important;
+  color:#F7F8FA!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:0 18px 44px rgba(23,43,67,.16)!important;
+}
+html body :is(.hero-panel,.path-panel,.roadmap,.final-cta,.dark-panel,.is-dark,.academy-dashboard) :is(h1,h2,h3,h4,p,li,strong,small,a){
+  color:inherit!important;
+}
+html body :is(.lesson-card,.challenge-panel,.practice-section,.how-grid article,.toc,.lesson-tools,.lesson-search,.coming-soon,.academy-progress-card,.cards>div){
+  background:var(--palette-surface)!important;
+  color:var(--palette-text)!important;
+  border-color:var(--palette-border)!important;
+  box-shadow:0 10px 26px rgba(23,43,67,.055)!important;
+}
+html body :is(.lesson-card.latest,.lesson-card.featured,.lesson-tag,.lesson-number,.status,.lesson-icon,.card-icon){
+  background:var(--palette-yellow-soft)!important;
+  color:var(--palette-navy-deep)!important;
+  border-color:rgba(36,59,83,.15)!important;
+}
+html body :is(h1,h2,h3,h4,.brand,.brand b){
+  color:var(--palette-navy-deep);
+}
+html body :is(p,li,.hero-lead,.section-heading>p,.lesson-card>p){
+  color:var(--palette-muted);
+}
+html body :is(.btn-primary,.primary,.run-button,.top-cta,.pwa-install-button,.exam-actions button:not(.secondary),.button-primary,#cqGo){
+  background:var(--palette-yellow)!important;
+  background-image:none!important;
+  color:var(--palette-navy-deep)!important;
+  -webkit-text-fill-color:var(--palette-navy-deep)!important;
+  border:1px solid rgba(23,43,67,.18)!important;
+  box-shadow:0 7px 18px rgba(23,43,67,.10),inset 0 1px rgba(255,255,255,.45)!important;
+}
+html body :is(.btn-primary,.primary,.run-button,.top-cta,.pwa-install-button,.exam-actions button:not(.secondary),.button-primary,#cqGo) :is(span,strong){
+  color:var(--palette-navy-deep)!important;
+  -webkit-text-fill-color:var(--palette-navy-deep)!important;
+}
+html body :is(.btn-primary,.primary,.run-button,.top-cta,.pwa-install-button,.exam-actions button:not(.secondary),.button-primary,#cqGo):hover{
+  background:#FFE94A!important;
+  filter:none!important;
+  transform:translateY(-1px);
+}
+html body :is(.btn-quiet,.secondary,.save-button,.hint-button,.editor-top button,.output-top button){
+  background:var(--palette-surface)!important;
+  color:var(--palette-navy)!important;
+  border:1px solid var(--palette-border)!important;
+}
+html body a:not(.btn):not(.button):not(.top-cta){
+  color:var(--palette-navy)!important;
+}
+html body a:not(.btn):not(.button):not(.top-cta):hover{
+  color:#705900!important;
+}
+html body :is(button,input,select,textarea,a,[role=button]):focus-visible{
+  outline:3px solid var(--palette-yellow)!important;
+  outline-offset:3px!important;
+}
+html body :is(.progress-track,.academy-track,[role=progressbar]){
+  background:var(--palette-surface-strong)!important;
+}
+html body :is(.progress-track span,.academy-track span,[role=progressbar]>*){
+  background:var(--palette-yellow)!important;
+}
+html body :is(.code-window,.editor-card,.editor-shell,[data-code-editor],.output-card pre){
+  background:#17212D!important;
+  color:#F7F8FA!important;
+  border-color:#34495F!important;
+}
+html body ::selection{
+  background:var(--palette-yellow)!important;
+  color:var(--palette-navy-deep)!important;
+}
