@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 096: Advanced mathematics and computer science for software engineers, with JavaScript implementations of sets, logic, probability, statistics, linear algebra, calculus, graphs and information theory.">
+<title>Lesson 096 — Advanced Mathematics & Computer Science | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-096.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-096.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body><header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-095.html" class="back-link">← Lesson 095</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 096 OF 100</p><h1>Advanced Mathematics & Computer Science for Software Engineers</h1><p>Build the mathematical intuition behind algorithms, databases, search, graphics, machine learning, networking, compression and reliable software—with practical JavaScript.</p><div class="lesson-meta"><span>Discrete Mathematics</span><span>Probability & Statistics</span><span>Linear Algebra</span><span>Calculus</span><span>Graph Theory</span><span>Information Theory</span></div><div class="course-progress"><strong>96 / 100 lessons</strong><span>96% complete · 4 lessons remain · Lesson 100 is the final lesson</span><div class="course-track"><i style="width:96%"></i></div></div></section>
+<section class="chapter"><p class="label">01 · WHY MATHEMATICS MATTERS</p><h2>THE LANGUAGE UNDER THE SOFTWARE</h2><p>Programming is not only writing instructions. Mathematics gives us tools to describe data, reason about correctness, measure uncertainty, model change and predict computational cost.</p><div class="table-wrap"><table><thead><tr><th>Software area</th><th>Mathematical foundation</th></tr></thead><tbody><tr><td>Database queries</td><td>Sets, relations and logic</td></tr><tr><td>Algorithms</td><td>Discrete mathematics and complexity</td></tr><tr><td>Search and recommendations</td><td>Probability, statistics and vectors</td></tr><tr><td>Computer graphics</td><td>Linear algebra and geometry</td></tr><tr><td>Machine learning</td><td>Linear algebra, probability and calculus</td></tr><tr><td>Networking</td><td>Graph theory and probability</td></tr><tr><td>Compression</td><td>Information theory</td></tr><tr><td>Performance engineering</td><td>Statistics and mathematical modelling</td></tr></tbody></table></div><p>Discrete quantities are countable—users, appointments and bytes. Continuous quantities vary over a range—time, temperature and distance. Software systems often model both.</p></section>
+<section class="chapter"><p class="label">02 · DISCRETE MATHEMATICS</p><h2>SETS, OPERATIONS AND CARTESIAN PRODUCTS</h2><p>A set is a collection of distinct elements. Let A = {1, 2, 3, 4, 5} and B = {4, 5, 6, 7, 8}.</p><div class="concept-grid"><article><b>Union · A ∪ B</b><p>Everything in either set: {1, 2, 3, 4, 5, 6, 7, 8}.</p></article><article><b>Intersection · A ∩ B</b><p>Only shared elements: {4, 5}.</p></article><article><b>Difference · A − B</b><p>Elements in A but not B: {1, 2, 3}.</p></article></div><pre><code>const A = new Set([1, 2, 3, 4, 5]);
+const B = new Set([4, 5, 6, 7, 8]);
+
+const union = new Set([...A, ...B]);
+const intersection = new Set([...A].filter(x => B.has(x)));
+const difference = new Set([...A].filter(x => !B.has(x)));
+
+console.log([...union]);        // [1,2,3,4,5,6,7,8]
+console.log([...intersection]); // [4,5]
+console.log([...difference]);   // [1,2,3]</code></pre><p><b>Hospital example:</b> A can represent patients with appointments and B patients who checked in. Their intersection identifies patients who have both an appointment and a check-in record.</p><h3>Cartesian product</h3><p>The Cartesian product pairs every element of one set with every element of another. If |A| = m and |B| = n, then |A × B| = mn.</p><pre><code>const doctors = ["Dr A", "Dr B"];
+const shifts = ["Morning", "Evening"];
+const slots = doctors.flatMap(doctor =>
+  shifts.map(shift => ({ doctor, shift }))
+);
+console.log(slots); // four doctor/shift combinations</code></pre><p>Products appear in scheduling, configuration generation, test matrices and relational joins.</p></section>
+<section class="chapter"><p class="label">03 · LOGIC AND BOOLEAN ALGEBRA</p><h2>MAKE CONDITIONS PRECISE</h2><p>A proposition is a statement that is either true or false. AND (∧) is true only when both inputs are true; OR (∨) is true when at least one is true; NOT (¬) reverses a value; XOR (⊕) is true when exactly one input is true.</p><div class="table-wrap"><table><thead><tr><th>A</th><th>B</th><th>A AND B</th><th>A OR B</th><th>A XOR B</th></tr></thead><tbody><tr><td>True</td><td>True</td><td>True</td><td>True</td><td>False</td></tr><tr><td>True</td><td>False</td><td>False</td><td>True</td><td>True</td></tr><tr><td>False</td><td>True</td><td>False</td><td>True</td><td>True</td></tr><tr><td>False</td><td>False</td><td>False</td><td>False</td><td>False</td></tr></tbody></table></div><pre><code>const authenticated = true;
+const hasPermission = false;
+const canView = authenticated && hasPermission;
+
+if (!canView) console.log("Access denied");</code></pre><h3>De Morgan's laws</h3><p>¬(A ∧ B) = (¬A) ∨ (¬B), and ¬(A ∨ B) = (¬A) ∧ (¬B). Therefore <code>!(a && b)</code> is equivalent to <code>!a || !b</code>.</p><p>Boolean identities include A ∧ 1 = A, A ∨ 0 = A, A ∧ 0 = 0, A ∨ 1 = 1 and A ∨ A = A. These are used in database filters, permission checks and digital circuits. A frontend condition is not a security boundary: the backend must independently authorize each resource.</p></section>
+<section class="chapter"><p class="label">04 · FUNCTIONS AND RELATIONS</p><h2>MAP INPUTS TO OUTPUTS</h2><p>A mathematical function maps each permitted input in its domain to exactly one output. For f(x) = 2x + 3, f(4) = 11. The domain is the allowed input set, the codomain is the declared target set, and the range is the set of outputs actually reached.</p><pre><code>const f = x => 2 * x + 3;
+console.log(f(4)); // 11</code></pre><p>For f(x) = x² with domain {−2, −1, 0, 1, 2}, the range is {0, 1, 4}.</p><div class="concept-grid"><article><b>Injective</b><p>Different inputs always produce different outputs.</p></article><article><b>Surjective</b><p>Every element of the codomain is reached.</p></article><article><b>Bijective</b><p>Both injective and surjective; a perfect one-to-one correspondence.</p></article></div><p>A relation describes connections between elements. Database foreign keys represent relationships, such as a doctor record referencing a department. Important relation properties include reflexivity, symmetry, antisymmetry and transitivity. Equality is reflexive, symmetric and transitive.</p></section>
+<section class="chapter"><p class="label">05 · COMBINATORICS</p><h2>COUNT ARRANGEMENTS AND SELECTIONS</h2><p>Factorial multiplies positive integers down to 1: 5! = 5 × 4 × 3 × 2 × 1 = 120, and 0! = 1.</p><pre><code>function factorial(n) {
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error("Invalid n");
+  let result = 1n;
+  for (let i = 2n; i <= BigInt(n); i++) result *= i;
+  return result;
+}
+console.log(factorial(30).toString());</code></pre><p>Use BigInt for large exact factorials; JavaScript Number cannot exactly represent every large integer.</p><p><b>Permutation:</b> order matters. P(n,r) = n! / (n−r)!. Arranging two of five candidates gives 5 × 4 = 20.</p><p><b>Combination:</b> order does not matter. C(n,r) = n! / (r!(n−r)!). Selecting two of five doctors gives 10 teams. AB and BA are different permutations but the same combination.</p><div class="interactive-panel"><h3>Combination calculator</h3><div class="input-grid"><label>Total items (n)<input id="combN" type="number" min="0" max="170" value="5"></label><label>Selected items (r)<input id="combR" type="number" min="0" max="170" value="2"></label></div><output id="combResult" class="lab-result" aria-live="polite">10</output><p id="combMessage" class="feedback">C(5, 2) = 10 possible selections.</p></div></section>
+<section class="chapter"><p class="label">06 · PROBABILITY</p><h2>REASON ABOUT UNCERTAINTY</h2><p>For equally likely outcomes, P(A) = favourable outcomes / total outcomes, and 0 ≤ P(A) ≤ 1. A fair die has P(rolling a 4) = 1/6 and P(even) = 3/6 = 1/2.</p><p><b>Complement:</b> P(not A) = 1 − P(A). If success probability is 0.8, failure probability is 0.2.</p><p><b>Independent events:</b> P(A ∩ B) = P(A)P(B). If two independent servers each work with probability 0.99, both work with probability 0.9801. At least one works with probability 1 − (0.01 × 0.01) = 0.9999. Shared failure causes can invalidate independence.</p><p><b>Conditional probability:</b> P(A | B) = P(A ∩ B) / P(B), when P(B) &gt; 0. If 20 of 100 failed requests timed out, then among failures P(timeout | failure) = 10/20 = 0.5.</p><h3>Bayes' theorem</h3><p>P(A | B) = P(B | A)P(A) / P(B). Suppose prevalence is 1%, sensitivity is 90%, and false-positive rate is 5%. Then P(positive) = 0.90(0.01) + 0.05(0.99) = 0.0585. The probability of A after a positive result is 0.009/0.0585 ≈ 15.38%. This is a probability teaching example, not a clinical diagnostic tool.</p></section>
+<section class="chapter"><p class="label">07 · STATISTICS</p><h2>SUMMARIZE REAL DATA HONESTLY</h2><p>For response times [10, 20, 20, 30, 70] ms:</p><ul><li>Mean = (10 + 20 + 20 + 30 + 70) / 5 = 30 ms.</li><li>Median = 20 ms, the middle value after sorting.</li><li>Mode = 20 ms, the most frequent value.</li></ul><p>The 70 ms outlier pulls the mean upward, while the median is more resistant to extreme values.</p><p>Population variance is σ² = Σ(xᵢ − μ)² / N. For these values, μ = 30, squared deviations sum to 2200, variance = 440 and standard deviation = √440 ≈ 20.98 ms. For a sample variance estimate, divide by n − 1.</p><pre><code>function describe(values) {
+  if (!values.length || !values.every(Number.isFinite)) {
+    throw new Error("Provide finite observations");
+  }
+  const sorted = [...values].sort((a,b) => a-b);
+  const mean = values.reduce((s,x) => s+x, 0) / values.length;
+  const median = sorted.length % 2
+    ? sorted[(sorted.length-1)/2]
+    : (sorted[sorted.length/2-1] + sorted[sorted.length/2]) / 2;
+  const variance = values.reduce((s,x) => s+(x-mean)**2, 0) / values.length;
+  return { mean, median, variance, standardDeviation: Math.sqrt(variance) };
+}
+console.log(describe([10,20,20,30,70]));</code></pre><h3>Percentiles and tail latency</h3><p>p50, p90, p95 and p99 describe latency thresholds under a stated percentile convention. A p95 of 300 ms means approximately 95% of observations are at or below that threshold. Percentile algorithms differ for finite samples; document the convention. Averages alone can hide slow experiences.</p></section>
+<section class="chapter"><p class="label">08 · LINEAR ALGEBRA</p><h2>VECTORS, MATRICES AND DOT PRODUCTS</h2><p>A vector is an ordered list of numbers. For v = [3, 4], its Euclidean magnitude is √(3² + 4²) = 5.</p><pre><code>const magnitude = v => Math.sqrt(v.reduce((s,x) => s+x*x, 0));
+const addVectors = (a,b) => {
+  if (a.length !== b.length) throw new Error("Dimension mismatch");
+  return a.map((x,i) => x+b[i]);
+};
+console.log(magnitude([3,4]));       // 5
+console.log(addVectors([2,3],[4,1])); // [6,4]</code></pre><p>A matrix is a rectangular array. Matrix multiplication is defined when the number of columns in A equals the number of rows in B. For A = [[1,2],[3,4]] and B = [[5,6],[7,8]], AB = [[19,22],[43,50]]. Each output cell is a row-column dot product.</p><pre><code>function multiplyMatrices(A, B) {
+  if (!A.length || !B.length || A[0].length !== B.length) {
+    throw new Error("Incompatible dimensions");
+  }
+  const rows = A.length, inner = B.length, cols = B[0].length;
+  if (A.some(r => r.length !== inner) || B.some(r => r.length !== cols)) {
+    throw new Error("Matrices must be rectangular");
+  }
+  const out = Array.from({length: rows}, () => Array(cols).fill(0));
+  for (let i=0;i<rows;i++) for (let j=0;j<cols;j++)
+    for (let k=0;k<inner;k++) out[i][j] += A[i][k]*B[k][j];
+  return out;
+}
+console.log(multiplyMatrices([[1,2],[3,4]], [[5,6],[7,8]]));
+// [[19,22],[43,50]]</code></pre><p>The basic square n × n algorithm uses O(n³) arithmetic operations. The dot product a·b = Σaᵢbᵢ. Machine learning uses weighted sums such as z = w₁x₁ + w₂x₂ + b.</p></section>
+<section class="chapter"><p class="label">09 · CALCULUS</p><h2>RATES OF CHANGE AND ACCUMULATION</h2><p>Differential calculus studies rates of change; integral calculus studies accumulation. The derivative of f(x) = x² is f′(x) = 2x, so at x = 3 the instantaneous slope is 6.</p><p>Useful rules: d(c)/dx = 0; d(xⁿ)/dx = nxⁿ⁻¹; (f + g)′ = f′ + g′; (fg)′ = f′g + fg′; and the chain rule (f(g(x)))′ = f′(g(x))g′(x).</p><p>A forward finite difference approximates a derivative: f′(x) ≈ [f(x+h) − f(x)] / h.</p><pre><code>function derivative(f, x, h = 1e-6) {
+  if (!(h > 0)) throw new Error("h must be positive");
+  return (f(x+h)-f(x))/h;
+}
+console.log(derivative(x => x*x, 3)); // approximately 6</code></pre><p>An integral accumulates area. ∫x² dx = x³/3 + C, and ∫₀² x² dx = 8/3 ≈ 2.667.</p><pre><code>function integrateMidpoint(f, a, b, steps = 10000) {
+  if (!Number.isInteger(steps) || steps <= 0) throw new Error("steps must be positive");
+  const width = (b-a)/steps;
+  let total = 0;
+  for (let i=0;i<steps;i++) total += f(a+(i+0.5)*width)*width;
+  return total;
+}
+console.log(integrateMidpoint(x => x*x, 0, 2)); // close to 8/3</code></pre><p>Numerical methods approximate mathematical quantities; precision depends on step size, smoothness and floating-point behaviour.</p></section>
+<section class="chapter"><p class="label">10 · OPTIMIZATION</p><h2>FIND A GOOD PARAMETER VALUE</h2><p>Optimization minimizes or maximizes an objective. For f(x) = (x − 3)², the minimum is at x = 3. Gradient descent repeatedly moves opposite the gradient: xₙ₊₁ = xₙ − αf′(xₙ), where α is the learning rate.</p><pre><code>function gradientDescent() {
+  let x = 10;
+  const learningRate = 0.1;
+  for (let i=0;i<30;i++) {
+    const gradient = 2*(x-3);
+    x -= learningRate*gradient;
+  }
+  return x; // approaches 3
+}
+console.log(gradientDescent());</code></pre><p>A learning rate that is too large can overshoot or diverge; one that is too small can make learning slow. In machine learning, the objective is often a loss function over many parameters.</p></section>
+<section class="chapter"><p class="label">11 · GRAPH THEORY</p><h2>MODEL NETWORKS AS NODES AND EDGES</h2><p>A graph G = (V,E) consists of vertices (nodes) and edges (connections). Edges can be directed or undirected, weighted or unweighted. Examples include service dependencies, road networks, social connections and links between web pages.</p><pre><code>const graph = {
+  A: ["B","C"],
+  B: ["A","D"],
+  C: ["A","D"],
+  D: ["B","C"]
+};</code></pre><h3>Breadth-first search</h3><p>BFS explores level by level and finds a shortest path by edge count in an unweighted graph.</p><pre><code>function bfs(graph, start) {
+  const visited = new Set([start]);
+  const queue = [start];
+  const order = [];
+  for (let head=0; head<queue.length; head++) {
+    const node = queue[head];
+    order.push(node);
+    for (const next of graph[node] || []) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return order;
+}
+console.log(bfs(graph, "A")); // ["A","B","C","D"]</code></pre><p>Using a moving queue head avoids repeatedly shifting array elements.</p><h3>Depth-first search</h3><pre><code>function dfs(graph, start, visited = new Set(), order = []) {
+  if (visited.has(start)) return order;
+  visited.add(start);
+  order.push(start);
+  for (const next of graph[start] || []) dfs(graph, next, visited, order);
+  return order;
+}
+console.log(dfs(graph, "A"));</code></pre><p>DFS explores deeply before backtracking. It is useful for cycle detection, connected components, dependency analysis and path exploration.</p></section>
+<section class="chapter"><p class="label">12 · NUMBER THEORY</p><h2>DIVISIBILITY, PRIMES AND MODULAR ARITHMETIC</h2><p>A prime is an integer greater than 1 with exactly two positive divisors: 1 and itself. To test n, it is sufficient to check possible divisors through √n: if n = ab, at least one factor is at most √n.</p><pre><code>function isPrime(n) {
+  if (!Number.isSafeInteger(n) || n < 2) return false;
+  for (let d=2; d*d<=n; d++) if (n%d===0) return false;
+  return true;
+}
+console.log(isPrime(17)); // true
+console.log(isPrime(18)); // false</code></pre><p>This simple test is O(√n). Number theory also includes greatest common divisor, least common multiple and modular arithmetic. These ideas are important in cryptography, but production cryptographic systems must use vetted libraries and protocols rather than hand-written algorithms.</p></section>
+<section class="chapter"><p class="label">13 · INFORMATION THEORY</p><h2>MEASURE INFORMATION AND UNCERTAINTY</h2><p>A bit has two possible states, 0 and 1. n bits can represent 2ⁿ distinct patterns; eight bits represent 256 patterns.</p><p>Shannon entropy for a discrete distribution is H(X) = −Σpᵢ log₂(pᵢ). A fair coin has probabilities 0.5 and 0.5, so its entropy is 1 bit per toss on average. A 90% / 10% distribution has entropy about 0.469 bits.</p><pre><code>function entropy(probabilities) {
+  const total = probabilities.reduce((s,p) => s+p, 0);
+  if (probabilities.some(p => !Number.isFinite(p) || p < 0) ||
+      Math.abs(total-1) > 1e-9) throw new Error("Probabilities must sum to 1");
+  return probabilities.reduce((sum,p) =>
+    p === 0 ? sum : sum-p*Math.log2(p), 0);
+}
+console.log(entropy([0.5,0.5])); // 1
+console.log(entropy([0.9,0.1])); // about 0.469</code></pre><p>Entropy underpins compression, communication, coding theory and parts of machine learning. It measures uncertainty in a model, not the quality or truth of a message.</p></section>
+<section class="chapter"><p class="label">14 · ALGORITHMIC GROWTH</p><h2>HOW COST CHANGES AS INPUT GROWS</h2><div class="table-wrap"><table><thead><tr><th>Complexity</th><th>Name</th><th>Typical example</th></tr></thead><tbody><tr><td>O(1)</td><td>Constant</td><td>Array index access</td></tr><tr><td>O(log n)</td><td>Logarithmic</td><td>Binary search</td></tr><tr><td>O(n)</td><td>Linear</td><td>One pass through data</td></tr><tr><td>O(n log n)</td><td>Linearithmic</td><td>Efficient comparison sorting</td></tr><tr><td>O(n²)</td><td>Quadratic</td><td>All-pairs nested loop</td></tr><tr><td>O(2ⁿ)</td><td>Exponential</td><td>Enumerating all subsets</td></tr></tbody></table></div><p>At n = 1,000, a linear process performs work proportional to 1,000, while a quadratic process may perform work proportional to 1,000,000. Big-O describes asymptotic growth, not exact runtime.</p><h3>Why binary search is logarithmic</h3><p>Each comparison halves a sorted search range. After k steps, n / 2ᵏ ≈ 1, so 2ᵏ ≈ n and k ≈ log₂n. Binary search is O(log n), but it requires sorted data and a data structure that supports efficient midpoint access.</p></section>
+<section class="chapter"><p class="label">15 · REUSABLE JAVASCRIPT TOOLKIT</p><h2>COMBINE THE FOUNDATIONS</h2><pre><code>export const mathToolkit = {
+  mean(values) {
+    if (!values.length || !values.every(Number.isFinite)) throw new Error("Invalid data");
+    return values.reduce((s,x)=>s+x,0)/values.length;
+  },
+  dotProduct(a,b) {
+    if (a.length !== b.length) throw new Error("Dimension mismatch");
+    return a.reduce((s,x,i)=>s+x*b[i],0);
+  },
+  isPrime(n) {
+    if (!Number.isSafeInteger(n) || n<2) return false;
+    for (let d=2;d*d<=n;d++) if(n%d===0) return false;
+    return true;
+  },
+  probability(favourable,total) {
+    if (!Number.isFinite(total) || total<=0 || favourable<0 || favourable>total)
+      throw new Error("Invalid counts");
+    return favourable/total;
+  }
+};
+console.log(mathToolkit.mean([10,20,30]));       // 20
+console.log(mathToolkit.dotProduct([2,3],[4,5])); // 23
+console.log(mathToolkit.isPrime(17));             // true
+console.log(mathToolkit.probability(3,6));        // 0.5</code></pre><p>For a production library, add type and dimension validation, edge-case tests, documented numeric limits, and explicit handling for empty datasets and floating-point precision.</p></section>
+<section class="chapter"><p class="label">16 · PERFORMANCE ANALYSIS LAB</p><h2>USE STATISTICS TO UNDERSTAND API LATENCY</h2><p>Try the synthetic response-time dataset. The lab calculates the mean, median, maximum, population standard deviation and share of observations above 300 ms.</p><div class="interactive-panel"><label for="latencyData">Response times in milliseconds (comma-separated)</label><textarea id="latencyData" rows="3">120, 140, 135, 180, 160, 200, 145, 155, 190, 500</textarea><button type="button" class="primary-button" id="analyzeLatency">Analyze sample</button><div class="result-grid"><article><span>Mean</span><strong id="latMean">—</strong></article><article><span>Median</span><strong id="latMedian">—</strong></article><article><span>Maximum</span><strong id="latMax">—</strong></article><article><span>Std. deviation</span><strong id="latStd">—</strong></article><article><span>Above 300 ms</span><strong id="latSlow">—</strong></article></div><p id="latMessage" class="feedback" role="status">Enter finite non-negative values, then analyze.</p></div><p>This small synthetic sample demonstrates descriptive statistics only. Production monitoring requires meaningful time windows, enough observations, defined percentile methods and segmentation by endpoint or service.</p></section>
+<section class="chapter"><p class="label">17 · INTERACTIVE MATHEMATICS LAB</p><h2>CHANGE INPUTS AND EXPLORE</h2><div class="interactive-panel"><h3>Vector magnitude</h3><div class="input-grid"><label>Vector x<input id="vecX" type="number" value="3" step="any"></label><label>Vector y<input id="vecY" type="number" value="4" step="any"></label></div><output id="vecResult" class="lab-result">5.000</output><p>Magnitude = √(x² + y²)</p></div><div class="interactive-panel"><h3>Complementary probability</h3><label>Probability of success: <output id="probLabel">60%</output><input id="successProb" type="range" min="0" max="100" value="60"></label><output id="failureResult" class="lab-result">40.0%</output><p>P(not A) = 1 − P(A)</p></div><div class="interactive-panel"><h3>Factorial</h3><label>Number (n)<input id="factN" type="number" min="0" max="170" value="10"></label><output id="factResult" class="lab-result">3628800</output><p>n! = n × (n−1) × … × 1. Large results are displayed exactly using BigInt.</p></div></section>
+<section class="chapter"><p class="label">18 · PRACTICAL ASSIGNMENT</p><h2>BUILD A MATHEMATICS AND CS TOOLKIT</h2><p>Create reusable JavaScript modules with input validation, automated tests and documented time complexity.</p><div class="concept-grid"><article><b>A · Discrete mathematics</b><p>Union, intersection, difference and Cartesian product.</p></article><article><b>B · Logic</b><p>AND, OR, NOT, XOR and truth-table generator.</p></article><article><b>C · Combinatorics</b><p>Factorial, permutations and combinations.</p></article><article><b>D · Probability & statistics</b><p>Conditional probability, mean, median, mode, variance and standard deviation.</p></article><article><b>E · Linear algebra</b><p>Vector operations, dot product, matrix addition and multiplication.</p></article><article><b>F · Calculus</b><p>Numerical derivative, integration and gradient descent.</p></article><article><b>G · Graph theory</b><p>Graph creation, BFS, DFS and connected components.</p></article><article><b>H · Number theory</b><p>Prime test, GCD, LCM and modular arithmetic.</p></article></div><p><b>Quality bar:</b> test empty inputs, mismatched dimensions, invalid probabilities, negative factorials, disconnected graphs, repeated values and numeric limits. Explain both time and space complexity.</p></section>
+<section class="chapter"><p class="label">19 · KNOWLEDGE EXAMINATION</p><h2>LESSON 096 EXAM · 10 QUESTIONS</h2><form id="examForm" class="exam-form">
+<div class="question" data-answer="b"><h3>1. What is the intersection of two sets?</h3><label><input type="radio" name="q1" value="a"> All elements in either set</label><label><input type="radio" name="q1" value="b"> Elements common to both sets</label><label><input type="radio" name="q1" value="c"> Elements outside both sets</label></div>
+<div class="question" data-answer="c"><h3>2. What is 5 factorial?</h3><label><input type="radio" name="q2" value="a"> 25</label><label><input type="radio" name="q2" value="b"> 60</label><label><input type="radio" name="q2" value="c"> 120</label></div>
+<div class="question" data-answer="b"><h3>3. When does order matter?</h3><label><input type="radio" name="q3" value="a"> Combination</label><label><input type="radio" name="q3" value="b"> Permutation</label><label><input type="radio" name="q3" value="c"> Intersection</label></div>
+<div class="question" data-answer="a"><h3>4. What is the probability range?</h3><label><input type="radio" name="q4" value="a"> 0 to 1</label><label><input type="radio" name="q4" value="b"> 1 to 100 only</label><label><input type="radio" name="q4" value="c"> Negative infinity to infinity</label></div>
+<div class="question" data-answer="b"><h3>5. Which statistic is generally less affected by an extreme outlier?</h3><label><input type="radio" name="q5" value="a"> Mean</label><label><input type="radio" name="q5" value="b"> Median</label><label><input type="radio" name="q5" value="c"> Sum</label></div>
+<div class="question" data-answer="a"><h3>6. What is the dot product of [2,3] and [4,5]?</h3><label><input type="radio" name="q6" value="a"> 23</label><label><input type="radio" name="q6" value="b"> 20</label><label><input type="radio" name="q6" value="c"> 26</label></div>
+<div class="question" data-answer="b"><h3>7. What is the derivative of x²?</h3><label><input type="radio" name="q7" value="a"> x</label><label><input type="radio" name="q7" value="b"> 2x</label><label><input type="radio" name="q7" value="c"> 2</label></div>
+<div class="question" data-answer="b"><h3>8. Which graph algorithm explores level by level?</h3><label><input type="radio" name="q8" value="a"> DFS</label><label><input type="radio" name="q8" value="b"> BFS</label><label><input type="radio" name="q8" value="c"> Factorial</label></div>
+<div class="question" data-answer="b"><h3>9. What is the entropy of a fair binary coin?</h3><label><input type="radio" name="q9" value="a"> 0 bits</label><label><input type="radio" name="q9" value="b"> 1 bit</label><label><input type="radio" name="q9" value="c"> 2 bits</label></div>
+<div class="question" data-answer="c"><h3>10. What is binary search's time complexity on a suitable sorted structure?</h3><label><input type="radio" name="q10" value="a"> O(n²)</label><label><input type="radio" name="q10" value="b"> O(n)</label><label><input type="radio" name="q10" value="c"> O(log n)</label></div>
+<button class="primary-button" type="submit">Submit examination</button><p id="examResult" class="feedback" role="status" aria-live="polite">0 / 10 answered</p></form></section>
+<section class="chapter"><p class="label">20 · FINAL REVISION</p><h2>WHAT YOU CAN NOW REASON ABOUT</h2><ol><li>Sets, Cartesian products, logic and Boolean algebra.</li><li>Functions, relations, factorials, permutations and combinations.</li><li>Probability, conditional probability and Bayes' theorem.</li><li>Mean, median, mode, variance, standard deviation and percentiles.</li><li>Vectors, matrices, dot products and matrix multiplication.</li><li>Derivatives, integrals and numerical approximation.</li><li>Optimization and gradient descent.</li><li>Graphs, BFS, DFS and connectivity.</li><li>Prime numbers, bits and Shannon entropy.</li><li>Big-O growth and binary search.</li></ol><p><b>The big idea:</b> mathematics helps you reason about correctness, performance, uncertainty, data transformations and optimization before and while you build software.</p><div class="next-lesson"><span>NEXT · LESSON 097</span><h2>Advanced Algorithms & Data Structures Mastery</h2><p>Linked lists, stacks, queues, hash tables, trees, balanced trees, heaps, tries, graph algorithms, Dijkstra, dynamic programming, greedy algorithms, backtracking, sorting, searching and complexity.</p><strong>Course progress: 96 / 100 · Four lessons remain · Lesson 100 is final. No Lesson 101.</strong><a href="lesson-097.html">Continue to Lesson 097 →</a></div></section>
+</main><footer class="lesson-footer"><a href="../campus.html">Return to Campus</a><span>JAVASCRIPT UNIVERSITY · LEARN · PRACTISE · BUILD</span><a href="lesson-097.html">Next lesson →</a></footer></body></html>
