@@ -6,8 +6,8 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f7f1",
-  "theme_color": "#263329",
+  "background_color": "#F7F8FA",
+  "theme_color": "#243B53",
   "orientation": "any",
   "icons": [
     {"src":"./javascript-logo.png?v=logo-20261204","sizes":"any","type":"image/png","purpose":"any"},
