@@ -66,7 +66,7 @@
     {
       "id": "module-09",
       "title": "Computer Science, Data & AI Engineering",
-      "description": "Study data engineering, analytics, machine learning, AI integration, and advanced computing concepts.",
+      "description": "Move from secure data intake and trustworthy dashboard presentation into frontend state and live delivery, engineered reporting contracts, analytical warehouses, event-stream processing, classical machine learning, controlled LLM integration and bounded AI-agent workflows.",
       "lessonStart": 81,
       "lessonEnd": 90
     },
@@ -749,10 +749,11 @@
     {
       "number": 81,
       "id": "lesson-081",
-      "title": "Advanced Frontend Form Engineering: Complex Validation, File Uploads & Multi-Step Workflows",
+      "title": "Advanced Data Intake Engineering: Validation, File Uploads & Multi-Step Workflows",
       "path": "lessons/lesson-081.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Engineer secure structured data intake with complex validation, multi-step forms, file upload controls, resumable transfer, autosave and idempotent submission."
     },
     {
       "number": 82,
@@ -760,7 +761,8 @@
       "title": "Advanced Frontend Data Visualization, Analytics Dashboards & Statistical Engineering",
       "path": "lessons/lesson-082.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Turn trusted aggregates into clear dashboards with chart selection, statistical interpretation, KPI definitions, freshness indicators, accessible visualization and responsible filtering."
     },
     {
       "number": 83,
@@ -768,7 +770,8 @@
       "title": "Advanced Frontend State Management, Redux Toolkit, Zustand, Server State & Synchronization",
       "path": "lessons/lesson-083.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Design predictable client-state architecture with Redux Toolkit, Zustand, normalized entities, selectors, state ownership, transition invariants and focused subscriptions."
     },
     {
       "number": 84,
@@ -776,15 +779,17 @@
       "title": "Advanced Frontend Real-Time Engineering: WebSockets, SSE, Live Notifications & Presence",
       "path": "lessons/lesson-084.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Deliver browser-facing live updates with WebSockets and SSE, versioned events, authorization, reconnect policies, deduplication, backpressure and presence."
     },
     {
       "number": 85,
       "id": "lesson-085",
-      "title": "Advanced Frontend Data Visualization, Analytics Dashboards & Statistical Engineering",
+      "title": "Advanced Analytics Reporting Engineering: Metric Contracts, Report APIs & Aggregation",
       "path": "lessons/lesson-085.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Engineer reusable reporting systems with metric contracts, report APIs, aggregation strategies, materialized views, caching, pagination, freshness and access controls."
     },
     {
       "number": 86,
@@ -792,7 +797,8 @@
       "title": "Advanced Backend Analytics Engineering: Data Warehousing, ETL Pipelines, OLAP, Materialized Views & Business Intelligence",
       "path": "lessons/lesson-086.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Build analytical warehouses with dimensional modeling, ETL/ELT, incremental loads, CDC, data quality, materialized views, reconciliation and batch recovery."
     },
     {
       "number": 87,
@@ -800,7 +806,8 @@
       "title": "Advanced Data Engineering & Stream Processing: Kafka, Redis Streams, Event Time, Windowing & Real-Time Analytics",
       "path": "lessons/lesson-087.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Process continuous event streams with Kafka and Redis Streams, event-time windows, watermarks, late-event handling, idempotent outcomes, backpressure and replay."
     },
     {
       "number": 88,
@@ -808,7 +815,8 @@
       "title": "Machine Learning Fundamentals with JavaScript: Linear Regression, Classification, Gradient Descent & Model Evaluation",
       "path": "lessons/lesson-088.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Learn classical machine learning with regression, classification, feature preparation, gradient descent, model evaluation, leakage prevention and fairness limitations."
     },
     {
       "number": 89,
@@ -816,7 +824,8 @@
       "title": "AI Integration & Large Language Model Engineering: Tokens, Context Windows, Prompt Engineering, Function Calling & Embeddings",
       "path": "lessons/lesson-089.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Integrate LLMs through secure server-side APIs, token budgeting, structured outputs, streaming, embeddings, retrieval grounding, controlled tools and privacy safeguards."
     },
     {
       "number": 90,
@@ -824,7 +833,8 @@
       "title": "Advanced AI Agents & Autonomous Workflow Engineering: Agent Loops, Tool Orchestration, State Management, Planning, Memory, Multi-Agent Systems, Human Approval, Retries & Durable Execution",
       "path": "lessons/lesson-090.html",
       "moduleId": "module-09",
-      "status": "available"
+      "status": "available",
+      "description": "Build bounded AI agents with allowlisted tools, explicit workflow state, planning, durable checkpoints, human approval, retries, idempotency and audit trails."
     },
     {
       "number": 91,
