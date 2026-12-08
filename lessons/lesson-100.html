@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 100: Final full-stack capstone covering architecture, React, Node.js, PostgreSQL, security, testing, deployment, observability and engineering mathematics.">
+<title>Lesson 100 — Final Capstone: Build, Deploy &amp; Master a Complete Production Application | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-100.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-100.js" defer></script><script src="../academy.js" defer></script><script src="../lesson-campus-nav.js" defer></script>
+</head>
+<body>
+<main class="lesson-shell">
+<header class="lesson-hero">
+<p class="eyebrow">JAVASCRIPT UNIVERSITY · FINAL LESSON</p>
+<h1>🏆 LESSON 100 — THE FINAL CAPSTONE</h1>
+<p>Build, deploy and master a complete production-minded application. Bring programming, mathematics, full-stack development, security, testing, cloud operations and system design together in one final engineering challenge.</p>
+<div class="lesson-meta"><span>Lesson 100 of 100</span><span>Final capstone</span><span>Course completed</span><span>Synthetic data only</span></div>
+<div class="course-progress"><strong>100 / 100 lessons · 100%</strong><div class="course-track"><i></i></div><span>This is the final lesson. The curriculum ends here; there is no Lesson 101.</span></div>
+</header>
+
+<section class="chapter"><p class="label">01 · FINAL ENGINEERING BLUEPRINT</p><h2>What makes an application production-minded?</h2>
+<p>A production application is a coordinated system, not just a website. It combines user interfaces, business logic, persistent data, identity, access control, APIs, background work, integrations, security, monitoring, deployment and recovery.</p>
+<div class="module-grid"><article><b>User interface</b><span>Accessible React screens and forms</span></article><article><b>Business logic</b><span>Rules, workflows and validation</span></article><article><b>Data layer</b><span>PostgreSQL and migrations</span></article><article><b>Identity</b><span>Authentication and authorization</span></article><article><b>Operations</b><span>Deployments, monitoring and alerts</span></article><article><b>Resilience</b><span>Backups, restore and recovery</span></article></div>
+<p><b>Responsibility boundaries:</b> React calls a secured backend API; it does not connect directly to PostgreSQL. The backend enforces permissions. The database protects data integrity. Background workers handle suitable asynchronous tasks. Monitoring observes both application behavior and infrastructure.</p>
+</section>
+
+<section class="chapter"><p class="label">02 · APPLICATION DOMAINS</p><h2>Design the hospital platform</h2>
+<p>Use a modular monolith as the initial deployment: one backend application divided into well-defined business modules. It keeps transactions and operations manageable while preserving boundaries that can later support service extraction when justified.</p>
+<table><thead><tr><th>Domain</th><th>Responsibilities</th></tr></thead><tbody>
+<tr><td>Authentication</td><td>Login, sessions, account status and roles</td></tr><tr><td>Patients</td><td>Registration and authorized records</td></tr><tr><td>Appointments</td><td>Scheduling, availability and conflicts</td></tr><tr><td>Billing</td><td>Invoices, payments, refunds and reconciliation</td></tr><tr><td>Laboratory</td><td>Orders, results and controlled release</td></tr><tr><td>Inventory</td><td>Stock, movements and reorder alerts</td></tr></tbody></table>
+<pre><code>hospital-platform/
+├── apps/
+│   ├── web/src/
+│   │   ├── components/ pages/ features/ hooks/ services/
+│   └── api/src/
+│       ├── middleware/ modules/ database/ jobs/ config/
+├── packages/
+│   ├── shared/ validation/ types/
+├── infrastructure/
+├── migrations/
+├── tests/
+└── docs/</code></pre>
+<p>Keep each domain's routes, services, data access and tests organized. Shared packages should contain stable reusable contracts, not become a dumping ground for unrelated code.</p>
+</section>
+
+<section class="chapter"><p class="label">03 · DATABASE ENGINEERING</p><h2>Integrity, relationships and safe change</h2>
+<p>Production data design requires primary and foreign keys, unique and check constraints, deliberate indexes, transactions, migrations, backups and access controls. A relational model should express important invariants in the database wherever practical.</p>
+<h3>Invoice items</h3><pre><code>CREATE TABLE invoice_items (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  invoice_id BIGINT NOT NULL REFERENCES invoices(id),
+  description VARCHAR(200) NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  unit_price_minor BIGINT NOT NULL
+    CHECK (unit_price_minor >= 0)
+);
+
+SELECT invoice_id,
+       SUM(quantity::BIGINT * unit_price_minor) AS total_minor
+FROM invoice_items
+GROUP BY invoice_id;</code></pre>
+<p>Use integer minor currency units for exact arithmetic where appropriate. Also define currency, tax, discount and rounding policies; check multiplication and sum bounds; preserve payment and refund history rather than overwriting financial events.</p>
+<h3>Expand-and-contract migrations</h3><ol><li>Add a backward-compatible schema change.</li><li>Deploy code that can work with old and new representations.</li><li>Backfill data safely, if required.</li><li>Switch reads and writes to the new representation.</li><li>Remove obsolete structures in a later release after verification.</li></ol>
+<p>Test migrations against realistic synthetic datasets and keep a rollback or forward-recovery plan. A migration that works on an empty development database may still fail on production-sized data.</p>
+</section>
+
+<section class="chapter"><p class="label">04 · API CONTRACTS</p><h2>Design predictable endpoints and errors</h2>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>POST</td><td><code>/api/auth/login</code></td><td>Authenticate</td></tr><tr><td>POST</td><td><code>/api/auth/logout</code></td><td>End session</td></tr><tr><td>GET / POST</td><td><code>/api/patients</code></td><td>List or register patients</td></tr><tr><td>GET</td><td><code>/api/patients/:id</code></td><td>Retrieve an authorized patient</td></tr><tr><td>GET / POST</td><td><code>/api/appointments</code></td><td>List or book appointments</td></tr><tr><td>POST</td><td><code>/api/invoices</code></td><td>Create an invoice</td></tr><tr><td>POST</td><td><code>/api/payments</code></td><td>Record a verified payment</td></tr><tr><td>GET</td><td><code>/api/dashboard</code></td><td>Authorized summary</td></tr></tbody></table>
+<p>Use consistent error envelopes and server-generated request IDs. Return safe messages to clients; keep diagnostic details in access-controlled logs.</p>
+<pre><code>{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "The submitted information is invalid",
+    "requestId": "generated-by-server"
+  }
+}</code></pre>
+<table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td>200 / 201</td><td>Success / created</td></tr><tr><td>400</td><td>Malformed or invalid request</td></tr><tr><td>401 / 403</td><td>Unauthenticated / forbidden</td></tr><tr><td>404 / 409</td><td>Not found / conflicting state</td></tr><tr><td>422</td><td>Semantically invalid input, if used consistently</td></tr><tr><td>429 / 500</td><td>Rate limited / unexpected server failure</td></tr></tbody></table>
+<h3>Idempotency</h3><p>For operations such as payments, accept an idempotency key and persist it with a uniqueness constraint, request identity and outcome. Repeated submissions with the same key should return the original outcome rather than create a second charge. Verify payment status with the provider; never trust a browser redirect as proof of payment.</p>
+</section>
+
+<section class="chapter"><p class="label">05 · SECURITY AND ACCESS CONTROL</p><h2>Protect every boundary</h2>
+<table><thead><tr><th>Threat</th><th>Core control</th></tr></thead><tbody>
+<tr><td>SQL injection</td><td>Parameterized SQL and allowlisted identifiers</td></tr><tr><td>XSS</td><td>Safe rendering, output encoding and content controls</td></tr><tr><td>CSRF</td><td>CSRF defenses for cookie-authenticated state changes</td></tr><tr><td>Credential theft</td><td>Strong password hashing and secure session handling</td></tr><tr><td>Unauthorized access</td><td>Backend role and resource-level checks</td></tr><tr><td>Brute force</td><td>Rate limits, monitoring and abuse controls</td></tr><tr><td>File attacks</td><td>Content validation, size limits and scanning</td></tr><tr><td>Data loss</td><td>Backups and tested restoration</td></tr></tbody></table>
+<p>Apply least privilege. A receptionist should not automatically have unrestricted access to clinical notes. A permission check should consider the user, action, target record, assignment or department scope, and current resource state.</p>
+<pre><code>const permissions = {
+  admin: ["users:manage", "patients:read", "patients:write"],
+  receptionist: ["patients:read", "patients:write", "appointments:manage"],
+  billing: ["invoices:read", "invoices:write", "payments:manage"]
+};
+
+// Example only: enforce permissions on the server
+// and also verify access to the specific resource.</code></pre>
+<p>Use HTTPS, secure session cookies, CSRF protection when applicable, explicit CORS origins, secrets management, audit trails and private document access. Never place database credentials or privileged API keys in the React bundle.</p>
+</section>
+
+<section class="chapter"><p class="label">06 · REACT APPLICATION</p><h2>Build for clarity, accessibility and speed</h2>
+<div class="dashboard-demo"><div class="demo-heading"><b>Hospital Dashboard</b><span>Illustrative synthetic data</span></div><div class="demo-stats"><article><span>Registered patients</span><b>2,450</b></article><article><span>Today's appointments</span><b>48</b></article><article><span>Pending invoices</span><b>17</b></article><article><span>Low-stock alerts</span><b>4</b></article></div><h3>Today's appointment overview</h3><table><thead><tr><th>Time</th><th>Department</th><th>Status</th></tr></thead><tbody><tr><td>09:00</td><td>General</td><td>Completed</td></tr><tr><td>10:00</td><td>Laboratory</td><td>Pending</td></tr><tr><td>11:00</td><td>Cardiology</td><td>Confirmed</td></tr></tbody></table></div>
+<p>Separate local UI state, server state and form state. Give each screen explicit loading, success, empty, error, unauthorized and forbidden states. Use semantic HTML, keyboard access, visible focus, labels and clear validation messages.</p>
+<h3>Performance checklist</h3><ul><li>Lazy-load large routes and split bundles.</li><li>Paginate or virtualize large tables.</li><li>Debounce search and cancel stale requests.</li><li>Avoid unnecessary re-renders and oversized global state.</li><li>Cache only data whose sensitivity and invalidation rules are understood.</li><li>Measure real user performance before optimizing.</li></ul>
+<pre><code>const controller = new AbortController();
+
+const response = await fetch("/api/patients?query=demo", {
+  signal: controller.signal,
+  credentials: "include"
+});
+
+// When this request is no longer relevant:
+// controller.abort();</code></pre>
+<p>For search-as-you-type, combine cancellation with a request sequence or query key so an older response cannot overwrite newer results.</p>
+</section>
+
+<section class="chapter"><p class="label">07 · TESTING STRATEGY</p><h2>Prove behavior at multiple levels</h2>
+<div class="pyramid"><div class="pyramid-level e2e">E2E · Complete user journeys</div><div class="pyramid-level integration">Integration · API and database interactions</div><div class="pyramid-level unit">Unit · Functions and business rules</div></div>
+<ul><li>Unit tests for calculations and domain rules.</li><li>Integration tests for routes, database constraints and transactions.</li><li>End-to-end tests for real workflows using synthetic data.</li><li>Security tests for authorization, input handling and session boundaries.</li><li>Load and stress tests against explicit service objectives.</li><li>Accessibility and migration tests.</li><li>Backup restoration and failure-recovery drills.</li></ul>
+<p>A performance test should measure average, p50, p95 and p99 latency, throughput, error rate and resource use. Passing a load test means meeting agreed thresholds without unacceptable errors or data inconsistencies, not merely keeping the process alive.</p>
+</section>
+
+<section class="chapter"><p class="label">08 · DEPLOYMENT AND OPERATIONS</p><h2>Release safely and observe the system</h2>
+<table><thead><tr><th>Environment</th><th>Purpose</th></tr></thead><tbody><tr><td>Local</td><td>Developer workstation</td></tr><tr><td>Test</td><td>Automated checks</td></tr><tr><td>Staging</td><td>Production-like validation</td></tr><tr><td>Production</td><td>Real service with controlled access</td></tr></tbody></table>
+<pre><code>NODE_ENV=production
+PORT=3000
+DATABASE_URL=provided-by-secret-manager
+REDIS_URL=provided-by-secret-manager
+SESSION_SECRET=provided-by-secret-manager</code></pre>
+<p>These are placeholders, not credentials. Keep actual secrets outside source control and frontend assets.</p>
+<ol><li>Merge reviewed code and run CI checks.</li><li>Build versioned frontend and backend artifacts.</li><li>Deploy to staging and apply compatible migrations.</li><li>Run critical workflow and smoke tests.</li><li>Release gradually with health checks.</li><li>Monitor errors, latency and business signals.</li><li>Roll back or roll forward using a rehearsed procedure if health degrades.</li></ol>
+<p><b>Observability:</b> logs explain events; metrics quantify behavior; traces show where a request spent time. Correlate them with request IDs while avoiding sensitive patient details in telemetry.</p>
+</section>
+
+<section class="chapter"><p class="label">09 · ENGINEERING MATHEMATICS</p><h2>Use quantitative reasoning</h2>
+<div class="math-grid">
+<article><b>Little's Law</b><div class="formula">L = λ × W</div><p>At 100 requests/second and 0.2 seconds average time: 20 average concurrent requests in the system.</p></article>
+<article><b>Availability</b><div class="formula">Downtime = T × (1 − A)</div><p>At 99.9% availability over 30 days: 43.2 minutes of allowed downtime, using a 30 × 24-hour month.</p></article>
+<article><b>Storage growth</b><div class="formula">Records × average size</div><p>100,000 records × 4 KB = about 400 MB raw decimal storage per month, before indexes, WAL and backups.</p></article>
+<article><b>Compound growth</b><div class="formula">N(t) = N₀(1 + r)ᵗ</div><p>1,000 users growing 10% monthly for 12 months gives about 3,138 users.</p></article>
+<article><b>Independent success</b><div class="formula">P = (1 − p)ⁿ</div><p>At 1% independent failure probability per operation, 100 operations all succeed with probability 0.99¹⁰⁰ ≈ 36.6%.</p></article>
+<article><b>Optimization</b><div class="formula">Minimize cost subject to SLOs</div><p>Meet latency, availability, capacity and security requirements while controlling cost and complexity.</p></article>
+</div>
+<p>These calculations are simplified planning models. Real failures may be correlated, workloads vary over time, and storage includes indexes, replicas, backups, logs and documents.</p>
+</section>
+
+<section class="chapter"><p class="label">10 · INTERACTIVE CAPACITY CALCULATOR</p><h2>Experiment with engineering assumptions</h2>
+<div class="calc-grid">
+<div class="calc-card"><h3>Concurrent requests</h3><label>Arrival rate (requests/second)<input id="arrivalRate" type="number" min="0" max="1000000" step="1" value="100"></label><label>Average time (seconds)<input id="responseTime" type="number" min="0" max="3600" step="0.01" value="0.2"></label><output id="concurrencyResult">20.00</output><small>L = λ × W</small></div>
+<div class="calc-card"><h3>Monthly downtime</h3><label>Availability target (%)<input id="availability" type="number" min="0" max="100" step="0.001" value="99.9"></label><label>Month length (days)<input id="monthDays" type="number" min="1" max="366" step="1" value="30"></label><output id="downtimeResult">43.20 min</output><small>Time × (1 − availability)</small></div>
+<div class="calc-card"><h3>Compound growth</h3><label>Starting users<input id="initialUsers" type="number" min="0" max="1000000000" step="1" value="1000"></label><label>Monthly growth (%)<input id="growthRate" type="number" min="-100" max="1000" step="0.1" value="10"></label><label>Months<input id="growthMonths" type="number" min="0" max="120" step="1" value="12"></label><output id="growthResult">3,138</output><small>N(t) = N₀(1 + r)ᵗ</small></div>
+</div>
+<p class="feedback" id="calculatorMessage" aria-live="polite">Estimates use the supplied assumptions; they are not infrastructure guarantees.</p><button class="secondary-button" id="resetCalculators" type="button">Reset calculator values</button>
+</section>
+
+<section class="chapter"><p class="label">11 · FINAL CAPSTONE CHALLENGE</p><h2>Build a complete, testable vertical slice</h2>
+<p>Demonstrate one complete workflow from user interface to API, database and operational evidence. Use synthetic records only. Your final system should be independently testable and documented.</p>
+<div class="assignment-progress"><div><b id="taskCount">0 / 16 completed</b><strong id="taskPercent">0%</strong></div><div class="progress-track"><i id="taskProgress"></i></div></div>
+<div class="task-list" id="assignmentTasks">
+<label><input type="checkbox"> Plan requirements, architecture and domain boundaries</label>
+<label><input type="checkbox"> Build modular React frontend and accessible screens</label>
+<label><input type="checkbox"> Build Node.js and Express backend API</label>
+<label><input type="checkbox"> Design PostgreSQL schema and versioned migrations</label>
+<label><input type="checkbox"> Implement secure authentication and session handling</label>
+<label><input type="checkbox"> Implement role and resource-level authorization</label>
+<label><input type="checkbox"> Build synthetic patient and appointment workflows</label>
+<label><input type="checkbox"> Build billing and inventory workflows with integrity controls</label>
+<label><input type="checkbox"> Add Redis and background jobs only where appropriate</label>
+<label><input type="checkbox"> Write unit and integration tests</label>
+<label><input type="checkbox"> Write end-to-end workflow tests</label>
+<label><input type="checkbox"> Perform security and performance testing</label>
+<label><input type="checkbox"> Deploy to staging and production safely</label>
+<label><input type="checkbox"> Configure logs, metrics, traces and alerts</label>
+<label><input type="checkbox"> Restore a backup and document recovery evidence</label>
+<label><input type="checkbox"> Write project documentation and operational runbooks</label>
+</div><p class="feedback" id="assignmentMessage" aria-live="polite">Checklist progress is saved in this browser on this device.</p>
+</section>
+
+<section class="chapter"><p class="label">12 · FINAL EXAMINATION</p><h2>Final engineering examination</h2><p>8 questions · Pass mark: 6 / 8</p><form id="examForm">
+<div class="question" data-answer="b"><h3>1. Where should React send requests to access application data?</h3><label><input type="radio" name="q1" value="a"> Directly to PostgreSQL</label><label><input type="radio" name="q1" value="b"> A secured backend API</label><label><input type="radio" name="q1" value="c"> A CSS file</label></div>
+<div class="question" data-answer="a"><h3>2. What protects against duplicate payment requests?</h3><label><input type="radio" name="q2" value="a"> Idempotency</label><label><input type="radio" name="q2" value="b"> Animations</label><label><input type="radio" name="q2" value="c"> Pagination</label></div>
+<div class="question" data-answer="b"><h3>3. What is the purpose of database transactions?</h3><label><input type="radio" name="q3" value="a"> Change the website theme</label><label><input type="radio" name="q3" value="b"> Keep related operations consistent</label><label><input type="radio" name="q3" value="c"> Compress images</label></div>
+<div class="question" data-answer="b"><h3>4. Where should sensitive authorization checks happen?</h3><label><input type="radio" name="q4" value="a"> Only in React</label><label><input type="radio" name="q4" value="b"> On the backend</label><label><input type="radio" name="q4" value="c"> Only in browser storage</label></div>
+<div class="question" data-answer="b"><h3>5. What does p99 latency represent?</h3><label><input type="radio" name="q5" value="a"> The slowest 99% average</label><label><input type="radio" name="q5" value="b"> The latency at the 99th percentile</label><label><input type="radio" name="q5" value="c"> The number of database tables</label></div>
+<div class="question" data-answer="a"><h3>6. What does RTO measure?</h3><label><input type="radio" name="q6" value="a"> Recovery time objective</label><label><input type="radio" name="q6" value="b"> Database row total</label><label><input type="radio" name="q6" value="c"> Request timeout option</label></div>
+<div class="question" data-answer="b"><h3>7. Which testing level verifies a complete user journey?</h3><label><input type="radio" name="q7" value="a"> Unit test</label><label><input type="radio" name="q7" value="b"> End-to-end test</label><label><input type="radio" name="q7" value="c"> CSS test</label></div>
+<div class="question" data-answer="a"><h3>8. What is the purpose of observability?</h3><label><input type="radio" name="q8" value="a"> Understand system behavior</label><label><input type="radio" name="q8" value="b"> Hide application errors</label><label><input type="radio" name="q8" value="c"> Replace database backups</label></div>
+<button class="primary-button" type="submit">Submit final examination</button><p id="examResult" class="feedback" aria-live="polite">Answered: 0 / 8</p></form>
+</section>
+
+<section class="chapter"><p class="label">AFTER THE COURSE</p><h2>Keep learning through real projects</h2>
+<div class="module-grid"><article><b>Full-stack engineering</b><span>React, TypeScript, Node.js, databases and APIs</span></article><article><b>Cloud and DevOps</b><span>Infrastructure, deployment and reliability</span></article><article><b>AI engineering</b><span>LLMs, agents, RAG and embeddings</span></article><article><b>Database engineering</b><span>PostgreSQL internals and data systems</span></article><article><b>Application security</b><span>Threat modeling and secure architecture</span></article><article><b>Professional practice</b><span>Documentation, review and collaboration</span></article></div>
+<p>Build projects rather than only reading tutorials. Read official documentation, debug real problems, write tests, review old code, deploy applications and document architectural decisions. Measure skill by what you can independently design, build, debug, secure, test and operate.</p>
+</section>
+
+<section class="completion">
+<p class="eyebrow">JAVASCRIPT UNIVERSITY · COURSE COMPLETION</p>
+<h2>🎓 CONGRATULATIONS — 100 OF 100 LESSONS</h2>
+<div class="completion-score">100 / 100</div>
+<p class="completion-percent">100% of the planned lessons</p>
+<p>Your learning journey covered JavaScript, mathematics, algorithms, React, Node.js, PostgreSQL, APIs, distributed systems, security, cloud infrastructure, AI engineering, software architecture, testing and production operations.</p>
+<p><b>There is no Lesson 101. This is the end of the 100-lesson course.</b></p>
+<p>Keep building. Keep experimenting. Keep learning. 🎉</p>
+</section>
+</main>
+<footer class="lesson-footer"><a href="../campus.html">← Back to Campus</a><span>JAVASCRIPT UNIVERSITY · 100 / 100 · COURSE COMPLETED</span><a href="../index.html">Home ↑</a></footer>
+</body></html>
