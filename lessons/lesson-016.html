@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Lesson 016: JavaScript numbers, floating-point precision, the Math object, rounding, percentages, BigInt and a practical billing calculator.">
-<title>Lesson 016 — Numbers & the Math Object | JavaScript University</title>
+<meta name="description" content="Lesson 016: Build reliable money calculations with integer minor units, BigInt, basis points, explicit rounding policies and exact bill allocation.">
+<title>Lesson 016 — Financial Calculations & Currency Precision | JavaScript University</title>
 <link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-016.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css">
 <link rel="icon" type="image/png" href="../javascript-logo.png?v=20261204"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#263329">
 <script src="lesson-016.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
@@ -11,7 +11,7 @@
 <body>
 <header class="lesson-header"><a class="brand" href="../index.html"><img class="brand-logo" src="../javascript-logo.png?v=logo-20261204" width="42" height="42" alt=""><span>JAVASCRIPT <b>UNIVERSITY</b></span></a><nav><a href="../index.html">Home</a><a href="lesson-015.html">Lesson 015</a><a href="../practice.html">Practice Lab</a><a href="#exam">Final exam</a></nav><button class="mobile-menu-toggle" type="button" aria-label="Open lesson navigation" aria-expanded="false">☰</button></header>
 <main class="wrap">
-<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 016</p><h1>NUMBERS & THE MATH OBJECT: <em>MAKING JAVASCRIPT CALCULATE WITHOUT DESTROYING YOUR BILLING SYSTEM 🧮</em></h1><p class="subtitle">JavaScript + Mathematics + Logic + Financial Calculations</p><div class="meta"><span>NUMBER PRECISION</span><span>MATH OBJECT</span><span>BILLING PROJECT</span></div></section>
+<section class="hero"><p class="kicker">BEGINNER → INTERMEDIATE · LESSON 016</p><h1>FINANCIAL CALCULATIONS & CURRENCY PRECISION</h1><p class="subtitle">JavaScript + Mathematics + Logic + Financial Calculations</p><div class="meta"><span>NUMBER PRECISION</span><span>MATH OBJECT</span><span>BILLING PROJECT</span></div></section>
 <div class="course-strip"><span>JAVASCRIPT UNIVERSITY · COURSE 01</span><b>LESSON 016 OF 023</b><a href="lesson-015.html">← Previous lesson</a><a href="../index.html#curriculum">Course map →</a></div>
 <nav class="toc"><b>IN THIS LESSON</b><a href="#numbers">Number type</a><a href="#precision">Floating-point precision</a><a href="#math">The Math object</a><a href="#rounding">Rounding lab</a><a href="#powers">Powers & roots</a><a href="#random">Random numbers</a><a href="#percentages">Percentages</a><a href="#bigint">BigInt</a><a href="#billing">Billing project</a><a href="#practice">Practice lab</a><a href="#exam">Exam</a></nav>
 <section class="chapter"><p class="label">WELCOME BACK, PROGRAMMER</p><h2>Today, JavaScript learns arithmetic. <em>Try not to let it bankrupt the hospital.</em></h2><p>We will calculate percentages, round values, work with powers and roots, generate random numbers, compare values and build a practical bill calculator. We will also investigate a famous JavaScript decimal crime:</p><pre><code>console.log(0.1 + 0.2);
@@ -151,4 +151,31 @@ try {
 <button class="primary" type="submit">Submit answers</button><button class="secondary" id="retryExam" type="button">Try again</button><p id="examResult" class="exam-result" aria-live="polite">0/10 answered</p></form></section>
 <section class="chapter" id="homework"><p class="label">YOUR MISSIONS</p><h2>Homework — make JavaScript do the math</h2><ol><li><b>Rounding:</b> predict the output of <code>Math.round(7.5)</code>, <code>Math.floor(7.5)</code> and <code>Math.ceil(7.5)</code>.</li><li><b>Circle calculator:</b> write <code>calculateCircleArea(radius)</code>. Reject non-finite or negative radii and use <code>Math.PI</code>.</li><li><b>Discount calculator:</b> accept an original price and discount percentage. Reject invalid prices and percentages outside 0–100.</li><li><b>Random number generator:</b> return a random integer between any two whole numbers, including both endpoints.</li><li><b>Hospital billing challenge:</b> consultation ₹600, medicine ₹450, laboratory ₹350, discount 12%, illustrative tax 5%. Calculate and log subtotal, discount, amount after discount, tax and final total.</li></ol><h3>Lesson 016 completion checklist</h3><p>Number · floating-point precision · toFixed() · Math.PI · round/floor/ceil · abs · powers and roots · min/max · random · percentages · BigInt · clamp · paise-based billing.</p></section>
 <section class="next-lesson"><span class="kicker">NEXT UP · LESSON 017</span><h2>STRINGS & TEXT PROCESSING: TEACHING JAVASCRIPT TO READ, CUT, SEARCH AND MANIPULATE WORDS 📝</h2><p>String indexing and length · case conversion · trimming · slice and substring · replace · includes and startsWith · split and join · template literals · patient-name search · phone-number cleanup · registration input processing.</p><a class="primary" href="lesson-017.html">Start Lesson 017 ↗</a></section>
+<section class="chapter" id="lesson016-financial-precision"><p class="label">ADVANCED PRACTICAL ENGINEERING</p><h2>Currency precision: design the calculation, not just the display</h2><p>Lesson 013 introduced JavaScript numbers and basic arithmetic. This lesson specializes in money: represent currency in its smallest unit, define rounding rules, decide when to round, and make allocation reproducible. Examples use synthetic billing data for education only.</p><h3>1. Store rupees as integer paise</h3><p>For ordinary INR amounts, one rupee is 100 paise. Store ₹1,250.50 as 125050 paise rather than repeatedly adding decimal rupee values.</p><pre><code>const consultationFeePaise = 125050;
+const medicineFeePaise = 3499;
+const totalPaise = consultationFeePaise + medicineFeePaise;
+console.log(totalPaise); // 128549 paise = ₹1,285.49</code></pre><p>Integer minor units avoid many decimal-fraction surprises, but check safe-integer limits and use a consistent currency scale. For large or multi-currency systems, use decimal arithmetic and explicit currency metadata.</p><h3>2. Calculate percentages with integer arithmetic</h3><p>Basis points express percentages in hundredths of a percent: 1,250 basis points = 12.50%. This example uses BigInt so intermediate multiplication remains an integer. It rounds positive amounts to the nearest paise, with half a paise rounded upward.</p><pre><code>function percentageOfPaise(amountPaise, rateBasisPoints) {
+  if (typeof amountPaise !== "bigint" || amountPaise < 0n) throw new TypeError("Invalid amount");
+  if (typeof rateBasisPoints !== "bigint" || rateBasisPoints < 0n) throw new TypeError("Invalid rate");
+  const denominator = 10000n;
+  return (amountPaise * rateBasisPoints + denominator / 2n) / denominator;
+}
+const subtotal = 125050n;
+const discount = percentageOfPaise(subtotal, 1250n); // 12.50%
+const afterDiscount = subtotal - discount;
+const tax = percentageOfPaise(afterDiscount, 1800n); // illustrative 18%
+const payable = afterDiscount + tax;</code></pre><p>In a real system, tax rates, exemptions, invoice rules and rounding requirements must come from applicable policy. This illustrative rate is not tax advice.</p><h3>3. Format BigInt paise without losing precision</h3><pre><code>function formatINRFromPaise(paise) {
+  if (typeof paise !== "bigint" || paise < 0n) throw new TypeError("Invalid paise amount");
+  const rupees = paise / 100n;
+  const remainder = String(paise % 100n).padStart(2, "0");
+  return "₹" + rupees + "." + remainder;
+}
+console.log(formatINRFromPaise(128549n)); // ₹1285.49</code></pre><h3>4. Allocate a bill without losing a paise</h3><p>Dividing a total evenly can create a remainder. Assign extra paise deterministically instead of rounding every share independently.</p><pre><code>function splitPaise(totalPaise, people) {
+  if (!Number.isSafeInteger(totalPaise) || totalPaise < 0) throw new RangeError("Invalid total");
+  if (!Number.isInteger(people) || people < 1) throw new RangeError("Invalid people count");
+  const base = Math.floor(totalPaise / people);
+  const remainder = totalPaise % people;
+  return Array.from({ length: people }, (_, index) => base + (index < remainder ? 1 : 0));
+}
+console.log(splitPaise(1001, 3)); // [334, 334, 333] — sum remains 1001</code></pre><h3>5. Make the rounding policy explicit</h3><ul><li>Choose whether each line item, each tax component or only the final invoice is rounded.</li><li>Document the rounding mode and apply it consistently.</li><li>Keep quantities, rates and calculated amounts for auditability.</li><li>Reject NaN, infinities, negative values where not allowed, and unsafe integer inputs.</li><li>Test zero, small values, large totals, half-paise boundaries and refunds.</li></ul><h3>Engineering exercises</h3><ol><li>Represent ₹89.90 and ₹1,099.05 as integer paise and add them.</li><li>Calculate a 7.5% discount using basis points, then explain your rounding rule.</li><li>Split ₹10.01 among four people and prove the shares add back to the original amount.</li><li>Write tests for invalid strings, negative amounts and values outside the safe-integer range.</li></ol><p><b>Key lesson:</b> <code>toFixed()</code> formats a number; it does not define a trustworthy money model.</p></section>
 </main><footer class="lesson-footer"><a href="lesson-015.html">← Previous: Lesson 015</a><a href="../index.html">JavaScript University home</a><span>LESSON 016 · NUMBERS & THE MATH OBJECT</span></footer><script src="../lesson-campus-nav.js" defer></script></body></html>
