@@ -112,7 +112,7 @@ for (const number of lessonNumbers) {
   }
 }
 
-for (const required of ["index.html", "campus.html", "academy.js", "service-worker.js", "manifest.webmanifest"]) {
+for (const required of ["index.html", "campus.html", "academy.js", "curriculum.json", "service-worker.js", "manifest.webmanifest"]) {
   if (!fs.existsSync(path.join(ROOT, required))) report("Required project file missing: " + required);
 }
 
@@ -176,6 +176,88 @@ if (homepage) {
   if (unique.length !== expectedNumbers.length || unique.some((number, index) => number !== expectedNumbers[index])) {
     report("Course homepage lesson links do not match the complete published lesson sequence.");
   }
+}
+
+
+function decodeHtmlText(value) {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const curriculumPath = path.join(ROOT, "curriculum.json");
+let curriculum = null;
+if (fs.existsSync(curriculumPath)) {
+  try {
+    curriculum = JSON.parse(fs.readFileSync(curriculumPath, "utf8"));
+    const modules = Array.isArray(curriculum.modules) ? curriculum.modules : [];
+    const lessons = Array.isArray(curriculum.lessons) ? curriculum.lessons : [];
+    if (curriculum.schemaVersion !== 1) report("curriculum.json must declare schemaVersion 1.");
+    if (curriculum.course?.totalLessons !== 100 || curriculum.course?.moduleCount !== 10) {
+      report("curriculum.json course metadata must declare exactly 100 lessons and 10 modules.");
+    }
+    if (lessonFiles.length !== 100 || lessons.length !== 100) {
+      report("The course must contain exactly 100 lesson pages and 100 curriculum registry entries.");
+    }
+    if (modules.length !== 10) report("curriculum.json must contain exactly 10 modules.");
+    const moduleIds = new Set();
+    modules.forEach((module, index) => {
+      const expectedStart = index * 10 + 1;
+      const expectedEnd = expectedStart + 9;
+      if (!module.id || moduleIds.has(module.id)) report("Curriculum module IDs must be present and unique.");
+      moduleIds.add(module.id);
+      if (module.lessonStart !== expectedStart || module.lessonEnd !== expectedEnd) {
+        report("Curriculum module " + (index + 1) + " must cover lessons " +
+          String(expectedStart).padStart(3, "0") + "–" + String(expectedEnd).padStart(3, "0") + ".");
+      }
+      if (!module.title || !module.description) report("Curriculum module " + (index + 1) + " needs a title and description.");
+    });
+    lessons.forEach((lesson, index) => {
+      const number = index + 1;
+      const padded = String(number).padStart(3, "0");
+      const expectedPath = "lessons/lesson-" + padded + ".html";
+      const expectedModule = modules[Math.floor(index / 10)]?.id;
+      if (lesson.number !== number || lesson.id !== "lesson-" + padded || lesson.path !== expectedPath) {
+        report("Curriculum registry entry " + padded + " has an incorrect number, ID, or page path.");
+      }
+      if (!lesson.title || typeof lesson.title !== "string") report("Curriculum registry entry " + padded + " is missing its title.");
+      if (lesson.moduleId !== expectedModule) report("Curriculum registry entry " + padded + " is assigned to the wrong module.");
+      if (!fs.existsSync(path.join(ROOT, expectedPath))) report("Curriculum registry page is missing: " + expectedPath);
+    });
+    if (homepage) {
+      const cards = [...homepage.raw.matchAll(/<article class="lesson-card[^"]*"[^>]*>[\s\S]*?<span class="lesson-number">LESSON (\d{3})<\/span>[\s\S]*?<h3>([\s\S]*?)<\/h3>[\s\S]*?<a class="lesson-link" href="([^"]+)"/g)];
+      if (cards.length !== lessons.length) report("Campus lesson cards do not match the curriculum registry count.");
+      cards.forEach((match, index) => {
+        const lesson = lessons[index];
+        if (!lesson) return;
+        const cardNumber = Number(match[1]);
+        const cardTitle = decodeHtmlText(match[2].replace(/<[^>]*>/g, ""));
+        const cardPath = match[3];
+        if (cardNumber !== lesson.number || cardTitle !== lesson.title || cardPath !== lesson.path) {
+          report("Campus catalogue card " + String(index + 1).padStart(3, "0") +
+            " does not match its curriculum registry entry.");
+        }
+      });
+    }
+    const duplicateTitles = new Map();
+    lessons.forEach(lesson => duplicateTitles.set(lesson.title, [...(duplicateTitles.get(lesson.title) || []), lesson.number]));
+    for (const [title, numbers] of duplicateTitles) {
+      if (numbers.length > 1) console.warn("Curriculum review note: repeated title on lessons " +
+        numbers.map(number => String(number).padStart(3, "0")).join(", ") + ": " + title);
+    }
+  } catch (error) {
+    report("curriculum.json is invalid or could not be checked: " + error.message);
+  }
+} else {
+  report("Required curriculum registry is missing: curriculum.json.");
 }
 
 const academyPath = path.join(ROOT, "academy.js");
