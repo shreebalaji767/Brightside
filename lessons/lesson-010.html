@@ -57,12 +57,12 @@ heading.textContent = "New Heading!";</code></pre><p>The webpage now displays th
 element.innerHTML = "&lt;b&gt;Hello&lt;/b&gt;";
 // Parses HTML and creates bold text</code></pre><div class="callout warning"><b>Security warning · don't feed the XSS potato</b><p>Never insert untrusted user input directly through <code>innerHTML</code>. It can create cross-site scripting (XSS) vulnerabilities. For ordinary user-provided text, prefer <code>textContent</code> or create elements and set their text.</p></div></section>
 <section class="chapter" id="ch6"><p class="label">PART 06</p><h2>Changing CSS using JavaScript</h2><pre><code>const heading = document.querySelector("#heading");
-heading.style.color = "red";
+heading.style.color = "#172B43";
 heading.style.fontSize = "40px";
-heading.style.backgroundColor = "yellow";</code></pre><p>CSS property names with hyphens are generally written in camelCase through the JavaScript <code>style</code> property.</p><div class="table-wrap"><table><tr><th>CSS</th><th>JavaScript</th></tr><tr><td><code>background-color</code></td><td><code>backgroundColor</code></td></tr><tr><td><code>font-size</code></td><td><code>fontSize</code></td></tr><tr><td><code>border-radius</code></td><td><code>borderRadius</code></td></tr><tr><td><code>margin-top</code></td><td><code>marginTop</code></td></tr></table></div><h3>Better approach: CSS classes</h3><pre><code>/* CSS */
+heading.style.backgroundColor = "#F7DF1E";</code></pre><p>CSS property names with hyphens are generally written in camelCase through the JavaScript <code>style</code> property.</p><div class="table-wrap"><table><tr><th>CSS</th><th>JavaScript</th></tr><tr><td><code>background-color</code></td><td><code>backgroundColor</code></td></tr><tr><td><code>font-size</code></td><td><code>fontSize</code></td></tr><tr><td><code>border-radius</code></td><td><code>borderRadius</code></td></tr><tr><td><code>margin-top</code></td><td><code>marginTop</code></td></tr></table></div><h3>Better approach: CSS classes</h3><pre><code>/* CSS */
 .highlight {
-  color: white;
-  background: green;
+  color: #172B43;
+  background: #F7DF1E;
   padding: 15px;
   border-radius: 10px;
 }
@@ -183,7 +183,7 @@ for (const name of names) {
 &lt;/html&gt;</code></pre><h3>File 2 · style.css</h3><pre><code>* { box-sizing: border-box; }
 body {
   font-family: Arial, sans-serif;
-  background: #f3f5f8;
+  background: #F7F8FA;
   margin: 0;
   padding: 20px;
 }
@@ -197,12 +197,12 @@ header { text-align: center; margin-bottom: 30px; }
   box-shadow: 0 3px 12px rgba(0,0,0,.08);
 }
 form { display: flex; flex-direction: column; gap: 10px; }
-input { padding: 12px; border: 1px solid #ccc; border-radius: 6px; }
+input { padding: 12px; border: 1px solid #D4DEE8; border-radius: 6px; }
 button {
-  padding: 12px; background: #176b45; color: white;
+  padding: 12px; background: #F7DF1E; color: #172B43;
   border: 0; border-radius: 6px; cursor: pointer;
 }
-.patient { padding: 12px; border-bottom: 1px solid #ddd; }</code></pre><h3>File 3 · script.js</h3><pre><code>const patients = [];
+.patient { padding: 12px; border-bottom: 1px solid #D4DEE8; }</code></pre><h3>File 3 · script.js</h3><pre><code>const patients = [];
 const form = document.querySelector("#patientForm");
 const nameInput = document.querySelector("#name");
 const ageInput = document.querySelector("#age");
@@ -265,7 +265,7 @@ form.addEventListener("submit", function(event) {
   displayPatients();
   updateDashboard();
 });</code></pre><div class="callout"><b>What did we build?</b><p>Form input → event listener → validation → object creation → array storage → DOM rendering → dashboard update. Real hospital software needs authentication, access controls, secure storage, audit logs, backups and appropriate privacy protections. This tiny browser demo is not a patient-record system.</p></div></section>
-<section class="chapter dom-lab" id="domLab"><p class="label">PART 13 · INTERACTIVE LAB</p><h2>DOM playground</h2><p>Try changing the heading, colour and counter. These controls update a live preview using DOM-style interactions.</p><div class="dom-playground"><div class="preview-label"><span class="pulse"></span> LIVE PAGE PREVIEW</div><div class="preview-screen"><h2 id="playHeading">Hello, programmer!</h2><div class="counter-display" id="playCount" aria-live="polite">0</div><p>Button clicks</p><div class="preview-buttons"><button type="button" id="playCountUp">Click me!</button><button type="button" id="playCountReset" class="secondary">Reset counter</button></div></div><div class="lab-controls"><label for="headingText">Change heading text</label><input id="headingText" type="text" maxlength="70" value="Hello, programmer!"><label for="headingColour">Change heading colour</label><select id="headingColour"><option value="#176b45">Green</option><option value="#2563eb">Blue</option><option value="#dc2626">Red</option><option value="#9333ea">Purple</option><option value="#d97706">Orange</option></select><div class="lab-actions"><button type="button" id="applyHeading">Update heading</button><button type="button" id="toggleHeading" class="secondary">Hide heading</button></div><p id="playFeedback" class="lab-feedback" role="status" aria-live="polite">The preview is ready. Press a button and watch it change.</p></div></div></section>
+<section class="chapter dom-lab" id="domLab"><p class="label">PART 13 · INTERACTIVE LAB</p><h2>DOM playground</h2><p>Try changing the heading, colour and counter. These controls update a live preview using DOM-style interactions.</p><div class="dom-playground"><div class="preview-label"><span class="pulse"></span> LIVE PAGE PREVIEW</div><div class="preview-screen"><h2 id="playHeading">Hello, programmer!</h2><div class="counter-display" id="playCount" aria-live="polite">0</div><p>Button clicks</p><div class="preview-buttons"><button type="button" id="playCountUp">Click me!</button><button type="button" id="playCountReset" class="secondary">Reset counter</button></div></div><div class="lab-controls"><label for="headingText">Change heading text</label><input id="headingText" type="text" maxlength="70" value="Hello, programmer!"><label for="headingColour">Change heading colour</label><select id="headingColour"><option value="#172b43">Deep navy</option><option value="#243b53">Navy</option><option value="#526477">Blue-grey</option></select><div class="lab-actions"><button type="button" id="applyHeading">Update heading</button><button type="button" id="toggleHeading" class="secondary">Hide heading</button></div><p id="playFeedback" class="lab-feedback" role="status" aria-live="polite">The preview is ready. Press a button and watch it change.</p></div></div></section>
 <section class="chapter" id="ch14"><p class="label">PART 14</p><h2>Mathematics: the counter problem</h2><p>Start with a count of zero. Each click adds one. This is a simple recurrence relation:</p><div class="equation">x₀ = 0 &nbsp; and &nbsp; xₙ₊₁ = xₙ + 1</div><pre><code>let count = 0;
 
 button.addEventListener("click", function() {

@@ -27,9 +27,9 @@ function dashboard(){
  $("revenueBars").innerHTML=selected.map(x=>'<div class="revenue-column"><span>₹'+Math.round(x[1]/1000)+'k</span><i style="height:'+(x[1]/scale*72)+'%"></i><b>'+x[0]+'</b></div>').join("");
  const pct=total?completed/total*100:0, cancel=total?cancelled/total*100:0, pending=Math.max(0,100-pct-cancel);
  const donut=document.querySelector(".donut");
- if(donut) donut.style.background='conic-gradient(#16a34a 0 '+pct+'%,#d4a72c '+pct+'% '+(pct+pending)+'%,#dc2626 '+(pct+pending)+'% 100%)';
+ if(donut) donut.style.background='conic-gradient(#243B53 0 '+pct+'%,#F7DF1E '+pct+'% '+(pct+pending)+'%,#526477 '+(pct+pending)+'% 100%)';
  $("statusTotal").textContent=total;
- $("statusLegend").innerHTML='<span style="--swatch:#16a34a">Completed '+pct.toFixed(1)+'%</span><span style="--swatch:#d4a72c">Pending '+pending.toFixed(1)+'%</span><span style="--swatch:#dc2626">Cancelled '+cancel.toFixed(1)+'%</span>';
+ $("statusLegend").innerHTML='<span style="--swatch:#243B53">Completed '+pct.toFixed(1)+'%</span><span style="--swatch:#F7DF1E">Pending '+pending.toFixed(1)+'%</span><span style="--swatch:#526477">Cancelled '+cancel.toFixed(1)+'%</span>';
  $("cancelShare").textContent=cancel.toFixed(1)+"%";
  $("dashboardNote").textContent="Showing "+(department==="all"?"all departments":department)+" and "+(recent?"the latest three sample months":"all six sample months")+". Sample figures are illustrative.";
 }

@@ -113,13 +113,13 @@
   // Mouse enter / leave laboratory.
   const mouseBox = $("labMouseBox");
   mouseBox.addEventListener("mouseenter", () => {
-    mouseBox.style.backgroundColor = "#bbf7d0";
-    mouseBox.style.color = "#14532d";
+    mouseBox.style.backgroundColor = "#FFF6B8";
+    mouseBox.style.color = "#172B43";
     $("labMouseStatus").textContent = "Pointer entered the box!";
   });
   mouseBox.addEventListener("mouseleave", () => {
-    mouseBox.style.backgroundColor = "#dbeafe";
-    mouseBox.style.color = "#17365d";
+    mouseBox.style.backgroundColor = "#E8EEF4";
+    mouseBox.style.color = "#243B53";
     $("labMouseStatus").textContent = "Pointer left the box.";
   });
 
