@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 099: Integrate React, Node.js, Express, PostgreSQL, Redis, security, testing, deployment and mathematics in a synthetic-data hospital management project.">
+<title>Lesson 099 — Complete Real-World Project Integration | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-099.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-099.js" defer></script><script src="../academy.js" defer></script><script src="../lesson-campus-nav.js" defer></script>
+</head>
+<body>
+<main class="lesson-shell">
+<header class="lesson-hero">
+<p class="eyebrow">JAVASCRIPT UNIVERSITY · ADVANCED LEVEL</p>
+<h1>LESSON 099 — COMPLETE REAL-WORLD PROJECT INTEGRATION</h1>
+<p>Design and build a production-minded hospital management system by connecting JavaScript, React, Node.js, Express, PostgreSQL, Redis, mathematics, security, APIs, testing and cloud operations.</p>
+<div class="lesson-meta"><span>Lesson 099 of 100</span><span>Advanced</span><span>Full-stack integration</span><span>Synthetic data only</span></div>
+<div class="course-progress"><strong>99 / 100 lessons</strong><div class="course-track"><i></i></div><span>One lesson remains after this one. The course ends at Lesson 100.</span></div>
+</header>
+
+<section class="chapter"><p class="label">01 · PROJECT BRIEF</p><h2>What are we building?</h2><p>We will connect the major modules of a hospital application: patient registration, appointments, billing, laboratory orders, medicine inventory and analytics. Different staff roles receive only the access needed for their work.</p>
+<div class="module-grid"><article><b>Patients</b><span>Registration and records</span></article><article><b>Appointments</b><span>Booking and scheduling</span></article><article><b>Billing</b><span>Invoices and payments</span></article><article><b>Laboratory</b><span>Orders and results</span></article><article><b>Inventory</b><span>Medicines and stock</span></article><article><b>Analytics</b><span>Authorized reports</span></article></div>
+<p><b>Roles:</b> administrator, receptionist, doctor, billing staff, pharmacist and laboratory technician. Clinical records require resource-level authorization, not just a broad role check. Use synthetic records throughout this educational project; do not put real patient information into demos, screenshots or test fixtures.</p></section>
+
+<section class="chapter"><p class="label">02 · SYSTEM ARCHITECTURE</p><h2>Connect the application layers</h2>
+<div class="architecture"><div class="arch-node"><b>React frontend</b><span>Dashboards · forms · tables · reports</span></div><div class="arch-arrow">HTTPS · REST API</div><div class="arch-node"><b>Node.js + Express backend</b><span>Authentication · authorization · validation · business rules</span></div><div class="arch-branches"><div class="arch-node"><b>PostgreSQL</b><span>Persistent records and transactions</span></div><div class="arch-node"><b>Redis + job queue</b><span>Cache · rate limits · background work</span></div><div class="arch-node"><b>Private object storage</b><span>Documents and generated reports</span></div><div class="arch-node"><b>Observability</b><span>Logs · metrics · traces · alerts</span></div></div></div>
+<h3>Why start with a modular monolith?</h3><p>A modular monolith is one deployable backend with clear business boundaries. It usually gives a small team simpler transactions, deployment and debugging than a distributed set of microservices. Extract a module only when scale, isolation, ownership or deployment needs justify the extra network and operational complexity.</p>
+</section>
+
+<section class="chapter"><p class="label">03 · PROJECT STRUCTURE</p><h2>Separate business responsibilities</h2>
+<pre><code>hospital-management/
+├── frontend/src/
+│   ├── components/  pages/  layouts/  hooks/  services/
+│   └── features/
+│       ├── patients/  appointments/  billing/
+│       └── laboratory/  inventory/
+├── backend/src/
+│   ├── config/  middleware/  database/  jobs/  utils/
+│   └── modules/
+│       ├── auth/  patients/  appointments/
+│       └── billing/  laboratory/  inventory/
+├── shared/validation/
+├── tests/
+└── docs/</code></pre>
+<p>Keep routes, controllers, services and repositories distinct. Routes define HTTP endpoints; controllers translate HTTP input/output; services own business rules; repositories isolate persistence. Avoid making one feature reach into another feature's private tables or internals without an explicit contract.</p>
+</section>
+
+<section class="chapter"><p class="label">04 · POSTGRESQL DATA MODEL</p><h2>Design constraints before screens</h2>
+<h3>Users and roles</h3><pre><code>CREATE TABLE roles (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name VARCHAR(50) UNIQUE NOT NULL
+);
+
+CREATE TABLE users (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  full_name VARCHAR(150) NOT NULL,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role_id BIGINT NOT NULL REFERENCES roles(id),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre>
+<p>Store a password hash, never a readable password. Use Argon2id or bcrypt with current, reviewed parameters and a secure password-reset flow.</p>
+<h3>Patients</h3><pre><code>CREATE TABLE patients (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  patient_number VARCHAR(30) UNIQUE NOT NULL,
+  full_name VARCHAR(150) NOT NULL,
+  date_of_birth DATE,
+  phone VARCHAR(20),
+  address TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_patients_name ON patients(full_name);
+CREATE INDEX idx_patients_phone ON patients(phone);</code></pre>
+<p>Indexes speed selected reads but add storage and write overhead. Choose them from measured query patterns, not by indexing every column.</p>
+<h3>Doctors and appointments</h3><pre><code>CREATE TABLE doctors (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT UNIQUE REFERENCES users(id),
+  department VARCHAR(100) NOT NULL,
+  registration_number VARCHAR(80) UNIQUE
+);
+
+CREATE TABLE appointments (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  patient_id BIGINT NOT NULL REFERENCES patients(id),
+  doctor_id BIGINT NOT NULL REFERENCES doctors(id),
+  appointment_time TIMESTAMPTZ NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'scheduled'
+    CHECK (status IN ('scheduled','confirmed','completed','cancelled')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_appointments_doctor_time
+  ON appointments(doctor_id, appointment_time);</code></pre>
+<p><b>Concurrency warning:</b> a prior SELECT that says a slot is free does not reserve it. Two requests can pass that check simultaneously. Enforce exclusive slots in PostgreSQL with a unique slot table/constraint, or use a time-range exclusion constraint with <code>btree_gist</code> when appointments have durations. Handle constraint conflicts as a normal “slot no longer available” response.</p>
+<h3>Invoices and payments</h3><pre><code>CREATE TABLE invoices (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  patient_id BIGINT NOT NULL REFERENCES patients(id),
+  invoice_number VARCHAR(40) UNIQUE NOT NULL,
+  total_amount_minor BIGINT NOT NULL CHECK (total_amount_minor >= 0),
+  status VARCHAR(30) NOT NULL DEFAULT 'unpaid',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE payments (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  invoice_id BIGINT NOT NULL REFERENCES invoices(id),
+  amount_minor BIGINT NOT NULL CHECK (amount_minor > 0),
+  payment_reference VARCHAR(150) UNIQUE NOT NULL,
+  status VARCHAR(30) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre>
+<p>Store currency as integer minor units where appropriate: ₹1,250.75 is 125075 paise. Define currency and rounding rules explicitly. A real billing system also needs invoice items, taxes/discounts where applicable, refunds, reconciliation and immutable audit history.</p>
+<h3>Additional tables</h3><ul><li><code>departments</code> — hospital departments.</li><li><code>invoice_items</code> — individual charges.</li><li><code>inventory_products</code> and <code>stock_movements</code> — current stock and movement history.</li><li><code>lab_orders</code> and <code>lab_results</code> — requested tests and authorized results.</li><li><code>audit_logs</code> — actor, action, entity, timestamp and carefully minimized metadata.</li></ul>
+</section>
+
+<section class="chapter"><p class="label">05 · TRANSACTIONS AND CONCURRENCY</p><h2>Keep related changes atomic</h2>
+<p>Creating an appointment and its audit event should succeed together. Use a transaction and parameterized queries; obtain the generated appointment ID and use that exact ID in the audit row.</p>
+<pre><code>const client = await pool.connect();
+try {
+  await client.query("BEGIN");
+  const appointment = await client.query(
+    `INSERT INTO appointments
+       (patient_id, doctor_id, appointment_time)
+     VALUES ($1, $2, $3)
+     RETURNING id`,
+    [patientId, doctorId, appointmentTime]
+  );
+  await client.query(
+    `INSERT INTO audit_logs
+       (action, entity_type, entity_id, actor_user_id)
+     VALUES ($1, $2, $3, $4)`,
+    ["appointment_created", "appointment",
+     appointment.rows[0].id, actorUserId]
+  );
+  await client.query("COMMIT");
+} catch (error) {
+  await client.query("ROLLBACK");
+  throw error;
+} finally {
+  client.release();
+}</code></pre>
+<p>Production code should use a transaction helper, safe rollback handling and a well-defined audit schema. ACID means atomicity, consistency, isolation and durability. Isolation level and constraints must be selected for each workflow.</p>
+<h3>Safe inventory deduction</h3><pre><code>UPDATE inventory_products
+SET quantity = quantity - 1
+WHERE id = $1 AND quantity >= 1
+RETURNING quantity;</code></pre>
+<p>If no row is returned, the item was unavailable. Record the corresponding stock movement in the same transaction so the current balance and history cannot drift apart.</p>
+</section>
+
+<section class="chapter"><p class="label">06 · EXPRESS BACKEND</p><h2>Build a small, secure API foundation</h2>
+<pre><code>npm install express pg zod helmet cors express-rate-limit argon2
+npm install --save-dev vitest supertest</code></pre>
+<pre><code>import express from "express";
+import helmet from "helmet";
+
+const app = express();
+app.use(helmet());
+app.use(express.json({ limit: "100kb" }));
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "healthy" });
+});
+
+// Mount authenticated feature routers here.
+// Add centralized error handling and readiness checks.
+export default app;</code></pre>
+<p>A liveness endpoint says the process responds. A readiness endpoint should verify that required dependencies (for example, PostgreSQL) are usable before traffic is sent. Bind the listening port in the deployment entry point and shut down gracefully.</p>
+<h3>Validate request data</h3><pre><code>import { z } from "zod";
+
+const patientSchema = z.object({
+  fullName: z.string().trim().min(2).max(150),
+  phone: z.string().min(7).max(20),
+  dateOfBirth: z.iso.date().optional()
+});
+
+const parsed = patientSchema.safeParse(req.body);
+if (!parsed.success) {
+  return res.status(400).json({
+    error: "Invalid patient information"
+  });
+}
+const patientData = parsed.data;</code></pre>
+<p>Client validation helps users; server validation enforces rules. Normalize inputs consistently and return safe error messages without leaking stack traces or sensitive records.</p>
+<h3>Parameterized SQL</h3><pre><code>// Unsafe: string interpolation can enable SQL injection.
+const unsafe = `SELECT * FROM patients WHERE full_name = '${name}'`;
+
+// Safe: bind untrusted values as parameters.
+const result = await pool.query(
+  "SELECT id, patient_number, full_name FROM patients WHERE full_name = $1",
+  [name]
+);</code></pre>
+<p>Never concatenate untrusted input into SQL. For dynamic sort columns or table names, use a strict allowlist; SQL parameters cannot stand in for identifiers.</p>
+</section>
+
+<section class="chapter"><p class="label">07 · IDENTITY AND ACCESS CONTROL</p><h2>Authentication is not authorization</h2>
+<p><b>Authentication</b> answers “who is this user?” <b>Authorization</b> answers “may this user perform this action on this resource?” A receptionist might create an appointment but should not automatically read every clinical note.</p>
+<pre><code>function requireRole(...allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user) return res.sendStatus(401);
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.sendStatus(403);
+    }
+    next();
+  };
+}
+
+app.post("/api/inventory",
+  authenticate,
+  requireRole("admin", "pharmacist"),
+  createInventoryItem
+);</code></pre>
+<p>This is only a simplified gate. Production authorization must also verify resource ownership/assignment, department scope, tenant boundaries and the exact operation. Enforce least privilege on every backend route.</p>
+<ul><li>HTTPS, secure session cookies and CSRF protection where cookie authentication is used.</li><li>Explicit trusted CORS origins; never treat CORS as authorization.</li><li>Rate limits and abuse controls for login and sensitive endpoints.</li><li>Short-lived credentials, secure rotation and revocation.</li><li>Audit sensitive reads and writes where policy requires it.</li><li>Keep secrets out of React bundles, source control and logs.</li><li>Restrict document access and encrypt sensitive data in transit and at rest.</li></ul>
+</section>
+
+<section class="chapter"><p class="label">08 · REACT FRONTEND</p><h2>Build a reliable patient form</h2>
+<pre><code>import { useState } from "react";
+
+export default function PatientForm() {
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    setSaved(false);
+    try {
+      const response = await fetch("/api/patients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ fullName, phone })
+      });
+      if (!response.ok) throw new Error("Registration failed");
+      setFullName("");
+      setPhone("");
+      setSaved(true);
+    } catch {
+      setError("Unable to register patient. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <label>Patient name
+        <input value={fullName}
+          onChange={event => setFullName(event.target.value)}
+          required maxLength={150} />
+      </label>
+      <label>Phone number
+        <input value={phone}
+          onChange={event => setPhone(event.target.value)}
+          required />
+      </label>
+      <button disabled={loading}>
+        {loading ? "Saving…" : "Register patient"}
+      </button>
+      {saved && <p role="status">Patient registered.</p>}
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}</code></pre>
+<p>Use reusable form components, centralized API handling and a server-state library as the app grows. Every screen needs loading, success, empty, error, unauthorized and forbidden states. Never render a blank screen when an API request fails.</p>
+<h3>Pagination</h3><pre><code>SELECT id, patient_number, full_name
+FROM patients
+ORDER BY id
+LIMIT $1 OFFSET $2;</code></pre>
+<p>Validate and cap page size on the server. Cursor-based pagination is often preferable for very large or frequently changing tables because deep offsets become expensive and can shift between requests.</p>
+</section>
+
+<section class="chapter"><p class="label">09 · REDIS AND BACKGROUND JOBS</p><h2>Move slow work out of HTTP requests</h2>
+<p>For appointment reminders, save the appointment, enqueue a job and return promptly. A worker processes the message through an approved provider. Design retries with exponential backoff, idempotent handlers, duplicate prevention, dead-letter queues and job monitoring.</p>
+<div class="flow-grid"><div>Appointment API</div><div>Job queue</div><div>Background worker</div><div>Notification provider</div></div>
+<p>Redis can support caching, queues and rate limiting. Do not casually cache clinical records: define authorization, tenant isolation, encryption, expiry and invalidation before caching sensitive data. PostgreSQL remains the source of truth for durable business records.</p>
+</section>
+
+<section class="chapter"><p class="label">10 · INVENTORY AND BILLING</p><h2>Model financial and stock workflows carefully</h2>
+<h3>Medicine reorder point</h3><div class="formula">ROP = d × L + SS</div><p>Daily demand <b>d = 12</b> units, supplier lead time <b>L = 5</b> days, safety stock <b>SS = 20</b> units:</p><div class="formula">ROP = 12 × 5 + 20 = 80 units</div><p>Trigger a reorder alert at the policy threshold, but account for stock already on order, expiry dates, batch tracking and supplier variability in a real inventory system.</p>
+<h3>Invoice arithmetic</h3><table><thead><tr><th>Item</th><th>Amount</th><th>Paise</th></tr></thead><tbody><tr><td>Consultation</td><td>₹500</td><td>50,000</td></tr><tr><td>Laboratory</td><td>₹750</td><td>75,000</td></tr><tr><td>Medicine</td><td>₹250</td><td>25,000</td></tr><tr><th>Total</th><th>₹1,500</th><th>150,000</th></tr></tbody></table>
+<p>Payment workflows need idempotency keys, provider-side verification, webhook signature verification, refunds, reconciliation and immutable status history. Never accept a browser success message as proof that money was received.</p>
+</section>
+
+<section class="chapter"><p class="label">11 · DOCUMENTS AND ANALYTICS</p><h2>Private storage and useful reporting</h2>
+<p>Store document metadata and authorization relationships in PostgreSQL; store file bytes in private object storage. The backend checks access before issuing a short-lived signed URL. Validate size, actual file type, ownership, allowed formats and malware-scanning requirements.</p>
+<pre><code>SELECT
+  DATE(appointment_time) AS appointment_day,
+  COUNT(*) AS total_appointments
+FROM appointments
+GROUP BY DATE(appointment_time)
+ORDER BY appointment_day DESC;</code></pre>
+<p>For expensive reports, consider pre-aggregation or materialized views with a documented refresh strategy. Apply the user's reporting permissions before returning aggregated data; aggregates can still disclose sensitive information in small groups.</p>
+</section>
+
+<section class="chapter"><p class="label">12 · TEST THE SYSTEM</p><h2>Test behavior at multiple levels</h2>
+<table><thead><tr><th>Test type</th><th>What it verifies</th></tr></thead><tbody><tr><td>Unit</td><td>Individual functions and business rules</td></tr><tr><td>Integration</td><td>API, database and module interactions</td></tr><tr><td>End-to-end</td><td>Complete staff workflows</td></tr><tr><td>Security</td><td>Access boundaries and abuse cases</td></tr><tr><td>Performance</td><td>Latency, throughput and resource use</td></tr><tr><td>Migration</td><td>Safe schema upgrades and rollback plan</td></tr><tr><td>Accessibility</td><td>Keyboard, screen reader and contrast usability</td></tr></tbody></table>
+<pre><code>import { describe, it, expect } from "vitest";
+
+function calculateTotal(items) {
+  return items.reduce((sum, item) => sum + item.amountMinor, 0);
+}
+
+describe("calculateTotal", () => {
+  it("adds invoice items in integer minor units", () => {
+    expect(calculateTotal([
+      { amountMinor: 50000 },
+      { amountMinor: 75000 },
+      { amountMinor: 25000 }
+    ])).toBe(150000);
+  });
+});</code></pre>
+<p>End-to-end synthetic-data scenario: administrator provisions accounts; receptionist registers a patient and books a slot; billing staff creates an invoice; a verified payment event updates it; unauthorized users are denied access. Test duplicate submissions, concurrent slot attempts, failed dependencies and recovery paths too.</p>
+</section>
+
+<section class="chapter"><p class="label">13 · DEPLOYMENT AND OPERATIONS</p><h2>Ship through a controlled release process</h2>
+<ol><li>Commit code and review the change.</li><li>Run lint, type checks, unit tests, integration tests and security checks in CI.</li><li>Build immutable frontend and backend artifacts.</li><li>Deploy to staging and test migrations and workflows.</li><li>Release gradually with health checks and a rollback plan.</li><li>Monitor errors, latency, traffic and business-level signals.</li></ol>
+<ul><li>HTTPS, secure cookies and environment-specific configuration.</li><li>Secrets manager; never commit credentials.</li><li>Automated backups and a tested restore procedure.</li><li>Versioned migrations and compatibility strategy.</li><li>Centralized logs, metrics, traces and actionable alerts.</li><li>Access review, incident response and disaster recovery documentation.</li></ul>
+<p><b>RPO</b> is the acceptable data-loss window; <b>RTO</b> is the target recovery duration. Example targets might be RPO 15 minutes and RTO 2 hours, but targets are meaningful only if backup, replication and restoration tests demonstrate they can be met. An untested backup is an assumption, not a recovery plan.</p>
+</section>
+
+<section class="chapter"><p class="label">14 · MATHEMATICS FOR SYSTEM DESIGN</p><h2>Calculate capacity and reliability</h2>
+<div class="math-grid"><article><b>Throughput</b><div class="formula">36,000 ÷ 3,600 = 10 req/s</div><p>36,000 requests in one hour gives an average of 10 requests per second. Peak demand can be much higher.</p></article><article><b>Little’s Law</b><div class="formula">L = λW = 20 × 0.5 = 10</div><p>At 20 requests/second and 0.5 seconds average time, the system has about 10 requests in flight on average.</p></article><article><b>Availability</b><div class="formula">29 ÷ 30 × 100 = 96.67%</div><p>Availability is uptime divided by total measured time. State the measurement window.</p></article><article><b>Storage estimate</b><div class="formula">10,000 × 5 KB ≈ 50 MB</div><p>Before indexes, backups, logs, documents, replicas and growth.</p></article><article><b>Percentile latency</b><div class="formula">p95 = 400 ms · p99 = 900 ms</div><p>About 95% and 99% of observations respectively are at or below these thresholds.</p></article><article><b>Index selectivity</b><div class="formula">90,000 ÷ 100,000 = 0.9</div><p>Distinct values divided by rows. Selectivity is one input; query plans and workload decide usefulness.</p></article><article><b>Appointment capacity</b><div class="formula">(6 × 60) ÷ 15 = 24</div><p>Six working hours and 15-minute slots yield 24 theoretical slots before breaks or delays.</p></article></div>
+</section>
+
+<section class="chapter interactive"><p class="label">15 · INTERACTIVE MATHEMATICS PRACTICE</p><h2>Hospital capacity calculator</h2>
+<div class="calc-grid">
+<div class="calc-card"><h3>Concurrent requests</h3><label>Requests per second<input id="arrivalRate" type="number" min="0" max="100000" step="0.5" value="20"></label><label>Average response time (seconds)<input id="responseTime" type="number" min="0" max="3600" step="0.01" value="0.5"></label><output id="concurrencyResult">10.00</output><small>L = λ × W</small></div>
+<div class="calc-card"><h3>Daily appointment capacity</h3><label>Working hours<input id="workingHours" type="number" min="0" max="24" step="0.5" value="6"></label><label>Minutes per appointment<input id="slotMinutes" type="number" min="1" max="1440" step="1" value="15"></label><output id="capacityResult">24</output><small>hours × 60 ÷ slot length</small></div>
+<div class="calc-card"><h3>Medicine reorder point</h3><label>Daily demand (units)<input id="dailyDemand" type="number" min="0" max="1000000" step="1" value="12"></label><label>Lead time (days)<input id="leadTime" type="number" min="0" max="3650" step="1" value="5"></label><label>Safety stock (units)<input id="safetyStock" type="number" min="0" max="1000000" step="1" value="20"></label><output id="reorderResult">80 units</output><small>ROP = demand × lead time + safety stock</small></div></div>
+<p id="calculatorMessage" class="feedback" aria-live="polite">Change any value to recalculate. Inputs are illustrative planning assumptions.</p><button type="button" class="secondary-button" id="resetCalculators">Reset examples</button>
+</section>
+
+<section class="chapter"><p class="label">16 · COMPLETE PROJECT ASSIGNMENT</p><h2>Build one complete vertical slice</h2><p>Implement patient registration through billing end to end. A vertical slice works across the UI, API, business rules and database rather than stopping at a static mockup.</p>
+<div class="assignment-progress"><div><b id="taskCount">0 / 12 tasks complete</b><strong id="taskPercent">0%</strong></div><div class="progress-track"><i id="taskProgress"></i></div></div>
+<div class="task-list" id="assignmentTasks">
+<label><input type="checkbox"> Create React frontend and Node.js backend</label>
+<label><input type="checkbox"> Create PostgreSQL schema and versioned migrations</label>
+<label><input type="checkbox"> Implement login and resource-aware authorization</label>
+<label><input type="checkbox"> Build patient registration API with validation</label>
+<label><input type="checkbox"> Build appointment booking API</label>
+<label><input type="checkbox"> Prevent conflicting bookings at database level</label>
+<label><input type="checkbox"> Build invoice and idempotent payment workflow</label>
+<label><input type="checkbox"> Create responsive React dashboard and screen states</label>
+<label><input type="checkbox"> Write unit and integration tests</label>
+<label><input type="checkbox"> Write synthetic-data end-to-end workflow tests</label>
+<label><input type="checkbox"> Configure CI/CD and a staging deployment</label>
+<label><input type="checkbox"> Configure backups, monitoring and restore testing</label>
+</div><p class="feedback" id="assignmentMessage" aria-live="polite">Progress is saved in this browser on this device.</p>
+</section>
+
+<section class="chapter"><p class="label">17 · FINAL KNOWLEDGE EXAMINATION</p><h2>Lesson 099 examination</h2><p>10 questions · Pass mark: 7 / 10</p><form id="examForm">
+<div class="question" data-answer="b"><h3>1. Where should core business rules primarily live?</h3><label><input type="radio" name="q1" value="a"> CSS files</label><label><input type="radio" name="q1" value="b"> Service layer</label><label><input type="radio" name="q1" value="c"> HTML templates</label><label><input type="radio" name="q1" value="d"> Browser URL</label></div>
+<div class="question" data-answer="b"><h3>2. Which feature makes related database changes all-or-nothing?</h3><label><input type="radio" name="q2" value="a"> Browser cache</label><label><input type="radio" name="q2" value="b"> Transaction</label><label><input type="radio" name="q2" value="c"> CSS grid</label><label><input type="radio" name="q2" value="d"> HTML form</label></div>
+<div class="question" data-answer="a"><h3>3. Authentication means:</h3><label><input type="radio" name="q3" value="a"> Verifying user identity</label><label><input type="radio" name="q3" value="b"> Calculating an invoice</label><label><input type="radio" name="q3" value="c"> Checking page color</label><label><input type="radio" name="q3" value="d"> Compressing files</label></div>
+<div class="question" data-answer="b"><h3>4. Why use parameterized SQL?</h3><label><input type="radio" name="q4" value="a"> For animations</label><label><input type="radio" name="q4" value="b"> To prevent SQL injection through values</label><label><input type="radio" name="q4" value="c"> To change fonts</label><label><input type="radio" name="q4" value="d"> To remove constraints</label></div>
+<div class="question" data-answer="b"><h3>5. Which architecture is a sensible initial choice for this project?</h3><label><input type="radio" name="q5" value="a"> Hundreds of microservices</label><label><input type="radio" name="q5" value="b"> Modular monolith</label><label><input type="radio" name="q5" value="c"> One giant React component</label><label><input type="radio" name="q5" value="d"> No backend</label></div>
+<div class="question" data-answer="a"><h3>6. Little’s Law relates average work in the system to:</h3><label><input type="radio" name="q6" value="a"> Arrival rate × time in system</label><label><input type="radio" name="q6" value="b"> CSS width × height</label><label><input type="radio" name="q6" value="c"> Password length</label><label><input type="radio" name="q6" value="d"> Number of tables</label></div>
+<div class="question" data-answer="b"><h3>7. How should currency amounts generally be represented for exact minor-unit arithmetic?</h3><label><input type="radio" name="q7" value="a"> Floating-point values without rounding rules</label><label><input type="radio" name="q7" value="b"> Integer minor currency units</label><label><input type="radio" name="q7" value="c"> CSS strings</label><label><input type="radio" name="q7" value="d"> Random text</label></div>
+<div class="question" data-answer="b"><h3>8. Where must protected-resource authorization be enforced?</h3><label><input type="radio" name="q8" value="a"> Only in frontend navigation</label><label><input type="radio" name="q8" value="b"> On the backend for each protected operation</label><label><input type="radio" name="q8" value="c"> Only in CSS</label><label><input type="radio" name="q8" value="d"> Only in the browser URL</label></div>
+<div class="question" data-answer="a"><h3>9. RPO describes:</h3><label><input type="radio" name="q9" value="a"> Acceptable data-loss window</label><label><input type="radio" name="q9" value="b"> Frontend response color</label><label><input type="radio" name="q9" value="c"> Database password</label><label><input type="radio" name="q9" value="d"> User role name</label></div>
+<div class="question" data-answer="b"><h3>10. What verifies that a backup can support recovery?</h3><label><input type="radio" name="q10" value="a"> Renaming the file</label><label><input type="radio" name="q10" value="b"> Restoring it and testing the result</label><label><input type="radio" name="q10" value="c"> Ignoring it</label><label><input type="radio" name="q10" value="d"> Deleting the source database</label></div>
+<button class="primary-button" type="submit">Submit examination</button><p id="examResult" class="feedback" aria-live="polite">Answered: 0 / 10</p></form></section>
+
+<section class="chapter"><p class="label">WHAT YOU HAVE ACCOMPLISHED</p><h2>From isolated skills to integrated engineering</h2><ul><li>React frontend and Node.js/Express backend.</li><li>PostgreSQL modeling, transactions and concurrency.</li><li>Authentication, resource-level authorization and secure APIs.</li><li>Redis, queues, inventory and billing workflows.</li><li>Private file storage, analytics and audit trails.</li><li>Unit, integration, end-to-end and security testing.</li><li>CI/CD, deployment, monitoring and disaster recovery.</li><li>Mathematics for throughput, concurrency, availability, storage and capacity.</li></ul></section>
+<section class="next-lesson"><p class="eyebrow">THE FINAL LESSON</p><h2>LESSON 100 — FINAL CAPSTONE</h2><p>Build, deploy and master a complete production application. The final lesson brings the entire 100-lesson journey together: architecture, implementation, security, testing, deployment, performance, mathematical capacity planning and production readiness.</p><p><b>One lesson remains. The course ends at exactly 100 lessons. There will be no Lesson 101.</b></p><a href="lesson-100.html">Continue to Lesson 100 →</a></section>
+</main>
+<footer class="lesson-footer"><a href="../campus.html">← Back to Campus</a><span>JAVASCRIPT UNIVERSITY · 99 / 100</span><a href="lesson-100.html">Final lesson →</a></footer>
+</body></html>
