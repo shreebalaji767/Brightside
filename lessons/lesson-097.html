@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 097: Master JavaScript data structures, algorithms, Big-O, sorting, searching, trees, heaps, tries, graphs, dynamic programming and algorithmic mathematics.">
+<title>Lesson 097 — Advanced Algorithms &amp; Data Structures Mastery | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-097.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-097.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-096.html" class="back-link">← Lesson 096</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 097 OF 100</p><h1>Advanced Algorithms &amp; Data Structures Mastery</h1><p>Master the data structures and algorithms that power search engines, databases, hospital systems, operating systems, social networks and large-scale applications.</p><div class="lesson-meta"><span>JavaScript</span><span>Computer Science</span><span>Mathematics</span><span>Algorithms</span></div><div class="course-progress"><strong>97 / 100 lessons</strong><span>97% of the course sequence · 3 lessons remain after this one · Lesson 100 is the final lesson</span><div class="course-track"><i style="width:97%"></i></div></div></section>
+
+<section class="chapter"><p class="label">01 · WHY ALGORITHMS MATTER</p><h2>THE DIFFERENCE BETWEEN WORKING AND SCALING</h2><p>Imagine a hospital application with one million synthetic patient records, 50,000 appointments, 2,000 doctors and thousands of daily billing transactions. A search that scans every record may be acceptable for a tiny demo but expensive at scale. A suitable index or hash-based lookup can reduce the work dramatically.</p><h3>Data structures organize information</h3><div class="table-wrap"><table><thead><tr><th>Structure</th><th>Typical purpose</th></tr></thead><tbody><tr><td>Array</td><td>Ordered records and indexed access</td></tr><tr><td>Linked list</td><td>Sequential nodes and local insertions</td></tr><tr><td>Stack</td><td>Undo, parsing and call history</td></tr><tr><td>Queue</td><td>First-in-first-out task processing</td></tr><tr><td>Hash map</td><td>Key-based lookup</td></tr><tr><td>Tree</td><td>Hierarchical and ordered data</td></tr><tr><td>Heap</td><td>Priority-based processing</td></tr><tr><td>Graph</td><td>Relationships and routes</td></tr><tr><td>Trie</td><td>Prefix searching and autocomplete</td></tr></tbody></table></div><h3>An algorithm is a repeatable procedure</h3><pre><code>const patients = [
+  { id: 101, name: "Aarav" },
+  { id: 102, name: "Meera" },
+  { id: 103, name: "Kabir" }
+];
+
+function findPatient(id) {
+  for (const patient of patients) {
+    if (patient.id === id) return patient;
+  }
+  return null;
+}
+
+console.log(findPatient(102));</code></pre><p>This linear search checks each record until it finds the requested ID. Its worst-case time grows proportionally to the number of records.</p></section>
+
+<section class="chapter"><p class="label">02 · BIG-O COMPLEXITY</p><h2>MEASURE HOW WORK GROWS</h2><p>Big-O describes how an algorithm's resource requirements grow as input size increases. It is a growth model, not an exact stopwatch prediction.</p><div class="table-wrap"><table><thead><tr><th>Complexity</th><th>Name</th><th>Example</th></tr></thead><tbody><tr><td>O(1)</td><td>Constant</td><td>Array index access</td></tr><tr><td>O(log n)</td><td>Logarithmic</td><td>Binary search</td></tr><tr><td>O(n)</td><td>Linear</td><td>Linear search</td></tr><tr><td>O(n log n)</td><td>Linearithmic</td><td>Merge sort</td></tr><tr><td>O(n²)</td><td>Quadratic</td><td>Nested pair comparison</td></tr><tr><td>O(2ⁿ)</td><td>Exponential</td><td>Some naive recursive solutions</td></tr><tr><td>O(n!)</td><td>Factorial</td><td>All permutations</td></tr></tbody></table></div><h3>Growth example</h3><p>At n = 10,000, O(log₂ n) is about 14 halving steps, O(n) is about 10,000 operations, and O(n²) is about 100 million pairwise operations. The actual runtime also depends on constants, memory access, hardware and implementation.</p><h3>Best, average and worst cases</h3><pre><code>function search(numbers, target) {
+  for (let i = 0; i &lt; numbers.length; i++) {
+    if (numbers[i] === target) return i;
+  }
+  return -1;
+}</code></pre><ul><li>Best case: first element matches — one comparison, O(1).</li><li>Average case: target is around the middle — roughly n/2 comparisons, O(n).</li><li>Worst case: target is last or absent — n comparisons, O(n).</li></ul><h3>Space complexity</h3><pre><code>function doubleNumbers(numbers) {
+  const result = [];
+  for (const number of numbers) result.push(number * 2);
+  return result;
+}</code></pre><p>Time is O(n); the output array uses O(n) additional space. An in-place version may use O(1) additional space, excluding input storage.</p></section>
+
+<section class="chapter"><p class="label">03 · ARRAYS AND ARRAY TECHNIQUES</p><h2>CONTIGUOUS SEQUENCES, SMART SCANS</h2><p>JavaScript arrays provide ordered indexed access, normally O(1). Searching an unsorted array is O(n); appending is amortized O(1); inserting or deleting at the beginning is O(n) because later elements shift.</p><h3>Two pointers</h3><p>For a sorted array, move a left and right pointer inward to find a pair with a target sum.</p><pre><code>function hasPairWithSum(numbers, target) {
+  let left = 0;
+  let right = numbers.length - 1;
+  while (left &lt; right) {
+    const sum = numbers[left] + numbers[right];
+    if (sum === target) return true;
+    if (sum &lt; target) left++;
+    else right--;
+  }
+  return false;
+}
+console.log(hasPairWithSum([1, 3, 5, 7, 9], 12)); // true</code></pre><p>Time O(n), extra space O(1). The sorted-input condition is essential.</p><h3>Sliding window</h3><p>Maintain a running total for a fixed-size continuous range instead of recalculating every window.</p><pre><code>function maxWindowSum(numbers, k) {
+  if (!Number.isInteger(k) || k &lt;= 0 || k &gt; numbers.length) return null;
+  let sum = 0;
+  for (let i = 0; i &lt; k; i++) sum += numbers[i];
+  let maximum = sum;
+  for (let i = k; i &lt; numbers.length; i++) {
+    sum += numbers[i] - numbers[i - k];
+    maximum = Math.max(maximum, sum);
+  }
+  return maximum;
+}
+console.log(maxWindowSum([100, 200, 150, 300, 250], 3)); // 700</code></pre><p>Time O(n), extra space O(1), compared with O(nk) for repeatedly summing each window.</p><h3>Prefix sums</h3><pre><code>function buildPrefixSums(values) {
+  const prefix = [0];
+  for (const value of values) prefix.push(prefix.at(-1) + value);
+  return prefix;
+}
+const prefix = buildPrefixSums([10, 20, 30, 40]);
+function rangeSum(left, right) {
+  return prefix[right + 1] - prefix[left];
+}
+console.log(rangeSum(1, 3)); // 90</code></pre><p>Build: O(n). Each range query: O(1). Storage: O(n). Validate indices in production code.</p></section>
+
+<section class="chapter"><p class="label">04 · LINKED LISTS</p><h2>NODES CONNECTED BY REFERENCES</h2><p>A linked list stores values in nodes. A singly linked node points to the next node; a doubly linked node also points backward; a circular list connects its tail back to its head.</p><pre><code>class Node {
+  constructor(value) { this.value = value; this.next = null; }
+}
+class LinkedList {
+  constructor() { this.head = null; this.tail = null; }
+  append(value) {
+    const node = new Node(value);
+    if (!this.head) this.head = this.tail = node;
+    else { this.tail.next = node; this.tail = node; }
+  }
+  prepend(value) {
+    const node = new Node(value);
+    node.next = this.head;
+    this.head = node;
+    if (!this.tail) this.tail = node;
+  }
+  toArray() {
+    const values = [];
+    for (let node = this.head; node; node = node.next) values.push(node.value);
+    return values;
+  }
+}
+const list = new LinkedList();
+["Aarav", "Meera", "Kabir"].forEach(name => list.append(name));
+console.log(list.toArray());</code></pre><p>With a tail pointer, append is O(1). Access by position and search are O(n). Inserting at a known node is O(1); finding that node may still take O(n). Linked lists are not automatically faster than arrays: they have pointer overhead and poorer cache locality.</p></section>
+
+<section class="chapter"><p class="label">05 · STACKS</p><h2>LIFO: LAST IN, FIRST OUT</h2><p>A stack removes the most recently added item first. Applications include undo history, expression parsing, browser navigation and function calls.</p><pre><code>class Stack {
+  constructor() { this.items = []; }
+  push(value) { this.items.push(value); }
+  pop() { return this.items.pop(); }
+  peek() { return this.items.at(-1); }
+  isEmpty() { return this.items.length === 0; }
+}
+const history = new Stack();
+history.push("Dashboard");
+history.push("Patients");
+history.push("Appointments");
+console.log(history.pop());  // Appointments
+console.log(history.peek()); // Patients</code></pre><h3>Balanced brackets</h3><pre><code>function isBalanced(expression) {
+  const stack = [];
+  const pairs = { ")": "(", "]": "[", "}": "{" };
+  for (const character of expression) {
+    if ("([{".includes(character)) stack.push(character);
+    else if (")]}".includes(character)) {
+      if (stack.pop() !== pairs[character]) return false;
+    }
+  }
+  return stack.length === 0;
+}
+console.log(isBalanced("{[()]}")); // true
+console.log(isBalanced("{[(])}")); // false</code></pre><p>Time O(n), worst-case extra space O(n).</p></section>
+
+<section class="chapter"><p class="label">06 · QUEUES AND DEQUES</p><h2>FIFO TASK PROCESSING</h2><p>A queue processes the earliest item first. A deque (double-ended queue) supports insertion and removal at both ends.</p><pre><code>class Queue {
+  constructor() { this.items = []; this.head = 0; }
+  enqueue(value) { this.items.push(value); }
+  dequeue() {
+    if (this.isEmpty()) return null;
+    const value = this.items[this.head++];
+    if (this.head &gt; 64 &amp;&amp; this.head * 2 &gt;= this.items.length) {
+      this.items = this.items.slice(this.head);
+      this.head = 0;
+    }
+    return value;
+  }
+  peek() { return this.isEmpty() ? null : this.items[this.head]; }
+  isEmpty() { return this.head &gt;= this.items.length; }
+  size() { return this.items.length - this.head; }
+}
+const waiting = new Queue();
+["Aarav", "Meera", "Kabir"].forEach(waiting.enqueue.bind(waiting));
+console.log(waiting.dequeue()); // Aarav
+console.log(waiting.peek());    // Meera</code></pre><p>The head index avoids repeated Array.shift() reindexing. The example periodically compacts consumed entries; a circular buffer is another production option. A deque is useful for sliding-window maximum algorithms, scheduling and palindrome checks.</p></section>
+
+<section class="chapter"><p class="label">07 · HASH MAPS AND SETS</p><h2>KEY-BASED LOOKUP AND UNIQUENESS</h2><p>A hash table applies a hash function to a key and maps it to a bucket. Collisions are handled through techniques such as separate chaining or open addressing. Average lookup, insertion and deletion are O(1), while pathological worst cases can be O(n).</p><pre><code>const patientsById = new Map();
+patientsById.set(101, { name: "Aarav" });
+patientsById.set(102, { name: "Meera" });
+console.log(patientsById.get(102));
+
+const notifiedUsers = new Set();
+notifiedUsers.add("user-17");
+notifiedUsers.add("user-17");
+console.log(notifiedUsers.size); // 1</code></pre><p>Load factor α = stored entries / buckets. Implementations may resize and redistribute entries when the table becomes crowded. Use Map for key-value pairs and Set for unique values. A JavaScript Map is an in-memory structure, not a persistent database index.</p><div class="table-wrap"><table><thead><tr><th>Operation</th><th>Average</th><th>Worst case</th></tr></thead><tbody><tr><td>Insert</td><td>O(1)</td><td>O(n)</td></tr><tr><td>Search</td><td>O(1)</td><td>O(n)</td></tr><tr><td>Delete</td><td>O(1)</td><td>O(n)</td></tr></tbody></table></div></section>
+
+<section class="chapter"><p class="label">08 · SORTING ALGORITHMS</p><h2>PUT DATA IN A USEFUL ORDER</h2><p>Sorting helps order appointments by time, invoices by amount and records by date. Bubble, selection and insertion sort are useful for learning; efficient production sorting usually uses O(n log n) algorithms.</p><h3>Bubble sort</h3><pre><code>function bubbleSort(values) {
+  const result = [...values];
+  for (let i = 0; i &lt; result.length; i++) {
+    let swapped = false;
+    for (let j = 0; j &lt; result.length - i - 1; j++) {
+      if (result[j] &gt; result[j + 1]) {
+        [result[j], result[j + 1]] = [result[j + 1], result[j]];
+        swapped = true;
+      }
+    }
+    if (!swapped) break;
+  }
+  return result;
+}
+console.log(bubbleSort([5, 2, 8, 1, 3])); // [1, 2, 3, 5, 8]</code></pre><p>Average and worst time O(n²). This copying implementation uses O(n) extra space; an in-place variant uses O(1).</p><h3>Selection and insertion sort</h3><ul><li>Selection sort repeatedly selects the smallest remaining value. Time O(n²), in-place O(1), usually unstable.</li><li>Insertion sort inserts each value into a sorted prefix. Best O(n) on nearly sorted data; average and worst O(n²); stable with the usual strict comparison.</li></ul><h3>Merge sort</h3><p>Divide the input, sort each half and merge the sorted halves. Time O(n log n), extra array storage O(n), plus recursion overhead.</p><pre><code>function mergeSort(values) {
+  if (values.length &lt;= 1) return values;
+  const middle = Math.floor(values.length / 2);
+  return merge(
+    mergeSort(values.slice(0, middle)),
+    mergeSort(values.slice(middle))
+  );
+}
+function merge(left, right) {
+  const output = [];
+  let i = 0, j = 0;
+  while (i &lt; left.length &amp;&amp; j &lt; right.length) {
+    if (left[i] &lt;= right[j]) output.push(left[i++]);
+    else output.push(right[j++]);
+  }
+  return output.concat(left.slice(i), right.slice(j));
+}
+console.log(mergeSort([8, 3, 5, 1, 9, 2]));</code></pre><h3>Quick sort and heap sort</h3><ul><li>Quick sort partitions around a pivot. Average O(n log n), worst O(n²); recursion space depends on partition balance and implementation.</li><li>Heap sort builds a heap and repeatedly extracts the root. O(n log n) time and O(1) extra space for an in-place implementation; typically unstable.</li></ul><div class="table-wrap"><table><thead><tr><th>Algorithm</th><th>Average time</th><th>Extra space</th><th>Stable?</th></tr></thead><tbody><tr><td>Bubble</td><td>O(n²)</td><td>O(1) in-place</td><td>Yes</td></tr><tr><td>Selection</td><td>O(n²)</td><td>O(1)</td><td>Usually no</td></tr><tr><td>Insertion</td><td>O(n²)</td><td>O(1)</td><td>Yes</td></tr><tr><td>Merge</td><td>O(n log n)</td><td>O(n)</td><td>Yes</td></tr><tr><td>Quick</td><td>O(n log n)</td><td>Implementation-dependent</td><td>Usually no</td></tr><tr><td>Heap</td><td>O(n log n)</td><td>O(1) in-place</td><td>No</td></tr></tbody></table></div><p>JavaScript's built-in sort is generally the practical default. Supply a numeric comparator because the default ordering is lexicographic:</p><pre><code>const prices = [500, 100, 900, 250];
+prices.sort((a, b) =&gt; a - b);
+console.log(prices); // [100, 250, 500, 900]</code></pre></section>
+
+<section class="chapter"><p class="label">09 · SEARCHING ALGORITHMS</p><h2>LINEAR SEARCH VERSUS BINARY SEARCH</h2><h3>Linear search</h3><pre><code>function linearSearch(values, target) {
+  for (let i = 0; i &lt; values.length; i++) {
+    if (values[i] === target) return i;
+  }
+  return -1;
+}</code></pre><p>Works on unsorted data. Worst-case time O(n).</p><h3>Binary search</h3><p>Binary search requires sorted input and repeatedly halves the remaining interval.</p><pre><code>function binarySearch(values, target) {
+  let left = 0, right = values.length - 1;
+  while (left &lt;= right) {
+    const middle = left + Math.floor((right - left) / 2);
+    if (values[middle] === target) return middle;
+    if (values[middle] &lt; target) left = middle + 1;
+    else right = middle - 1;
+  }
+  return -1;
+}
+console.log(binarySearch([10, 20, 30, 40, 50, 60], 40)); // 3</code></pre><p>Time O(log n), iterative extra space O(1). For one million sorted values, log₂(1,000,000) is about 20, compared with up to one million linear comparisons. Database indexes provide similar search benefits but have their own storage and maintenance costs.</p></section>
+
+<section class="chapter"><p class="label">10 · TREES AND BINARY SEARCH TREES</p><h2>HIERARCHICAL AND ORDERED DATA</h2><p>A tree contains nodes connected by edges. The root is the top node; leaves have no children; depth measures distance from the root; height measures the longest downward path.</p><p>A binary search tree orders smaller values to the left and larger values to the right.</p><pre><code>class TreeNode {
+  constructor(value) {
+    this.value = value;
+    this.left = null;
+    this.right = null;
+  }
+}
+class BinarySearchTree {
+  constructor() { this.root = null; }
+  insert(value) {
+    const node = new TreeNode(value);
+    if (!this.root) { this.root = node; return; }
+    let current = this.root;
+    while (true) {
+      if (value === current.value) return;
+      const side = value &lt; current.value ? "left" : "right";
+      if (!current[side]) { current[side] = node; return; }
+      current = current[side];
+    }
+  }
+  search(value) {
+    let current = this.root;
+    while (current) {
+      if (value === current.value) return true;
+      current = value &lt; current.value ? current.left : current.right;
+    }
+    return false;
+  }
+}
+const tree = new BinarySearchTree();
+[50, 30, 70, 20, 40, 60, 80].forEach(value =&gt; tree.insert(value));
+console.log(tree.search(60)); // true</code></pre><h3>Depth-first traversal</h3><pre><code>function inorder(node, result = []) {
+  if (!node) return result;
+  inorder(node.left, result);
+  result.push(node.value);
+  inorder(node.right, result);
+  return result;
+}
+console.log(inorder(tree.root)); // [20, 30, 40, 50, 60, 70, 80]</code></pre><p>Inorder traversal of a BST visits values in sorted order. Preorder is root-left-right; postorder is left-right-root. An ordinary BST can degenerate into a chain and reach O(n) search. AVL and Red-Black trees rebalance through rotations to keep height O(log n).</p></section>
+
+<section class="chapter"><p class="label">11 · HEAPS AND PRIORITY QUEUES</p><h2>ALWAYS ACCESS THE HIGHEST PRIORITY</h2><p>A binary heap is a complete binary tree. In a min-heap the smallest value is at the root; in a max-heap the largest is at the root. A priority queue is an abstract data type commonly implemented with a heap.</p><div class="table-wrap"><table><thead><tr><th>Operation</th><th>Complexity</th></tr></thead><tbody><tr><td>Peek root</td><td>O(1)</td></tr><tr><td>Insert</td><td>O(log n)</td></tr><tr><td>Remove root</td><td>O(log n)</td></tr><tr><td>Build heap</td><td>O(n)</td></tr></tbody></table></div><pre><code>class MinHeap {
+  constructor() { this.heap = []; }
+  insert(value) {
+    const a = this.heap;
+    a.push(value);
+    let i = a.length - 1;
+    while (i &gt; 0) {
+      const p = Math.floor((i - 1) / 2);
+      if (a[p] &lt;= a[i]) break;
+      [a[p], a[i]] = [a[i], a[p]];
+      i = p;
+    }
+  }
+  peek() { return this.heap[0] ?? null; }
+  extractMin() {
+    const a = this.heap;
+    if (!a.length) return null;
+    const min = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last;
+      let i = 0;
+      while (true) {
+        let smallest = i;
+        const left = 2 * i + 1, right = 2 * i + 2;
+        if (left &lt; a.length &amp;&amp; a[left] &lt; a[smallest]) smallest = left;
+        if (right &lt; a.length &amp;&amp; a[right] &lt; a[smallest]) smallest = right;
+        if (smallest === i) break;
+        [a[i], a[smallest]] = [a[smallest], a[i]];
+        i = smallest;
+      }
+    }
+    return min;
+  }
+}
+const heap = new MinHeap();
+[8, 3, 10, 1, 5].forEach(value =&gt; heap.insert(value));
+console.log(heap.extractMin(), heap.peek()); // 1 3</code></pre><p>Real emergency prioritization must follow validated clinical policy and human oversight; a toy numeric heap is not a clinical triage system.</p></section>
+
+<section class="chapter"><p class="label">12 · TRIES AND AUTOCOMPLETE</p><h2>SEARCH WORDS BY PREFIX</h2><p>A trie stores strings as paths of characters. It supports insert, exact lookup and prefix lookup in O(L), where L is the string length, ignoring output enumeration.</p><pre><code>class TrieNode {
+  constructor() { this.children = new Map(); this.isEnd = false; }
+}
+class Trie {
+  constructor() { this.root = new TrieNode(); }
+  insert(word) {
+    let node = this.root;
+    for (const char of word) {
+      if (!node.children.has(char)) node.children.set(char, new TrieNode());
+      node = node.children.get(char);
+    }
+    node.isEnd = true;
+  }
+  walk(text) {
+    let node = this.root;
+    for (const char of text) {
+      node = node.children.get(char);
+      if (!node) return null;
+    }
+    return node;
+  }
+  search(word) { return this.walk(word)?.isEnd ?? false; }
+  startsWith(prefix) { return this.walk(prefix) !== null; }
+}
+const trie = new Trie();
+trie.insert("patient");
+trie.insert("payment");
+console.log(trie.search("patient"), trie.startsWith("pay"));</code></pre><p>Autocomplete must also enforce authorization and avoid exposing sensitive records through suggestions.</p></section>
+
+<section class="chapter"><p class="label">13 · GRAPH THEORY, BFS AND DFS</p><h2>MODEL CONNECTIONS</h2><p>A graph has vertices (V) and edges (E). It can be directed or undirected, weighted or unweighted, cyclic or acyclic. Use an adjacency list for sparse graphs, typically O(V + E) storage; an adjacency matrix uses O(V²) storage.</p><pre><code>const graph = {
+  A: ["B", "C"],
+  B: ["A", "D"],
+  C: ["A", "E"],
+  D: ["B"],
+  E: ["C"]
+};</code></pre><h3>Breadth-first search uses a queue</h3><pre><code>function bfs(graph, start) {
+  const visited = new Set([start]);
+  const queue = [start];
+  const result = [];
+  let head = 0;
+  while (head &lt; queue.length) {
+    const node = queue[head++];
+    result.push(node);
+    for (const neighbor of graph[node] ?? []) {
+      if (!visited.has(neighbor)) {
+        visited.add(neighbor);
+        queue.push(neighbor);
+      }
+    }
+  }
+  return result;
+}
+console.log(bfs(graph, "A")); // A, B, C, D, E</code></pre><h3>Depth-first search explores a path</h3><pre><code>function dfs(graph, start) {
+  const visited = new Set(), result = [];
+  function visit(node) {
+    if (visited.has(node)) return;
+    visited.add(node);
+    result.push(node);
+    for (const neighbor of graph[node] ?? []) visit(neighbor);
+  }
+  visit(start);
+  return result;
+}</code></pre><p>With adjacency lists, BFS and DFS each take O(V + E) time. The traversal order depends on neighbor ordering. For very deep graphs, iterative DFS avoids JavaScript call-stack overflow.</p></section>
+
+<section class="chapter"><p class="label">14 · DIJKSTRA'S SHORTEST PATH</p><h2>FIND THE LOWEST-COST ROUTE</h2><p>Dijkstra computes single-source shortest paths when every edge weight is nonnegative. Initialize the source distance to zero and all others to infinity. Repeatedly select the unsettled vertex with the smallest tentative distance and relax its outgoing edges.</p><div class="formula">candidate = distance[u] + weight(u, v)</div><p>If candidate is smaller than the currently recorded distance to v, update it. For example, A→B costs 4, A→C costs 2, C→B costs 1, B→D costs 5 and C→D costs 8. The shortest A-to-D path is A→C→B→D, with total cost 8.</p><p>An implementation using a binary heap typically runs in O((V + E) log V). Dijkstra is not correct for arbitrary negative edge weights; Bellman-Ford can handle negative edges if no relevant negative cycle exists. In real navigation, edge weights must represent the chosen cost metric and current constraints.</p></section>
+
+<section class="chapter"><p class="label">15 · GREEDY ALGORITHMS</p><h2>LOCAL CHOICES, GLOBAL PROOF</h2><p>A greedy algorithm makes the best available local choice. It is correct only when the problem has a property that makes those choices globally optimal.</p><h3>Interval scheduling</h3><pre><code>function selectAppointments(appointments) {
+  const sorted = [...appointments].sort((a, b) => a.end - b.end);
+  const selected = [];
+  let lastEnd = -Infinity;
+  for (const appointment of sorted) {
+    if (appointment.start &gt;= lastEnd) {
+      selected.push(appointment);
+      lastEnd = appointment.end;
+    }
+  }
+  return selected;
+}</code></pre><p>Sorting by earliest finish time gives a maximum-size set of non-overlapping intervals for the standard interval scheduling problem. Time O(n log n), dominated by sorting.</p><h3>Greedy can fail</h3><p>For coin values 1, 3 and 4 with target 6, taking the largest coin first gives 4 + 1 + 1 (three coins), while the optimum is 3 + 3 (two coins). Do not assume every locally attractive choice is optimal.</p></section>
+
+<section class="chapter"><p class="label">16 · DYNAMIC PROGRAMMING</p><h2>STORE RESULTS OF OVERLAPPING SUBPROBLEMS</h2><p>Dynamic programming is useful when subproblems overlap and the problem has optimal substructure. Memoization is top-down caching; tabulation builds answers bottom-up.</p><h3>Fibonacci: naive recursion repeats work</h3><div class="formula">F(0) = 0 · F(1) = 1 · F(n) = F(n − 1) + F(n − 2)</div><pre><code>function fibonacciMemo(n, memo = new Map()) {
+  if (n &lt;= 1) return n;
+  if (memo.has(n)) return memo.get(n);
+  const value = fibonacciMemo(n - 1, memo) + fibonacciMemo(n - 2, memo);
+  memo.set(n, value);
+  return value;
+}
+console.log(fibonacciMemo(40));</code></pre><p>Memoized time O(n), space O(n) including cache and recursion. JavaScript Number eventually loses integer precision for large Fibonacci values; use BigInt if exact large integers are required.</p><h3>Tabulation with constant auxiliary space</h3><pre><code>function fibonacciOptimized(n) {
+  if (n &lt;= 1) return n;
+  let previous = 0, current = 1;
+  for (let i = 2; i &lt;= n; i++) {
+    [previous, current] = [current, previous + current];
+  }
+  return current;
+}</code></pre><h3>Grid paths</h3><p>A robot moves only right or down through an m-row, n-column grid. Each cell's path count is the sum from above and left.</p><pre><code>function countGridPaths(rows, columns) {
+  if (rows &lt;= 0 || columns &lt;= 0) return 0;
+  const dp = Array(columns).fill(1);
+  for (let row = 1; row &lt; rows; row++) {
+    for (let column = 1; column &lt; columns; column++) {
+      dp[column] += dp[column - 1];
+    }
+  }
+  return dp[columns - 1];
+}
+console.log(countGridPaths(3, 3)); // 6</code></pre><p>Time O(mn), space O(n). Define your DP state, recurrence, base cases and evaluation order before writing code.</p></section>
+
+<section class="chapter"><p class="label">17 · BACKTRACKING</p><h2>EXPLORE, REJECT, AND UNDO</h2><p>Backtracking makes a choice, explores it, then undoes it when returning to explore another branch. It appears in Sudoku, N-Queens, maze search and combination generation.</p><pre><code>function permutations(values) {
+  const result = [];
+  function backtrack(path, remaining) {
+    if (remaining.length === 0) {
+      result.push([...path]);
+      return;
+    }
+    for (let i = 0; i &lt; remaining.length; i++) {
+      path.push(remaining[i]);
+      backtrack(path, remaining.filter((_, index) => index !== i));
+      path.pop();
+    }
+  }
+  backtrack([], values);
+  return result;
+}
+console.log(permutations([1, 2, 3])); // six permutations</code></pre><p>For n distinct elements, there are n! permutations. Materializing all permutations requires at least O(n · n!) output work.</p></section>
+
+<section class="chapter"><p class="label">18 · UNION-FIND</p><h2>TRACK CONNECTED GROUPS</h2><p>Disjoint Set Union (Union-Find) supports find(x), which returns a group representative, and union(a, b), which merges two groups. Path compression and union by rank/size make operations amortized O(α(n)), where α is the very slowly growing inverse Ackermann function.</p><pre><code>class UnionFind {
+  constructor(size) {
+    this.parent = Array.from({ length: size }, (_, i) => i);
+    this.rank = Array(size).fill(0);
+  }
+  find(x) {
+    if (this.parent[x] !== x) this.parent[x] = this.find(this.parent[x]);
+    return this.parent[x];
+  }
+  union(a, b) {
+    let rootA = this.find(a), rootB = this.find(b);
+    if (rootA === rootB) return false;
+    if (this.rank[rootA] &lt; this.rank[rootB]) [rootA, rootB] = [rootB, rootA];
+    this.parent[rootB] = rootA;
+    if (this.rank[rootA] === this.rank[rootB]) this.rank[rootA]++;
+    return true;
+  }
+  connected(a, b) { return this.find(a) === this.find(b); }
+}
+const groups = new UnionFind(5);
+groups.union(0, 1);
+groups.union(1, 2);
+console.log(groups.connected(0, 2), groups.connected(0, 4)); // true false</code></pre></section>
+
+<section class="chapter"><p class="label">19 · MATHEMATICS BEHIND THE ALGORITHMS</p><h2>DERIVE THE COMPLEXITIES</h2><h3>Logarithms and binary search</h3><p>After k halvings, the remaining interval is n / 2ᵏ. Set it to at most 1: n / 2ᵏ ≤ 1, so 2ᵏ ≥ n and k ≥ log₂(n). This produces O(log n).</p><h3>Factorials and permutations</h3><div class="formula">n! = n × (n − 1) × (n − 2) × … × 1</div><p>5! = 120. 10! = 3,628,800. Exhaustive search becomes expensive quickly.</p><h3>Heap height</h3><p>A complete binary tree contains roughly 2ʰ nodes at height h. Therefore h is proportional to log₂(n), explaining O(log n) insertion and root removal.</p><h3>Amortized dynamic-array append</h3><p>When capacity doubles (1, 2, 4, 8, …), the total elements copied across n appends form a geometric series: 1 + 2 + 4 + … + n/2 &lt; n. A resize can cost O(n), but append is amortized O(1).</p><h3>Graph complexity</h3><ul><li>BFS / DFS with adjacency lists: O(V + E).</li><li>Dijkstra with a binary heap: O((V + E) log V).</li><li>Adjacency list storage: O(V + E); adjacency matrix: O(V²).</li></ul><h3>Dynamic programming state</h3><p>DP[state] stores the answer for a subproblem. Total complexity is usually number of states multiplied by work per state. For grid paths, DP[i][j] = DP[i − 1][j] + DP[i][j − 1].</p></section>
+
+<section class="chapter"><p class="label">20 · HOSPITAL SYSTEM APPLICATIONS</p><h2>CHOOSE THE STRUCTURE THAT FITS THE JOB</h2><div class="table-wrap"><table><thead><tr><th>Requirement</th><th>Suitable approach</th></tr></thead><tbody><tr><td>Find patient by ID</td><td>Hash map in memory / database index for persistent data</td></tr><tr><td>Process ordinary appointment jobs</td><td>Queue</td></tr><tr><td>Order tasks by priority</td><td>Priority queue with explicit policy</td></tr><tr><td>Undo an administrative action</td><td>Stack plus auditable command history</td></tr><tr><td>Autocomplete a prefix</td><td>Trie or database prefix index</td></tr><tr><td>Represent connected departments</td><td>Graph</td></tr><tr><td>Find a nonnegative weighted route</td><td>Dijkstra</td></tr><tr><td>Sort invoices</td><td>Built-in sort with a comparator</td></tr><tr><td>Repeated range totals</td><td>Prefix sums or database aggregation</td></tr><tr><td>Track connected groups</td><td>Union-Find</td></tr><tr><td>Complex scheduling optimization</td><td>Greedy with proof or dynamic programming</td></tr></tbody></table></div><p>Important distinction: browser-side arrays, Maps and Sets are temporary application-memory structures. Persistent patient records, transactions, concurrency control and multi-user consistency belong in a secure backend and database such as PostgreSQL. Use synthetic data for practice; never put real patient information into a public coding exercise.</p></section>
+
+<section class="chapter interactive-lab"><p class="label">21 · INTERACTIVE ALGORITHM LAB</p><h2>EXPLORE COMPLEXITY GROWTH</h2><p>Choose a complexity and input size. The display estimates abstract growth units, not measured CPU instructions or runtime.</p><div class="calculator-grid"><label>Algorithm<select id="complexityType"><option value="log">Binary search — O(log n)</option><option value="linear">Linear search — O(n)</option><option value="nlog">Merge sort — O(n log n)</option><option value="square">Nested comparisons — O(n²)</option></select></label><label>Input size (n)<input id="inputSize" type="number" min="1" max="1000000" step="1" value="10000"></label></div><div class="result-grid"><article><span>Growth estimate</span><strong id="complexityResult">14</strong><span id="complexityLabel">O(log₂ n)</span></article><article><span>Input size</span><strong id="sizeResult">10,000</strong><span>elements</span></article></div><p class="feedback" id="complexityMessage" aria-live="polite">A logarithmic search repeatedly halves the remaining range.</p><button class="secondary-button" id="resetComplexity" type="button">Reset explorer</button><hr><h3>Mini challenge</h3><p>A hospital wants to find two amounts in a sorted list that add up to a target. Which technique is a strong choice?</p><div class="challenge-options" id="challengeOptions"><label><input type="radio" name="technique" value="two"> Two-pointer technique</label><label><input type="radio" name="technique" value="stack"> Stack</label><label><input type="radio" name="technique" value="trie"> Trie</label><label><input type="radio" name="technique" value="union"> Union-Find</label></div><button class="primary-button" id="checkChallenge" type="button">Check answer</button><p class="feedback" id="challengeFeedback" aria-live="polite"></p></section>
+
+<section class="chapter"><p class="label">22 · PRACTICAL ASSIGNMENT</p><h2>BUILD A REUSABLE ALGORITHM LIBRARY</h2><div class="assignment"><p><strong>Project structure</strong></p><pre><code>advanced-algorithms/
+├── src/
+│   ├── arrays.js
+│   ├── linked-list.js
+│   ├── stack.js
+│   ├── queue.js
+│   ├── hash-map.js
+│   ├── sorting.js
+│   ├── searching.js
+│   ├── binary-search-tree.js
+│   ├── heap.js
+│   ├── trie.js
+│   ├── graph.js
+│   ├── dynamic-programming.js
+│   └── union-find.js
+├── tests/
+│   ├── arrays.test.js
+│   ├── stack.test.js
+│   ├── queue.test.js
+│   ├── sorting.test.js
+│   └── graph.test.js
+└── package.json</code></pre></div><h3>Requirements</h3><ol><li>Implement each listed structure and algorithm as a reusable module.</li><li>Handle empty input, invalid input, duplicates and boundary cases.</li><li>Write automated unit tests, including failure cases.</li><li>Compare linear and binary search on the same sorted input.</li><li>Compare a simple sort with merge sort on several input sizes.</li><li>Benchmark with performance.now(), repeat runs and report medians.</li><li>Document time and space complexity for each operation.</li><li>Build an appointment-priority simulation using synthetic data and transparent priority rules.</li></ol><h3>Benchmark example</h3><pre><code>import { performance } from "node:perf_hooks";
+
+function benchmark(name, callback) {
+  const start = performance.now();
+  callback();
+  const elapsed = performance.now() - start;
+  console.log(name + ": " + elapsed.toFixed(3) + " ms");
+}
+const numbers = Array.from({ length: 100000 }, (_, index) => index);
+benchmark("Linear search", () => numbers.indexOf(99999));
+benchmark("Binary search", () => {
+  let left = 0, right = numbers.length - 1;
+  while (left &lt;= right) {
+    const middle = Math.floor((left + right) / 2);
+    if (numbers[middle] === 99999) break;
+    if (numbers[middle] &lt; 99999) left = middle + 1;
+    else right = middle - 1;
+  }
+});</code></pre><p>A single benchmark does not prove universal speed. Repeat runs, warm up the runtime, keep inputs equivalent, avoid logging inside timed code and account for machine load and JIT optimization.</p></section>
+
+<section class="chapter"><p class="label">23 · FINAL KNOWLEDGE EXAMINATION</p><h2>LESSON 097 EXAM · 10 QUESTIONS</h2><p>Answer all ten questions. A score of 7/10 or higher marks this lesson complete in your local learning record.</p><form id="examForm">
+<div class="question" data-answer="b"><h3>1. Which data structure follows LIFO?</h3><label><input type="radio" name="q1" value="a"> Queue</label><label><input type="radio" name="q1" value="b"> Stack</label><label><input type="radio" name="q1" value="c"> Graph</label><label><input type="radio" name="q1" value="d"> Trie</label></div>
+<div class="question" data-answer="c"><h3>2. What is the average time complexity of hash-map lookup?</h3><label><input type="radio" name="q2" value="a"> O(n²)</label><label><input type="radio" name="q2" value="b"> O(log n)</label><label><input type="radio" name="q2" value="c"> O(1)</label><label><input type="radio" name="q2" value="d"> O(n!)</label></div>
+<div class="question" data-answer="b"><h3>3. Which search requires sorted input?</h3><label><input type="radio" name="q3" value="a"> Linear search</label><label><input type="radio" name="q3" value="b"> Binary search</label><label><input type="radio" name="q3" value="c"> DFS</label><label><input type="radio" name="q3" value="d"> BFS</label></div>
+<div class="question" data-answer="a"><h3>4. Which algorithm uses divide and conquer?</h3><label><input type="radio" name="q4" value="a"> Merge sort</label><label><input type="radio" name="q4" value="b"> Linear search</label><label><input type="radio" name="q4" value="c"> Bubble sort</label><label><input type="radio" name="q4" value="d"> Selection sort</label></div>
+<div class="question" data-answer="c"><h3>5. Which structure is suitable for priority-based processing?</h3><label><input type="radio" name="q5" value="a"> Stack</label><label><input type="radio" name="q5" value="b"> Trie</label><label><input type="radio" name="q5" value="c"> Priority queue</label><label><input type="radio" name="q5" value="d"> Plain linked list</label></div>
+<div class="question" data-answer="a"><h3>6. What is BFS time complexity with an adjacency list?</h3><label><input type="radio" name="q6" value="a"> O(V + E)</label><label><input type="radio" name="q6" value="b"> O(V² + E²)</label><label><input type="radio" name="q6" value="c"> O(log V)</label><label><input type="radio" name="q6" value="d"> O(1)</label></div>
+<div class="question" data-answer="b"><h3>7. Which technique reuses solutions to overlapping subproblems?</h3><label><input type="radio" name="q7" value="a"> Bubble sort</label><label><input type="radio" name="q7" value="b"> Dynamic programming</label><label><input type="radio" name="q7" value="c"> Linear search</label><label><input type="radio" name="q7" value="d"> Hash collision</label></div>
+<div class="question" data-answer="b"><h3>8. Dijkstra's standard algorithm assumes what about edge weights?</h3><label><input type="radio" name="q8" value="a"> All are negative</label><label><input type="radio" name="q8" value="b"> All are nonnegative</label><label><input type="radio" name="q8" value="c"> All are identical</label><label><input type="radio" name="q8" value="d"> There are no edges</label></div>
+<div class="question" data-answer="a"><h3>9. What does a trie efficiently support?</h3><label><input type="radio" name="q9" value="a"> Prefix search</label><label><input type="radio" name="q9" value="b"> Matrix inversion</label><label><input type="radio" name="q9" value="c"> Priority scheduling</label><label><input type="radio" name="q9" value="d"> Numeric sorting</label></div>
+<div class="question" data-answer="b"><h3>10. What does Union-Find help identify?</h3><label><input type="radio" name="q10" value="a"> Sorted arrays</label><label><input type="radio" name="q10" value="b"> Connected components</label><label><input type="radio" name="q10" value="c"> String prefixes</label><label><input type="radio" name="q10" value="d"> Tree traversal order</label></div>
+<button class="primary-button" type="submit">Submit examination</button><p class="feedback" id="examResult" aria-live="polite"></p></form></section>
+
+<section class="chapter"><p class="label">LESSON 097 · MASTERY CHECKLIST</p><h2>WHAT YOU HAVE LEARNED</h2><ol><li>Big-O time and space complexity.</li><li>Arrays, two pointers, sliding windows and prefix sums.</li><li>Linked lists, stacks, queues and deques.</li><li>Hash maps, sets, collision handling and load factor.</li><li>Bubble, selection, insertion, merge, quick and heap sort.</li><li>Linear and binary search.</li><li>Binary search trees, traversal and balanced trees.</li><li>Heaps, priority queues and tries.</li><li>Graphs, BFS, DFS and Dijkstra.</li><li>Greedy algorithms, dynamic programming and backtracking.</li><li>Union-Find and amortized analysis.</li><li>Logarithms, factorials, graph complexity and DP state design.</li><li>How to choose structures for real application requirements.</li></ol></section>
+
+<section class="next-lesson"><p class="eyebrow">NEXT · LESSON 098 OF 100</p><h2>Advanced Software Engineering &amp; Production Testing</h2><p>Clean architecture, SOLID, design patterns, TypeScript, automated testing, CI/CD and production quality.</p><a href="lesson-098.html">Continue to Lesson 098 →</a><p>Three lessons remain: 098, 099 and 100. The course ends at exactly 100 lessons. There will be no Lesson 101.</p></section>
+</main>
+<footer class="lesson-footer"><a href="lesson-096.html">← Previous lesson</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-098.html">Next lesson →</a></footer>
+</body></html>
