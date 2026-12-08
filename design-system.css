@@ -1,9 +1,9 @@
 /* Unified JavaScript University design system */
-:root{--ink:#172B43;--muted:#526477;--paper:#F7F8FA;--green:#E8EEF4;--lime:#F7DF1E;--line:#D4DEE8;--white:#F7F8FA;--deep:#172B43;--accent:#243B53;--radius:14px;--content:1240px}
+:root{--ink:#172B43;--muted:#243B53;--paper:#E8EEF4;--green:#E8EEF4;--lime:#F7DF1E;--line:#E8EEF4;--white:#E8EEF4;--deep:#172B43;--accent:#172B43;--radius:14px;--content:1240px}
 .brand-logo{display:block;width:42px;height:42px;flex:0 0 42px;object-fit:contain;background:transparent;border:0;box-shadow:none;border-radius:0}
 .brand{min-width:0}
-.pwa-install-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #aab99c;border-radius:9px;background:#edf3e7;color:#30452f;padding:10px 13px;font:700 .75rem/1.2 'DM Sans',Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
-.pwa-install-button:hover{background:#dce9ce}.pwa-install-button:focus-visible,.mobile-menu-toggle:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #92b968;outline-offset:3px}
+.pwa-install-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #F7DF1E;border-radius:9px;background:#E8EEF4;color:#243B53;padding:10px 13px;font:700 .75rem/1.2 'DM Sans',Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.pwa-install-button:hover{background:#E8EEF4}.pwa-install-button:focus-visible,.mobile-menu-toggle:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #F7DF1E;outline-offset:3px}
 .pwa-install-button[hidden]{display:none!important}
 .mobile-menu-toggle{display:none;border:1px solid var(--line);background:var(--white);border-radius:9px;padding:8px 12px;font-size:1.3rem;color:var(--ink)}
 .academy-toast{position:fixed;z-index:100;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:min(92vw,520px);padding:12px 17px;border-radius:10px;background:var(--deep);color:white;box-shadow:0 10px 35px #0002;font:500 .86rem/1.5 system-ui,sans-serif;transition:.2s}

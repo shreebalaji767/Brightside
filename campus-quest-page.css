@@ -1,17 +1,17 @@
 body.cq-page-body{
-  min-height:100vh!important;margin:0;color:#30250a!important;
-  background:radial-gradient(ellipse at 15% 0%,rgba(255,238,170,.72),transparent 42%),linear-gradient(145deg,#fffdf5,#f8edc8 58%,#fff9e9)!important;
+  min-height:100vh!important;margin:0;color:#172B43!important;
+  background:radial-gradient(ellipse at 15% 0%,rgba(247, 223, 30, .72),transparent 42%),linear-gradient(145deg,#FFF6B8,#F7DF1E 58%,#FFF6B8)!important;
 }
 .cq-page-shell{width:min(100% - 36px,1040px);margin:0 auto;padding:clamp(28px,6vw,72px) 0 60px}
-.cq-page-kicker{font:800 10px 'DM Mono',monospace;letter-spacing:.16em;color:#967115}
-.cq-page-shell>h1{font-size:clamp(32px,5vw,58px);line-height:1.04;letter-spacing:-.055em;color:#30250a;margin:14px 0}
-.cq-page-intro{max-width:650px;color:#75643b;line-height:1.7;margin:0 0 30px}
-#campusQuest.cq-page{position:static;inset:auto;z-index:auto;width:100%;margin:0;font-family:'DM Sans',sans-serif;color:#342807}
+.cq-page-kicker{font:800 10px 'DM Mono',monospace;letter-spacing:.16em;color:#243B53}
+.cq-page-shell>h1{font-size:clamp(32px,5vw,58px);line-height:1.04;letter-spacing:-.055em;color:#172B43;margin:14px 0}
+.cq-page-intro{max-width:650px;color:#243B53;line-height:1.7;margin:0 0 30px}
+#campusQuest.cq-page{position:static;inset:auto;z-index:auto;width:100%;margin:0;font-family:'DM Sans',sans-serif;color:#172B43}
 #campusQuest.cq-page .cq-panel{
   display:block!important;position:relative;inset:auto;width:100%;max-width:none;max-height:none;
   overflow:visible;margin:0;padding:clamp(18px,3vw,30px);border-radius:28px;
-  background:linear-gradient(145deg,rgba(255,254,245,.96),rgba(255,242,199,.94));
-  border:1px solid rgba(173,132,25,.3);box-shadow:0 24px 70px rgba(73,55,7,.13),inset 0 1px #fff;
+  background:linear-gradient(145deg,rgba(255, 246, 184, .96),rgba(255, 246, 184, .94));
+  border:1px solid rgba(36, 59, 83, .3);box-shadow:0 24px 70px rgba(23, 43, 67, .13),inset 0 1px #F7F8FA;
   animation:cq-panel-in .28s ease-out;
 }
 #campusQuest.cq-page .cq-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
@@ -19,11 +19,11 @@ body.cq-page-body{
 #campusQuest.cq-page .cq-head p{font-size:14px}
 #campusQuest.cq-page .cq-back{
   align-self:flex-start;white-space:nowrap;padding:10px 15px;border:1px solid #c6a44966;
-  border-radius:999px;background:#fff9e6;color:#59420a;text-decoration:none;font-weight:800;font-size:13px
+  border-radius:999px;background:#FFF6B8;color:#243B53;text-decoration:none;font-weight:800;font-size:13px
 }
 #campusQuest.cq-page .cq-score{display:flex;justify-content:space-between;align-items:center;gap:14px}
-#campusQuest.cq-page .cq-progress{height:9px;margin:0 0 17px;overflow:hidden;border-radius:99px;background:#eadba9}
-#campusQuest.cq-page .cq-progress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d8ae39,#f2d879);transition:width .3s ease}
+#campusQuest.cq-page .cq-progress{height:9px;margin:0 0 17px;overflow:hidden;border-radius:99px;background:#F7DF1E}
+#campusQuest.cq-page .cq-progress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#F7DF1E,#F7DF1E);transition:width .3s ease}
 #campusQuest.cq-page .cq-world{height:clamp(270px,34vw,360px)}
 #campusQuest.cq-page .cq-track{top:52%}
 #campusQuest.cq-page .cq-avatar{top:calc(52% - 31px)}
@@ -37,18 +37,18 @@ body.cq-page-body{
 #campusQuest.cq-page .cq-mission p{font-size:14px}
 #campusQuest.cq-page #cqGo{
   padding:13px 20px!important;border:1px solid #a77e2d55!important;border-radius:999px!important;
-  background:linear-gradient(135deg,#fff0a6,#f4d35e)!important;color:#302300!important;font-weight:850;cursor:pointer
+  background:linear-gradient(135deg,#F7DF1E,#F7DF1E)!important;color:#172B43!important;font-weight:850;cursor:pointer
 }
 #campusQuest.cq-page #cqGo:disabled{opacity:.5;cursor:not-allowed}
 #campusQuest.cq-page .cq-footer{
   display:flex;justify-content:space-between;gap:12px;align-items:center;padding-top:14px;
-  border-top:1px solid #c9a94d44;color:#77653a;font-size:12px
+  border-top:1px solid #c9a94d44;color:#243B53;font-size:12px
 }
 #campusQuest.cq-page .cq-footer button{
   border:1px solid #c6a44966;border-radius:999px;padding:9px 14px;
-  background:#fff9e6;color:#59420a;font-weight:750;cursor:pointer
+  background:#FFF6B8;color:#243B53;font-weight:750;cursor:pointer
 }
-#campusQuest.cq-page button:focus-visible,#campusQuest.cq-page a:focus-visible{outline:3px solid #9d7615;outline-offset:3px}
+#campusQuest.cq-page button:focus-visible,#campusQuest.cq-page a:focus-visible{outline:3px solid #243B53;outline-offset:3px}
 @media(max-width:560px){
   .cq-page-shell{width:min(100% - 24px,1040px);padding-top:28px}
   #campusQuest.cq-page .cq-head{flex-direction:column}
@@ -74,41 +74,41 @@ body.cq-page-body{
 }
 /* Bonus gameplay: daily reward, trophies, quiz and sound settings */
 #campusQuest.cq-page .cq-extra{display:grid;gap:16px;margin:10px 0 20px}
-#campusQuest.cq-page .cq-daily,#campusQuest.cq-page .cq-achievements,#campusQuest.cq-page .cq-quiz,#campusQuest.cq-page .cq-settings{min-width:0;padding:18px;border:1px solid rgba(173,132,25,.22);border-radius:19px;background:rgba(255,255,255,.58);box-shadow:inset 0 1px rgba(255,255,255,.9)}
+#campusQuest.cq-page .cq-daily,#campusQuest.cq-page .cq-achievements,#campusQuest.cq-page .cq-quiz,#campusQuest.cq-page .cq-settings{min-width:0;padding:18px;border:1px solid rgba(36, 59, 83, .22);border-radius:19px;background:rgba(247, 248, 250, .58);box-shadow:inset 0 1px rgba(247, 248, 250, .9)}
 #campusQuest.cq-page .cq-daily{display:flex;justify-content:space-between;align-items:center;gap:14px}
 #campusQuest.cq-page .cq-daily>div,#campusQuest.cq-page .cq-extra-heading>div{display:grid;gap:5px}
-#campusQuest.cq-page .cq-daily small,#campusQuest.cq-page .cq-extra-heading small{color:#927018;font:800 9px 'DM Mono',monospace;letter-spacing:.12em}
-#campusQuest.cq-page .cq-daily b,#campusQuest.cq-page .cq-extra-heading b{color:#382b0d;font-size:16px}
-#campusQuest.cq-page .cq-daily button,#campusQuest.cq-page .cq-quiz-actions button,#campusQuest.cq-page .cq-settings button{min-height:42px;padding:9px 15px;border:1px solid #b28b2c66;border-radius:999px;background:linear-gradient(135deg,#fff3bd,#f4df9a);color:#382b0d;font-weight:800;cursor:pointer}
+#campusQuest.cq-page .cq-daily small,#campusQuest.cq-page .cq-extra-heading small{color:#243B53;font:800 9px 'DM Mono',monospace;letter-spacing:.12em}
+#campusQuest.cq-page .cq-daily b,#campusQuest.cq-page .cq-extra-heading b{color:#172B43;font-size:16px}
+#campusQuest.cq-page .cq-daily button,#campusQuest.cq-page .cq-quiz-actions button,#campusQuest.cq-page .cq-settings button{min-height:42px;padding:9px 15px;border:1px solid #b28b2c66;border-radius:999px;background:linear-gradient(135deg,#F7DF1E,#F7DF1E);color:#172B43;font-weight:800;cursor:pointer}
 #campusQuest.cq-page button:disabled{opacity:.55;cursor:not-allowed}
 #campusQuest.cq-page .cq-extra-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-#campusQuest.cq-page .cq-extra-heading>span{color:#78663b;font-size:12px;font-weight:750}
+#campusQuest.cq-page .cq-extra-heading>span{color:#243B53;font-size:12px;font-weight:750}
 #campusQuest.cq-page .cq-badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:9px}
-#campusQuest.cq-page .cq-badge{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border-radius:13px;border:1px solid rgba(173,132,25,.16);background:rgba(255,255,255,.55)}
-#campusQuest.cq-page .cq-badge>span{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#f4e7b8;color:#8b6918;font-size:17px}
+#campusQuest.cq-page .cq-badge{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border-radius:13px;border:1px solid rgba(36, 59, 83, .16);background:rgba(247, 248, 250, .55)}
+#campusQuest.cq-page .cq-badge>span{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#F7DF1E;color:#243B53;font-size:17px}
 #campusQuest.cq-page .cq-badge>div{display:grid;gap:3px;min-width:0}
-#campusQuest.cq-page .cq-badge b{color:#40320f;font-size:12px}
-#campusQuest.cq-page .cq-badge small{color:#8a7b58;font-size:10px;line-height:1.4}
+#campusQuest.cq-page .cq-badge b{color:#172B43;font-size:12px}
+#campusQuest.cq-page .cq-badge small{color:#F7DF1E;font-size:10px;line-height:1.4}
 #campusQuest.cq-page .cq-badge.locked{opacity:.55;filter:grayscale(.55)}
-#campusQuest.cq-page .cq-badge.unlocked{border-color:rgba(180,137,28,.42);background:rgba(255,242,194,.56)}
-#campusQuest.cq-page .cq-quiz>p{margin:0 0 13px;color:#3b2d0c;font-size:16px;font-weight:800;line-height:1.5}
+#campusQuest.cq-page .cq-badge.unlocked{border-color:rgba(36, 59, 83, .42);background:rgba(255, 246, 184, .56)}
+#campusQuest.cq-page .cq-quiz>p{margin:0 0 13px;color:#172B43;font-size:16px;font-weight:800;line-height:1.5}
 #campusQuest.cq-page .cq-answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-#campusQuest.cq-page .cq-answer,#campusQuest.cq-page .cq-answer-result{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;border:1px solid rgba(173,132,25,.25);border-radius:12px;background:rgba(255,255,255,.76);color:#40320f;font-size:13px;font-weight:750;text-align:center;overflow-wrap:anywhere}
+#campusQuest.cq-page .cq-answer,#campusQuest.cq-page .cq-answer-result{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;border:1px solid rgba(36, 59, 83, .25);border-radius:12px;background:rgba(247, 248, 250, .76);color:#172B43;font-size:13px;font-weight:750;text-align:center;overflow-wrap:anywhere}
 #campusQuest.cq-page button.cq-answer{cursor:pointer}
-#campusQuest.cq-page .cq-answer.selected{border-color:#a77c19;background:#ffedaa;box-shadow:0 0 0 2px rgba(191,150,41,.16)}
-#campusQuest.cq-page .cq-answer-result.correct{border-color:#a77c19;background:#fff0b6}
+#campusQuest.cq-page .cq-answer.selected{border-color:#243B53;background:#F7DF1E;box-shadow:0 0 0 2px rgba(247, 223, 30, .16)}
+#campusQuest.cq-page .cq-answer-result.correct{border-color:#243B53;background:#F7DF1E}
 #campusQuest.cq-page .cq-quiz-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:14px}
-#campusQuest.cq-page #cqFeedback{flex:1 1 220px;color:#75643b;font-size:12px;line-height:1.5}
+#campusQuest.cq-page #cqFeedback{flex:1 1 220px;color:#243B53;font-size:12px;line-height:1.5}
 #campusQuest.cq-page .cq-quiz-actions [hidden]{display:none!important}
-#campusQuest.cq-page .cq-settings{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#5e4a18;font-size:13px;font-weight:750}
+#campusQuest.cq-page .cq-settings{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#243B53;font-size:13px;font-weight:750}
 @media(max-width:560px){#campusQuest.cq-page .cq-daily{align-items:stretch;flex-direction:column}#campusQuest.cq-page .cq-daily button{width:100%}#campusQuest.cq-page .cq-answers{grid-template-columns:1fr}#campusQuest.cq-page .cq-extra-heading{align-items:flex-start;flex-direction:column}#campusQuest.cq-page .cq-quiz-actions{align-items:stretch;flex-direction:column}#campusQuest.cq-page .cq-quiz-actions button{width:100%}}
 
 
 /* 60–30–10 palette for the standalone Campus Quest game. */
-body.cq-page-body{background:linear-gradient(145deg,#F7F8FA,#E8EEF4)!important;color:#172B43!important}
-#campusQuest.cq-page .cq-panel,#campusQuest.cq-page .cq-daily,#campusQuest.cq-page .cq-achievements,#campusQuest.cq-page .cq-extra{background:#E8EEF4!important;border-color:#D4DEE8!important;color:#172B43!important}
-#campusQuest.cq-page :is(.cq-head,.cq-footer,.cq-settings,.cq-feedback){color:#526477!important}
-#campusQuest.cq-page :is(.cq-daily button,.cq-quiz-actions button,#cqGo){background:#F7DF1E!important;color:#172B43!important;border-color:rgba(23,43,67,.18)!important}
-#campusQuest.cq-page .cq-badge>span{background:#FFF6B8!important;color:#243B53!important}
-#campusQuest.cq-page .cq-answer.selected,#campusQuest.cq-page .cq-answer-result.correct{background:#FFF6B8!important;border-color:#243B53!important;color:#172B43!important}
+body.cq-page-body{background:linear-gradient(145deg,#E8EEF4,#E8EEF4)!important;color:#172B43!important}
+#campusQuest.cq-page .cq-panel,#campusQuest.cq-page .cq-daily,#campusQuest.cq-page .cq-achievements,#campusQuest.cq-page .cq-extra{background:#E8EEF4!important;border-color:#E8EEF4!important;color:#172B43!important}
+#campusQuest.cq-page :is(.cq-head,.cq-footer,.cq-settings,.cq-feedback){color:#243B53!important}
+#campusQuest.cq-page :is(.cq-daily button,.cq-quiz-actions button,#cqGo){background:#F7DF1E!important;color:#172B43!important;border-color:rgba(23, 43, 67, .18)!important}
+#campusQuest.cq-page .cq-badge>span{background:#F7DF1E!important;color:#172B43!important}
+#campusQuest.cq-page .cq-answer.selected,#campusQuest.cq-page .cq-answer-result.correct{background:#F7DF1E!important;border-color:#172B43!important;color:#172B43!important}
 #campusQuest.cq-page :is(button,a):focus-visible{outline:3px solid #F7DF1E!important;outline-offset:3px!important}
