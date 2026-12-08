@@ -130,4 +130,19 @@ console.log(finalAmount);</code></pre><p>If your program shows ₹1,100, inspect
 <button class="primary" type="submit">Check my answers</button><button class="secondary" id="retryExam" type="button">Try again</button><p id="examResult" class="exam-result" aria-live="polite">0/8 answered</p></form></section>
 <section class="chapter" id="homework"><p class="label">YOUR MISSIONS</p><h2>Homework — debugging boot camp</h2><ol><li>Identify the syntax error in <code>if (age &gt; 18 { console.log("Adult"); }</code>.</li><li>Use try/catch while attempting to read <code>name</code> from <code>null</code>.</li><li>Write <code>registerPatient(name, age)</code> that rejects blank names, non-numeric ages, non-positive ages and non-integer ages with useful errors.</li><li>Fix the billing code: <code>subtotal = price + quantity</code> and <code>tax = subtotal + taxPercentage</code>. Calculate the correct 5% tax and total for price ₹250, quantity 4.</li><li>Extend the calculator with empty-input validation, invalid-number checks and friendly error messages.</li></ol><h3>Completion checklist</h3><p>Syntax, runtime and logical errors · messages and stack traces · try/catch/finally · throw and Error objects · defensive validation · console tools · DevTools · breakpoints · error-resistant calculator.</p></section>
 <section class="next-lesson"><span class="kicker">NEXT UP · LESSON 016</span><h2>NUMBERS & THE MATH OBJECT — MAKE JAVASCRIPT CALCULATE WITHOUT DESTROYING YOUR BILLING SYSTEM 🧮</h2><p>Integers, floating-point precision, rounding, percentages, BigInt and a practical billing calculator.</p><a class="primary" href="lesson-016.html">Start Lesson 016 ↗</a></section>
+<section class="chapter" id="lesson015-debugging-foundations"><p class="label">FOUNDATION CHECKPOINT</p><h2>A beginner's repeatable debugging workflow</h2><p>This is the first error-handling lesson. Its goal is to recognize syntax, runtime and logic errors, read the useful part of an error message, reproduce a problem and use a breakpoint instead of changing random lines.</p><ol><li><b>Reproduce:</b> record the input and exact action that causes the problem.</li><li><b>Read:</b> identify the error name, message and first stack frame pointing to your code.</li><li><b>Inspect:</b> check values and types immediately before the failing operation.</li><li><b>Isolate:</b> reduce the problem to the smallest example that still fails.</li><li><b>Fix and verify:</b> test both the failing case and a normal case again.</li></ol><pre><code>function calculateTotal(price, quantity) {
+  if (typeof price !== "number" || !Number.isFinite(price)) {
+    throw new TypeError("price must be a finite number");
+  }
+  if (!Number.isInteger(quantity) || quantity < 0) {
+    throw new RangeError("quantity must be a non-negative integer");
+  }
+  return price * quantity;
+}
+
+try {
+  console.log(calculateTotal(250, 2));
+} catch (error) {
+  console.error(error.name, error.message);
+}</code></pre><h3>Practice: debug before editing</h3><ol><li>Cause a ReferenceError by misspelling a variable, then use the console message to locate it.</li><li>Cause a TypeError by calling a method on null, then add a deliberate input check.</li><li>Find a logical error where a discount is added instead of subtracted. Explain why no exception is thrown.</li></ol><p><b>What comes later:</b> Lesson 025 studies built-in error classes, error causes, Promise and HTTP failures, and custom error types. Lesson 029 applies those ideas to domain rules, API boundaries, logging and recovery.</p></section>
 </main><footer class="lesson-footer"><a href="lesson-014.html">← Previous: Lesson 014</a><a href="../index.html">JavaScript University home</a><span>LESSON 015 · ERROR HANDLING & DEBUGGING</span></footer><script src="../lesson-campus-nav.js" defer></script></body></html>
