@@ -30,15 +30,15 @@
     },
     {
       "id": "module-04",
-      "title": "APIs, Backend & Database Foundations",
-      "description": "Move from browser code into servers, APIs, relational data, and the foundations of secure application workflows.",
+      "title": "Backend Foundations & First Frontend Integration",
+      "description": "Build the server side first—HTTP APIs, Node.js, Express, SQL, PostgreSQL, relational design, transactions and authentication—then connect a browser dashboard and introduce React.",
       "lessonStart": 31,
       "lessonEnd": 40
     },
     {
       "id": "module-05",
-      "title": "React, TypeScript & Full-Stack Development",
-      "description": "Build typed, interactive application interfaces and connect them to practical backend systems.",
+      "title": "React, TypeScript & Full-Stack Application Engineering",
+      "description": "Grow from React routing, forms, shared state and performance into TypeScript, cross-stack testing, typed Express APIs, PostgreSQL persistence and advanced database design.",
       "lessonStart": 41,
       "lessonEnd": 50
     },
@@ -365,7 +365,8 @@
       "title": "Database Design: build a complete hospital database",
       "path": "lessons/lesson-036.html",
       "moduleId": "module-04",
-      "status": "available"
+      "status": "available",
+      "description": "Model the hospital's first relational schema with ER diagrams, relationships, normalization and core operational tables. Lesson 050 revisits the design with advanced constraints, query plans and performance trade-offs."
     },
     {
       "number": 37,
@@ -386,18 +387,20 @@
     {
       "number": 39,
       "id": "lesson-039",
-      "title": "Frontend Development: build the hospital dashboard",
+      "title": "Frontend Foundations & Hospital Dashboard Integration",
       "path": "lessons/lesson-039.html",
       "moduleId": "module-04",
-      "status": "available"
+      "status": "available",
+      "description": "Apply HTML, semantic structure, responsive CSS, DOM events and Fetch API to connect a browser dashboard to the backend built in Lessons 031–038."
     },
     {
       "number": 40,
       "id": "lesson-040",
-      "title": "React.js from zero: components, JSX, props and state",
+      "title": "React Foundations: Components, JSX, Props & State",
       "path": "lessons/lesson-040.html",
       "moduleId": "module-04",
-      "status": "available"
+      "status": "available",
+      "description": "Build the first React interface with components, JSX, props, state, events, forms and effects. Lessons 041–044 extend it into routing, forms, shared state and performance."
     },
     {
       "number": 41,
@@ -450,34 +453,38 @@
     {
       "number": 47,
       "id": "lesson-047",
-      "title": "Testing JavaScript, TypeScript & React",
+      "title": "Testing Foundations for JavaScript, TypeScript & React",
       "path": "lessons/lesson-047.html",
       "moduleId": "module-05",
-      "status": "available"
+      "status": "available",
+      "description": "Establish a cross-stack testing foundation with Vitest, React Testing Library, mocks, Playwright and CI. Lessons 048–050 add focused API and database integration tests."
     },
     {
       "number": 48,
       "id": "lesson-048",
-      "title": "Advanced Backend Development with Express.js + TypeScript",
+      "title": "Typed Express API Engineering & Backend Integration",
       "path": "lessons/lesson-048.html",
       "moduleId": "module-05",
-      "status": "available"
+      "status": "available",
+      "description": "Build a typed Express API with middleware, Zod runtime validation, controllers, services, authorization, safe errors, logging, pagination and endpoint tests. Persistence is added in Lesson 049."
     },
     {
       "number": 49,
       "id": "lesson-049",
-      "title": "Database Integration with Prisma ORM + PostgreSQL + TypeScript",
+      "title": "Prisma + PostgreSQL: Typed Database Integration",
       "path": "lessons/lesson-049.html",
       "moduleId": "module-05",
-      "status": "available"
+      "status": "available",
+      "description": "Connect the typed Express API to PostgreSQL through Prisma models, migrations, relations, queries and transactions. Lesson 050 then deepens schema design and query optimization."
     },
     {
       "number": 50,
       "id": "lesson-050",
-      "title": "Advanced Database Design: Hospital Database Architecture",
+      "title": "Advanced PostgreSQL Schema & Query Engineering",
       "path": "lessons/lesson-050.html",
       "moduleId": "module-05",
-      "status": "available"
+      "status": "available",
+      "description": "Advance the Prisma/PostgreSQL data model with normalization trade-offs, constraints, indexes, EXPLAIN ANALYZE, query design, migrations and concurrency-aware relationships."
     },
     {
       "number": 51,
