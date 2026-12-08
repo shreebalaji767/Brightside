@@ -1,0 +1,883 @@
+{
+  "schemaVersion": 1,
+  "course": {
+    "id": "javascript-university",
+    "title": "JavaScript University",
+    "totalLessons": 100,
+    "moduleCount": 10
+  },
+  "modules": [
+    {
+      "id": "module-01",
+      "title": "Programming & Web Foundations",
+      "description": "Start with what programming is, then learn the core building blocks used to create web applications.",
+      "lessonStart": 1,
+      "lessonEnd": 10
+    },
+    {
+      "id": "module-02",
+      "title": "JavaScript Core & Problem Solving",
+      "description": "Build confidence with JavaScript language fundamentals, debugging, and reusable problem-solving patterns.",
+      "lessonStart": 11,
+      "lessonEnd": 20
+    },
+    {
+      "id": "module-03",
+      "title": "Modern JavaScript & Browser Engineering",
+      "description": "Understand asynchronous JavaScript, modules, browser capabilities, and communication with web services.",
+      "lessonStart": 21,
+      "lessonEnd": 30
+    },
+    {
+      "id": "module-04",
+      "title": "APIs, Backend & Database Foundations",
+      "description": "Move from browser code into servers, APIs, relational data, and the foundations of secure application workflows.",
+      "lessonStart": 31,
+      "lessonEnd": 40
+    },
+    {
+      "id": "module-05",
+      "title": "React, TypeScript & Full-Stack Development",
+      "description": "Build typed, interactive application interfaces and connect them to practical backend systems.",
+      "lessonStart": 41,
+      "lessonEnd": 50
+    },
+    {
+      "id": "module-06",
+      "title": "Professional Backend & Database Engineering",
+      "description": "Develop production-minded APIs, data models, transactions, performance, and backend architecture.",
+      "lessonStart": 51,
+      "lessonEnd": 60
+    },
+    {
+      "id": "module-07",
+      "title": "Cloud, DevOps, Security & Reliability",
+      "description": "Explore deployment, infrastructure, security engineering, testing, observability, and dependable operations.",
+      "lessonStart": 61,
+      "lessonEnd": 70
+    },
+    {
+      "id": "module-08",
+      "title": "Advanced Frontend & User Experience",
+      "description": "Design scalable, accessible, responsive, performant, and reliable frontend applications.",
+      "lessonStart": 71,
+      "lessonEnd": 80
+    },
+    {
+      "id": "module-09",
+      "title": "Computer Science, Data & AI Engineering",
+      "description": "Study data engineering, analytics, machine learning, AI integration, and advanced computing concepts.",
+      "lessonStart": 81,
+      "lessonEnd": 90
+    },
+    {
+      "id": "module-10",
+      "title": "Integrated Engineering & Final Capstone",
+      "description": "Bring the course together through architecture, full-stack projects, deployment, and a final capstone.",
+      "lessonStart": 91,
+      "lessonEnd": 100
+    }
+  ],
+  "lessons": [
+    {
+      "number": 1,
+      "id": "lesson-001",
+      "title": "What the hell is programming?",
+      "path": "lessons/lesson-001.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 2,
+      "id": "lesson-002",
+      "title": "Variables: stop computer amnesia",
+      "path": "lessons/lesson-002.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 3,
+      "id": "lesson-003",
+      "title": "Data types: number or potato?",
+      "path": "lessons/lesson-003.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 4,
+      "id": "lesson-004",
+      "title": "Operators: make JavaScript calculate",
+      "path": "lessons/lesson-004.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 5,
+      "id": "lesson-005",
+      "title": "Conditionals: teach JavaScript to decide",
+      "path": "lessons/lesson-005.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 6,
+      "id": "lesson-006",
+      "title": "Loops: repeat without losing your mind",
+      "path": "lessons/lesson-006.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 7,
+      "id": "lesson-007",
+      "title": "Functions: stop repeating yourself 47 times",
+      "path": "lessons/lesson-007.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 8,
+      "id": "lesson-008",
+      "title": "Arrays: organise a thousand patients",
+      "path": "lessons/lesson-008.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 9,
+      "id": "lesson-009",
+      "title": "Objects: give your data a proper identity",
+      "path": "lessons/lesson-009.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 10,
+      "id": "lesson-010",
+      "title": "DOM: make JavaScript control a webpage",
+      "path": "lessons/lesson-010.html",
+      "moduleId": "module-01",
+      "status": "available"
+    },
+    {
+      "number": 11,
+      "id": "lesson-011",
+      "title": "Events: make webpages respond",
+      "path": "lessons/lesson-011.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 12,
+      "id": "lesson-012",
+      "title": "Strings: teach JavaScript to handle text",
+      "path": "lessons/lesson-012.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 13,
+      "id": "lesson-013",
+      "title": "Numbers & Math: calculate without chaos",
+      "path": "lessons/lesson-013.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 14,
+      "id": "lesson-014",
+      "title": "Type conversion: why zero is false and arrays are true",
+      "path": "lessons/lesson-014.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 15,
+      "id": "lesson-015",
+      "title": "Error handling: stop JavaScript from exploding",
+      "path": "lessons/lesson-015.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 16,
+      "id": "lesson-016",
+      "title": "Numbers & the Math Object: calculate without chaos",
+      "path": "lessons/lesson-016.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 17,
+      "id": "lesson-017",
+      "title": "Strings & Text Processing: teach JavaScript to read words",
+      "path": "lessons/lesson-017.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 18,
+      "id": "lesson-018",
+      "title": "Scope, Hoisting & the Temporal Dead Zone",
+      "path": "lessons/lesson-018.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 19,
+      "id": "lesson-019",
+      "title": "Closures: how JavaScript remembers",
+      "path": "lessons/lesson-019.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 20,
+      "id": "lesson-020",
+      "title": "Callbacks & Higher-Order Functions",
+      "path": "lessons/lesson-020.html",
+      "moduleId": "module-02",
+      "status": "available"
+    },
+    {
+      "number": 21,
+      "id": "lesson-021",
+      "title": "Asynchronous JavaScript: timers, the call stack & event loop",
+      "path": "lessons/lesson-021.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 22,
+      "id": "lesson-022",
+      "title": "Promises: future results without callback hell",
+      "path": "lessons/lesson-022.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 23,
+      "id": "lesson-023",
+      "title": "Async/Await: make asynchronous code readable",
+      "path": "lessons/lesson-023.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 24,
+      "id": "lesson-024",
+      "title": "JavaScript Modules: import, export & organize applications",
+      "path": "lessons/lesson-024.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 25,
+      "id": "lesson-025",
+      "title": "Error Handling & Debugging: find and fix bugs",
+      "path": "lessons/lesson-025.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 26,
+      "id": "lesson-026",
+      "title": "Object-Oriented Programming: build objects that do things",
+      "path": "lessons/lesson-026.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 27,
+      "id": "lesson-027",
+      "title": "Prototypes & the Prototype Chain: how objects share features",
+      "path": "lessons/lesson-027.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 28,
+      "id": "lesson-028",
+      "title": "The this Keyword, call(), apply() & bind()",
+      "path": "lessons/lesson-028.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 29,
+      "id": "lesson-029",
+      "title": "Error Handling & Debugging: stop JavaScript from collapsing",
+      "path": "lessons/lesson-029.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 30,
+      "id": "lesson-030",
+      "title": "JSON & Browser Storage: teach JavaScript to remember",
+      "path": "lessons/lesson-030.html",
+      "moduleId": "module-03",
+      "status": "available"
+    },
+    {
+      "number": 31,
+      "id": "lesson-031",
+      "title": "Fetch API & REST APIs: make JavaScript talk to servers",
+      "path": "lessons/lesson-031.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 32,
+      "id": "lesson-032",
+      "title": "Node.js: JavaScript escapes the browser",
+      "path": "lessons/lesson-032.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 33,
+      "id": "lesson-033",
+      "title": "Express.js: build professional backend APIs",
+      "path": "lessons/lesson-033.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 34,
+      "id": "lesson-034",
+      "title": "Databases & SQL: teach JavaScript to remember",
+      "path": "lessons/lesson-034.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 35,
+      "id": "lesson-035",
+      "title": "PostgreSQL: professional backend database development",
+      "path": "lessons/lesson-035.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 36,
+      "id": "lesson-036",
+      "title": "Database Design: build a complete hospital database",
+      "path": "lessons/lesson-036.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 37,
+      "id": "lesson-037",
+      "title": "Database Transactions, ACID & Concurrency",
+      "path": "lessons/lesson-037.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 38,
+      "id": "lesson-038",
+      "title": "Authentication & Authorization: build a real login system",
+      "path": "lessons/lesson-038.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 39,
+      "id": "lesson-039",
+      "title": "Frontend Development: build the hospital dashboard",
+      "path": "lessons/lesson-039.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 40,
+      "id": "lesson-040",
+      "title": "React.js from zero: components, JSX, props and state",
+      "path": "lessons/lesson-040.html",
+      "moduleId": "module-04",
+      "status": "available"
+    },
+    {
+      "number": 41,
+      "id": "lesson-041",
+      "title": "React Router: build a multi-page hospital application",
+      "path": "lessons/lesson-041.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 42,
+      "id": "lesson-042",
+      "title": "React Forms, Validation & Patient Registration",
+      "path": "lessons/lesson-042.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 43,
+      "id": "lesson-043",
+      "title": "React State Management & API Caching",
+      "path": "lessons/lesson-043.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 44,
+      "id": "lesson-044",
+      "title": "React Performance Optimization & Virtualization",
+      "path": "lessons/lesson-044.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 45,
+      "id": "lesson-045",
+      "title": "TypeScript From Zero: Stop Accepting Potatoes",
+      "path": "lessons/lesson-045.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 46,
+      "id": "lesson-046",
+      "title": "Advanced TypeScript: Build a Type Factory",
+      "path": "lessons/lesson-046.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 47,
+      "id": "lesson-047",
+      "title": "Testing JavaScript, TypeScript & React",
+      "path": "lessons/lesson-047.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 48,
+      "id": "lesson-048",
+      "title": "Advanced Backend Development with Express.js + TypeScript",
+      "path": "lessons/lesson-048.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 49,
+      "id": "lesson-049",
+      "title": "Database Integration with Prisma ORM + PostgreSQL + TypeScript",
+      "path": "lessons/lesson-049.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 50,
+      "id": "lesson-050",
+      "title": "Advanced Database Design: Hospital Database Architecture",
+      "path": "lessons/lesson-050.html",
+      "moduleId": "module-05",
+      "status": "available"
+    },
+    {
+      "number": 51,
+      "id": "lesson-051",
+      "title": "Advanced SQL: Hospital Reporting",
+      "path": "lessons/lesson-051.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 52,
+      "id": "lesson-052",
+      "title": "Database Transactions & Concurrency",
+      "path": "lessons/lesson-052.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 53,
+      "id": "lesson-053",
+      "title": "Database Security & Disaster Recovery",
+      "path": "lessons/lesson-053.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 54,
+      "id": "lesson-054",
+      "title": "REST APIs & Hospital Backend Design",
+      "path": "lessons/lesson-054.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 55,
+      "id": "lesson-055",
+      "title": "Advanced API Engineering: Background Jobs & Real-Time Systems",
+      "path": "lessons/lesson-055.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 56,
+      "id": "lesson-056",
+      "title": "System Design From Zero to Advanced: Build a Hospital System That Can Scale",
+      "path": "lessons/lesson-056.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 57,
+      "id": "lesson-057",
+      "title": "Advanced Database Engineering: PostgreSQL Performance Optimization",
+      "path": "lessons/lesson-057.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 58,
+      "id": "lesson-058",
+      "title": "Advanced Backend Architecture: Caching, Queues & Real-Time Systems",
+      "path": "lessons/lesson-058.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 59,
+      "id": "lesson-059",
+      "title": "Advanced API Security & Production Engineering",
+      "path": "lessons/lesson-059.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 60,
+      "id": "lesson-060",
+      "title": "Advanced Software Architecture & Design Patterns",
+      "path": "lessons/lesson-060.html",
+      "moduleId": "module-06",
+      "status": "available"
+    },
+    {
+      "number": 61,
+      "id": "lesson-061",
+      "title": "Advanced Event-Driven Architecture",
+      "path": "lessons/lesson-061.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 62,
+      "id": "lesson-062",
+      "title": "Advanced Cloud-Native Engineering",
+      "path": "lessons/lesson-062.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 63,
+      "id": "lesson-063",
+      "title": "Advanced CI/CD & DevOps Engineering",
+      "path": "lessons/lesson-063.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 64,
+      "id": "lesson-064",
+      "title": "Advanced Software Testing & Quality Engineering",
+      "path": "lessons/lesson-064.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 65,
+      "id": "lesson-065",
+      "title": "Advanced Observability & Production Monitoring",
+      "path": "lessons/lesson-065.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 66,
+      "id": "lesson-066",
+      "title": "Advanced Performance Engineering & Optimization",
+      "path": "lessons/lesson-066.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 67,
+      "id": "lesson-067",
+      "title": "Advanced System Design & High-Scale Software Architecture",
+      "path": "lessons/lesson-067.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 68,
+      "id": "lesson-068",
+      "title": "Advanced Database Engineering: PostgreSQL Internals & Operations",
+      "path": "lessons/lesson-068.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 69,
+      "id": "lesson-069",
+      "title": "Advanced Database Security & Data Governance",
+      "path": "lessons/lesson-069.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 70,
+      "id": "lesson-070",
+      "title": "Advanced Application & API Security Engineering",
+      "path": "lessons/lesson-070.html",
+      "moduleId": "module-07",
+      "status": "available"
+    },
+    {
+      "number": 71,
+      "id": "lesson-071",
+      "title": "Advanced Frontend Security & Browser Engineering",
+      "path": "lessons/lesson-071.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 72,
+      "id": "lesson-072",
+      "title": "Advanced Frontend Architecture & Scalable React Engineering",
+      "path": "lessons/lesson-072.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 73,
+      "id": "lesson-073",
+      "title": "Advanced Frontend Data Engineering & Offline-First Applications",
+      "path": "lessons/lesson-073.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 74,
+      "id": "lesson-074",
+      "title": "Advanced Frontend Testing, Automation & Quality Engineering",
+      "path": "lessons/lesson-074.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 75,
+      "id": "lesson-075",
+      "title": "Advanced Frontend Accessibility, Design Systems & Universal Responsive Engineering",
+      "path": "lessons/lesson-075.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 76,
+      "id": "lesson-076",
+      "title": "Advanced Frontend Data Engineering, State Synchronization & Offline-First Applications",
+      "path": "lessons/lesson-076.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 77,
+      "id": "lesson-077",
+      "title": "Advanced Frontend Performance Engineering, Web Workers, Memory Management & Browser Runtime Optimization",
+      "path": "lessons/lesson-077.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 78,
+      "id": "lesson-078",
+      "title": "Advanced Frontend Architecture: Modular Applications, Micro-Frontends, Module Federation & Large-Scale Engineering",
+      "path": "lessons/lesson-078.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 79,
+      "id": "lesson-079",
+      "title": "Advanced Frontend State Management, Server State, Caching, Data Synchronization & Real-Time Applications",
+      "path": "lessons/lesson-079.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 80,
+      "id": "lesson-080",
+      "title": "Advanced Frontend Accessibility, Internationalization, Responsive Design & Universal User Experience",
+      "path": "lessons/lesson-080.html",
+      "moduleId": "module-08",
+      "status": "available"
+    },
+    {
+      "number": 81,
+      "id": "lesson-081",
+      "title": "Advanced Frontend Form Engineering: Complex Validation, File Uploads & Multi-Step Workflows",
+      "path": "lessons/lesson-081.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 82,
+      "id": "lesson-082",
+      "title": "Advanced Frontend Data Visualization, Analytics Dashboards & Statistical Engineering",
+      "path": "lessons/lesson-082.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 83,
+      "id": "lesson-083",
+      "title": "Advanced Frontend State Management, Redux Toolkit, Zustand, Server State & Synchronization",
+      "path": "lessons/lesson-083.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 84,
+      "id": "lesson-084",
+      "title": "Advanced Frontend Real-Time Engineering: WebSockets, SSE, Live Notifications & Presence",
+      "path": "lessons/lesson-084.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 85,
+      "id": "lesson-085",
+      "title": "Advanced Frontend Data Visualization, Analytics Dashboards & Statistical Engineering",
+      "path": "lessons/lesson-085.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 86,
+      "id": "lesson-086",
+      "title": "Advanced Backend Analytics Engineering: Data Warehousing, ETL Pipelines, OLAP, Materialized Views & Business Intelligence",
+      "path": "lessons/lesson-086.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 87,
+      "id": "lesson-087",
+      "title": "Advanced Data Engineering & Stream Processing: Kafka, Redis Streams, Event Time, Windowing & Real-Time Analytics",
+      "path": "lessons/lesson-087.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 88,
+      "id": "lesson-088",
+      "title": "Machine Learning Fundamentals with JavaScript: Linear Regression, Classification, Gradient Descent & Model Evaluation",
+      "path": "lessons/lesson-088.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 89,
+      "id": "lesson-089",
+      "title": "AI Integration & Large Language Model Engineering: Tokens, Context Windows, Prompt Engineering, Function Calling & Embeddings",
+      "path": "lessons/lesson-089.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 90,
+      "id": "lesson-090",
+      "title": "Advanced AI Agents & Autonomous Workflow Engineering: Agent Loops, Tool Orchestration, State Management, Planning, Memory, Multi-Agent Systems, Human Approval, Retries & Durable Execution",
+      "path": "lessons/lesson-090.html",
+      "moduleId": "module-09",
+      "status": "available"
+    },
+    {
+      "number": 91,
+      "id": "lesson-091",
+      "title": "Advanced Search Engines, Embeddings & Retrieval-Augmented Generation (RAG): Vector Databases, Semantic Search, Chunking, Hybrid Search & Reranking",
+      "path": "lessons/lesson-091.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 92,
+      "id": "lesson-092",
+      "title": "Advanced Full-Stack System Architecture: Clean Architecture, SOLID, Domain-Driven Design, CQRS, Microservices & Distributed Systems",
+      "path": "lessons/lesson-092.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 93,
+      "id": "lesson-093",
+      "title": "Advanced Production Security & Reliability Engineering: Zero Trust, Threat Modeling, Encryption, Circuit Breakers & Disaster Recovery",
+      "path": "lessons/lesson-093.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 94,
+      "id": "lesson-094",
+      "title": "Advanced Cloud Infrastructure & Scaling Engineering: Docker, Kubernetes, Load Balancing, Auto-Scaling, CDN, Edge Computing, Multi-Region Architecture & Infrastructure as Code",
+      "path": "lessons/lesson-094.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 95,
+      "id": "lesson-095",
+      "title": "Complete Hospital Management System Engineering: React, Node.js, Express, PostgreSQL, Patient Records, Appointments, Billing, Pharmacy, Laboratory & Security",
+      "path": "lessons/lesson-095.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 96,
+      "id": "lesson-096",
+      "title": "Advanced Mathematics & Computer Science for Software Engineers",
+      "path": "lessons/lesson-096.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 97,
+      "id": "lesson-097",
+      "title": "Advanced Algorithms & Data Structures Mastery",
+      "path": "lessons/lesson-097.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 98,
+      "id": "lesson-098",
+      "title": "Advanced Software Engineering & Production Testing",
+      "path": "lessons/lesson-098.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 99,
+      "id": "lesson-099",
+      "title": "Complete Real-World Project Integration: Build a Hospital Management System",
+      "path": "lessons/lesson-099.html",
+      "moduleId": "module-10",
+      "status": "available"
+    },
+    {
+      "number": 100,
+      "id": "lesson-100",
+      "title": "The Final Capstone: Build, Deploy & Master a Complete Production Application",
+      "path": "lessons/lesson-100.html",
+      "moduleId": "module-10",
+      "status": "available"
+    }
+  ]
+}
