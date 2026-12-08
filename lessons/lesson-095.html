@@ -350,7 +350,9 @@ export default function Patients() {
       <button disabled={loading}>{loading ? "Saving…" : "Register patient"}</button>
     </form>
     <p role="status" aria-live="polite">{message}</p>
-  </main>;
+  
+<section class="chapter" id="curriculum-scope-095"><p class="label">CURRICULUM SCOPE · LESSON 095</p><h2>WHAT THIS LESSON ADDS</h2><p>This lesson is the reference architecture and domain-model blueprint for the hospital platform. It shows how the major workflows and records fit together; Lesson 099 is the hands-on integration build, while Lesson 100 is the independently assessed production capstone.</p><h3>By the end, you should be able to</h3><ul><li>Map users, roles and domain entities</li><li>define relationships and integrity constraints</li><li>separate API, domain and persistence responsibilities</li><li>design appointment, encounter, laboratory, pharmacy and billing workflows</li><li>preserve clinical history and audit trails</li><li>define transaction boundaries and concurrency invariants</li><li>distinguish invoices from payment records</li><li>define role-aware workspace requirements</li><li>identify testable vertical slices.</li></ul><div class="callout"><strong>Hospital engineering challenge:</strong> Produce the domain model, workflow map, API boundary list and data-integrity rules for a fictional hospital. Trace an appointment through encounter, laboratory result, pharmacy stock and billing without losing audit history.</div></section>
+</main>;
 }</code></pre><p>This is a teaching component. A production form also needs server validation, field-level errors, duplicate-submit protection, authorization and careful handling of personally identifiable information.</p></section>
 <section class="chapter"><p class="label">14 · DASHBOARDS AND ANALYTICS</p><h2>TURN TRANSACTIONAL DATA INTO OPERATIONS</h2><p>Useful indicators include registrations today, scheduled appointments, waiting patients, completed consultations, pending lab orders, low-stock batches, outstanding invoices and reconciled collections.</p><h3>Today's appointment counts</h3><pre><code>SELECT
   COUNT(*) AS total_appointments,
