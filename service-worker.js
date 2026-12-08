@@ -1,4 +1,4 @@
-const CACHE = "js-university-v170";
+const CACHE = "js-university-v171";
 const CACHE_PREFIX = "js-university-";
 const CORE = [
   "./","./index.html","./campus.html","./welcome.html","./welcome.css","./homepage.css","./landing-page.css","./practice.html","./platform.css","./platform.js","./practice.css","./practice.js","./lesson.css","./lesson-platform.css","./lesson-campus-nav.js","./academy.css","./academy.js","./design-system.css","./glass-system.css","./campus-quest.js","./campus-quest.html","./campus-quest-page.css","./pwa.js","./javascript-logo.png","./manifest.webmanifest",
@@ -74,7 +74,7 @@ const CORE = [
   "./lessons/lesson-090.html","./lessons/lesson-090.css","./lessons/lesson-090.js",
   "./lessons/lesson-091.html","./lessons/lesson-091.css","./lessons/lesson-091.js",
   "./lessons/lesson-092.html","./lessons/lesson-092.css","./lessons/lesson-092.js",
-  "./lessons/lesson-093.html","./lessons/lesson-093.css","./lessons/lesson-093.js","./lessons/lesson-094.html","./lessons/lesson-094.css","./lessons/lesson-094.js","./lessons/lesson-095.html","./lessons/lesson-095.css","./lessons/lesson-095.js","./lessons/lesson-096.html","./lessons/lesson-096.css","./lessons/lesson-096.js","./lessons/lesson-097.html","./lessons/lesson-097.css","./lessons/lesson-097.js","./lessons/lesson-098.html","./lessons/lesson-098.css","./lessons/lesson-098.js","./lessons/lesson-099.html","./lessons/lesson-099.css","./lessons/lesson-099.js",
+  "./lessons/lesson-093.html","./lessons/lesson-093.css","./lessons/lesson-093.js","./lessons/lesson-094.html","./lessons/lesson-094.css","./lessons/lesson-094.js","./lessons/lesson-095.html","./lessons/lesson-095.css","./lessons/lesson-095.js","./lessons/lesson-096.html","./lessons/lesson-096.css","./lessons/lesson-096.js","./lessons/lesson-097.html","./lessons/lesson-097.css","./lessons/lesson-097.js","./lessons/lesson-098.html","./lessons/lesson-098.css","./lessons/lesson-098.js","./lessons/lesson-099.html","./lessons/lesson-099.css","./lessons/lesson-099.js","./lessons/lesson-100.html","./lessons/lesson-100.css","./lessons/lesson-100.js",
   "./lesson.js"
 ];
 
