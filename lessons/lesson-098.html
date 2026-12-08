@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 098: Professional software engineering, SOLID, clean architecture, TypeScript, unit and integration testing, E2E, performance, security, CI/CD and production reliability.">
+<title>Lesson 098 — Advanced Software Engineering &amp; Production Testing | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-098.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-098.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head>
+<body>
+<header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-097.html" class="back-link">← Lesson 097</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 098 OF 100</p><h1>Advanced Software Engineering &amp; Production Testing</h1><p>Turn working code into reliable, secure, maintainable production software through engineering principles, architecture, automated testing, CI/CD and mathematical reasoning.</p><div class="lesson-meta"><span>JavaScript</span><span>TypeScript</span><span>React</span><span>Node.js</span><span>PostgreSQL</span><span>Testing</span><span>Mathematics</span></div><div class="course-progress"><strong>98 / 100 lessons</strong><span>98% of the course sequence · 2 lessons remain · Lesson 100 is the final lesson</span><div class="course-track"><i style="width:98%"></i></div></div></section>
+
+<section class="chapter"><p class="label">01 · SOFTWARE ENGINEERING</p><h2>FROM CODE THAT RUNS TO SOFTWARE THAT LASTS</h2><p>Professional software must be understandable, maintainable, testable, secure, reliable, scalable, accessible, deployable and observable. A hospital platform may grow from patient registration into appointments, billing, pharmacy, laboratory, staff accounts and analytics. Engineering practices control the complexity as it grows.</p><h3>The software development lifecycle</h3><ol><li>Requirements — understand users and organizational needs.</li><li>System design — choose architecture, data models and interfaces.</li><li>Implementation — build the software.</li><li>Testing — verify requirements and discover defects.</li><li>Deployment — release to the intended environment.</li><li>Monitoring — measure errors, performance and availability.</li><li>Maintenance — repair and improve safely.</li></ol><p>The lifecycle is continuous. Deployment does not end engineering work.</p></section>
+
+<section class="chapter"><p class="label">02 · CLEAN CODE</p><h2>MAKE INTENT OBVIOUS</h2><h3>Meaningful names</h3><pre><code>// Unclear
+const x = 500;
+const y = 10;
+const z = x * y;
+
+// Clear
+const consultationFee = 500;
+const consultationCount = 10;
+const totalRevenue = consultationFee * consultationCount;</code></pre><p>Use camelCase for variables and functions, PascalCase for classes and React components, and a consistent database naming convention. Uppercase constants are useful for fixed configuration values such as MAX_RETRIES.</p><h3>One focused responsibility per function</h3><pre><code>function validatePatient(patient) {
+  return Boolean(patient.name?.trim() && patient.dateOfBirth);
+}
+
+async function registerPatient(patient, repository) {
+  if (!validatePatient(patient)) {
+    throw new Error("Invalid patient information");
+  }
+  return repository.create(patient);
+}
+
+function calculateConsultationBill(fee, taxRate) {
+  return fee + fee * taxRate;
+}</code></pre><h3>DRY, KISS and YAGNI</h3><ul><li><b>DRY:</b> avoid duplicating the same knowledge or rule.</li><li><b>KISS:</b> prefer the simplest design that meets the requirement.</li><li><b>YAGNI:</b> do not build speculative features before they are needed.</li></ul><p>Do not force unrelated code into one abstraction just because two snippets look similar. A good abstraction represents a real shared responsibility.</p></section>
+
+<section class="chapter"><p class="label">03 · SOLID PRINCIPLES</p><h2>FIVE DESIGN PRINCIPLES</h2><div class="table-wrap"><table><thead><tr><th>Principle</th><th>Meaning</th><th>Hospital example</th></tr></thead><tbody><tr><td>Single Responsibility</td><td>One primary reason for a module to change</td><td>Separate billing, patient persistence and notifications</td></tr><tr><td>Open/Closed</td><td>Extend behavior without repeatedly modifying stable code</td><td>Add payment strategies behind a shared contract</td></tr><tr><td>Liskov Substitution</td><td>Implementations preserve the behavior expected by their contract</td><td>Every patient repository supports the same findById semantics</td></tr><tr><td>Interface Segregation</td><td>Do not force consumers to depend on unused operations</td><td>Read-only reports depend on a reader, not a write-capable manager</td></tr><tr><td>Dependency Inversion</td><td>Business policy depends on abstractions, not infrastructure details</td><td>Inject a repository into PatientService</td></tr></tbody></table></div><h3>Dependency injection</h3><pre><code>class PatientService {
+  constructor(patientRepository) {
+    this.patientRepository = patientRepository;
+  }
+
+  getPatient(id) {
+    return this.patientRepository.findById(id);
+  }
+}
+
+const service = new PatientService(testPatientRepository);</code></pre><p>The same service can receive a PostgreSQL repository in production or a fake repository in a unit test. JavaScript supports these ideas through conventions and runtime contracts; TypeScript can express contracts with interfaces.</p></section>
+
+<section class="chapter"><p class="label">04 · DESIGN PATTERNS</p><h2>REUSABLE SOLUTIONS, NOT RULES TO FORCE</h2><div class="table-wrap"><table><thead><tr><th>Pattern</th><th>Purpose</th></tr></thead><tbody><tr><td>Factory</td><td>Centralize object creation</td></tr><tr><td>Strategy</td><td>Swap algorithms behind a stable interface</td></tr><tr><td>Observer</td><td>Notify subscribers when an event occurs</td></tr><tr><td>Adapter</td><td>Translate one interface into another</td></tr><tr><td>Repository</td><td>Separate data access from business logic</td></tr></tbody></table></div><h3>Strategy example</h3><pre><code>const paymentStrategies = {
+  cash: amount => amount,
+  card: amount => amount + 10,
+  online: amount => amount + 5
+};
+
+function calculatePayment(type, amount) {
+  const strategy = paymentStrategies[type];
+  if (!strategy) throw new Error("Unsupported payment method");
+  return strategy(amount);
+}
+
+console.log(calculatePayment("card", 500)); // 510</code></pre><p>Real payment fees must follow the payment provider's actual contract, currency rules and settlement behavior. Do not treat this teaching example as a payment integration.</p><h3>Repository example</h3><pre><code>class PatientRepository {
+  constructor(database) {
+    this.database = database;
+  }
+
+  async findById(id) {
+    const result = await this.database.query(
+      "SELECT id, name FROM patients WHERE id = $1",
+      [id]
+    );
+    return result.rows[0] ?? null;
+  }
+}</code></pre><p>Parameterized SQL separates values from query syntax and helps prevent SQL injection.</p></section>
+
+<section class="chapter"><p class="label">05 · CLEAN ARCHITECTURE</p><h2>KEEP BUSINESS RULES INDEPENDENT</h2><div class="diagram">PRESENTATION · React / HTTP controllers<br>↓<br>APPLICATION · Use cases / workflows<br>↓<br>DOMAIN · Entities / business policies<br>↑<br>INFRASTRUCTURE · PostgreSQL / Redis / APIs / storage adapters</div><p>Dependencies should point toward the business rules. The domain should not import a PostgreSQL client or React component. Infrastructure implements interfaces needed by the application.</p><pre><code>hospital-system/
+├── src/
+│   ├── domain/
+│   │   ├── entities/
+│   │   └── rules/
+│   ├── application/
+│   │   ├── use-cases/
+│   │   └── interfaces/
+│   ├── infrastructure/
+│   │   ├── database/
+│   │   ├── repositories/
+│   │   └── notifications/
+│   ├── presentation/
+│   │   ├── controllers/
+│   │   └── routes/
+│   └── server.js
+├── tests/
+├── package.json
+└── README.md</code></pre><p>This is one possible structure. A small application may need fewer layers; architecture should solve actual complexity rather than create ceremony.</p></section>
+
+<section class="chapter"><p class="label">06 · TYPESCRIPT</p><h2>MAKE DATA CONTRACTS EXPLICIT</h2><p>TypeScript adds static types to JavaScript. It catches many mistakes during development, but types are removed at runtime and do not validate incoming network data by themselves.</p><h3>Interfaces, optional fields and union types</h3><pre><code>interface Patient {
+  id: number;
+  name: string;
+  dateOfBirth: string;
+  phone?: string;
+}
+
+type AppointmentStatus =
+  | "scheduled"
+  | "confirmed"
+  | "completed"
+  | "cancelled";
+
+function displayPatient(patient: Patient): string {
+  return `${patient.id}: ${patient.name}`;
+}</code></pre><h3>Generics</h3><pre><code>function firstItem&lt;T&gt;(items: T[]): T | undefined {
+  return items[0];
+}
+
+interface ApiResponse&lt;T&gt; {
+  success: boolean;
+  data: T;
+  message?: string;
+}
+
+interface Doctor {
+  id: number;
+  name: string;
+  specialization: string;
+}
+
+const response: ApiResponse&lt;Doctor&gt; = {
+  success: true,
+  data: { id: 10, name: "Dr. Meera", specialization: "Cardiology" }
+};</code></pre><p>Validate external JSON at runtime with a schema validator or explicit checks before trusting it. Static types do not protect an API from malformed or malicious requests.</p></section>
+
+<section class="chapter"><p class="label">07 · TESTING FUNDAMENTALS</p><h2>VERIFY BEHAVIOR, NOT JUST EXECUTION</h2><p>A program can run without crashing and still calculate a bill incorrectly. A test compares observed behavior with an expected result.</p><div class="diagram">END-TO-END TESTS · Complete user journeys · fewer, slower<br>INTEGRATION TESTS · Components working together · moderate<br>UNIT TESTS · Small isolated behavior · many, fast</div><ul><li><b>Unit:</b> tests a function, class or component in isolation.</li><li><b>Integration:</b> tests connections such as service-to-database or route-to-middleware.</li><li><b>End-to-end:</b> tests a complete workflow through the application as a user would.</li></ul><p>A balanced test strategy uses all three at the right level. The pyramid is a guide, not a rigid ratio.</p></section>
+
+<section class="chapter"><p class="label">08 · UNIT TESTING WITH NODE.JS</p><h2>TEST NORMAL CASES AND BOUNDARIES</h2><p>Node.js provides a built-in test runner. Save the implementation as billing.js and the tests as billing.test.js.</p><pre><code>// billing.js
+export function calculateTotal(amount, taxRate) {
+  if (!Number.isFinite(amount) || amount &lt; 0) {
+    throw new Error("Invalid amount");
+  }
+  if (!Number.isFinite(taxRate) || taxRate &lt; 0) {
+    throw new Error("Invalid tax rate");
+  }
+  return amount + amount * taxRate;
+}
+
+// billing.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { calculateTotal } from "./billing.js";
+
+test("calculates invoice total", () =&gt; {
+  assert.equal(calculateTotal(1000, 0.18), 1180);
+});
+
+test("rejects negative amount", () =&gt; {
+  assert.throws(() =&gt; calculateTotal(-100, 0.18), /Invalid amount/);
+});
+
+test("rejects invalid tax rate", () =&gt; {
+  assert.throws(() =&gt; calculateTotal(100, -0.1), /Invalid tax rate/);
+});</code></pre><pre><code>node --test</code></pre><p>Also test zero, missing values, strings, very large values, decimal precision and boundary conditions. For money, store integer minor units such as paise or use a decimal arithmetic library; unrestricted binary floating-point can produce rounding surprises.</p></section>
+
+<section class="chapter"><p class="label">09 · TEST-DRIVEN DEVELOPMENT</p><h2>RED → GREEN → REFACTOR</h2><ol><li><b>Red:</b> write a test that fails because the required behavior is missing.</li><li><b>Green:</b> implement the smallest change that makes it pass.</li><li><b>Refactor:</b> improve the design while keeping tests green.</li></ol><pre><code>import test from "node:test";
+import assert from "node:assert/strict";
+import { calculateInvoice } from "./invoice.js";
+
+test("calculates line-item total", () =&gt; {
+  const items = [
+    { quantity: 2, price: 100 },
+    { quantity: 3, price: 50 }
+  ];
+  assert.equal(calculateInvoice(items), 350);
+});
+
+// invoice.js
+export function calculateInvoice(items) {
+  return items.reduce(
+    (total, item) =&gt; total + item.quantity * item.price,
+    0
+  );
+}</code></pre><p>TDD is a workflow, not a guarantee of bug-free software. Tests still need sound requirements, meaningful assertions and edge-case analysis.</p></section>
+
+<section class="chapter"><p class="label">10 · INTEGRATION TESTING</p><h2>VERIFY THE CONNECTIONS</h2><p>Unit tests cannot prove that Express routes, authentication middleware, request validation and PostgreSQL work together. Integration tests exercise those boundaries against isolated test dependencies.</p><pre><code>import express from "express";
+
+const app = express();
+app.use(express.json());
+const patients = new Map();
+
+app.post("/patients", (req, res) =&gt; {
+  const { name, dateOfBirth } = req.body ?? {};
+  if (
+    typeof name !== "string" || !name.trim() ||
+    typeof dateOfBirth !== "string" || !dateOfBirth.trim()
+  ) {
+    return res.status(400).json({ error: "Invalid patient information" });
+  }
+  const id = patients.size + 1;
+  const patient = { id, name: name.trim(), dateOfBirth };
+  patients.set(id, patient);
+  return res.status(201).json(patient);
+});
+
+export default app;</code></pre><p>Test HTTP status, response shape, validation and persistence behavior. Use a dedicated test database or disposable environment—never a shared live hospital database.</p><h3>Test doubles</h3><div class="table-wrap"><table><thead><tr><th>Type</th><th>Purpose</th></tr></thead><tbody><tr><td>Dummy</td><td>Passed around but not used</td></tr><tr><td>Stub</td><td>Returns predefined data</td></tr><tr><td>Mock</td><td>Verifies expected interactions</td></tr><tr><td>Fake</td><td>Simplified working implementation</td></tr><tr><td>Spy</td><td>Records calls for inspection</td></tr></tbody></table></div><pre><code>const fakePatientRepository = {
+  async findById(id) {
+    return { id, name: "Aarav" };
+  }
+};
+
+class PatientService {
+  constructor(repository) { this.repository = repository; }
+  getPatient(id) { return this.repository.findById(id); }
+}
+
+const service = new PatientService(fakePatientRepository);
+console.log(await service.getPatient(101));</code></pre></section>
+
+<section class="chapter"><p class="label">11 · END-TO-END TESTING</p><h2>TEST A REAL USER JOURNEY</h2><p>Playwright can automate a browser journey: staff signs in, opens patient registration, enters synthetic data, saves and sees confirmation.</p><pre><code>import { test, expect } from "@playwright/test";
+
+test("registers a synthetic patient", async ({ page }) =&gt; {
+  await page.goto("http://localhost:3000");
+  await page.getByLabel("Email").fill("staff@example.test");
+  await page.getByLabel("Password").fill("SyntheticTestPassword123!");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Register Patient" }).click();
+  await page.getByLabel("Patient Name").fill("Aarav Sharma");
+  await page.getByLabel("Date of Birth").fill("1990-05-12");
+  await page.getByRole("button", { name: "Save Patient" }).click();
+  await expect(page.getByText("Patient registered")).toBeVisible();
+});</code></pre><p>This is illustrative: selectors must match the actual UI, and the test environment must provide a working app and isolated test account. Use synthetic patient data only.</p></section>
+
+<section class="chapter"><p class="label">12 · PROPERTY-BASED TESTING</p><h2>TEST GENERAL PROPERTIES ACROSS MANY INPUTS</h2><p>Example: sorting should produce a nondecreasing sequence, preserve the number of elements and preserve the input multiset.</p><div class="formula">sorted[i] ≤ sorted[i + 1] &nbsp; · &nbsp; length(sort(A)) = length(A)</div><pre><code>function isSorted(numbers) {
+  for (let i = 1; i &lt; numbers.length; i++) {
+    if (numbers[i - 1] &gt; numbers[i]) return false;
+  }
+  return true;
+}
+
+for (let trial = 0; trial &lt; 1000; trial++) {
+  const input = Array.from(
+    { length: 20 },
+    () =&gt; Math.floor(Math.random() * 100)
+  );
+  const output = [...input].sort((a, b) =&gt; a - b);
+  if (!isSorted(output) || output.length !== input.length) {
+    throw new Error("Sorting property failed");
+  }
+}
+console.log("Randomized checks passed");</code></pre><p>For reproducible tests, use a fixed random seed or a property-testing library that records the failing input and can shrink it to a minimal counterexample.</p></section>
+
+<section class="chapter"><p class="label">13 · COVERAGE AND TEST QUALITY</p><h2>EXECUTION IS NOT THE SAME AS CORRECTNESS</h2><ul><li>Line coverage — lines executed.</li><li>Statement coverage — statements executed.</li><li>Branch coverage — decision outcomes exercised.</li><li>Function coverage — functions invoked.</li></ul><pre><code>function getDiscount(customer) {
+  if (customer.isMember) return 0.10;
+  return 0;
+}</code></pre><p>A test that checks only members misses the non-member branch. But even 100% line coverage does not prove correctness: tests may assert the wrong result or miss security, concurrency, business-rule and performance defects. Combine requirements-based, unit, integration, E2E, security, performance and exploratory testing.</p></section>
+
+<section class="chapter"><p class="label">14 · PERFORMANCE TESTING</p><h2>MEASURE THE USER EXPERIENCE UNDER LOAD</h2><div class="table-wrap"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>Latency</td><td>Time taken for an operation</td></tr><tr><td>Throughput</td><td>Operations completed per unit time</td></tr><tr><td>CPU / memory</td><td>Compute and RAM consumption</td></tr><tr><td>Error rate</td><td>Failed requests divided by total requests</td></tr><tr><td>p50 / p95 / p99</td><td>Median and tail latency percentiles</td></tr></tbody></table></div><p>If p50 is 100 ms, p95 is 350 ms and p99 is 900 ms, approximately 95% of observations are at or below 350 ms and 99% are at or below 900 ms. Percentiles expose slow requests that an average can hide.</p><h3>k6-style load test</h3><pre><code>import http from "k6/http";
+import { check, sleep } from "k6";
+
+export const options = { vus: 20, duration: "30s" };
+
+export default function () {
+  const response = http.get("http://localhost:3000/health");
+  check(response, { "status is 200": r =&gt; r.status === 200 });
+  sleep(1);
+}</code></pre><p>Load testing checks expected traffic; stress testing explores limits; spike testing examines sudden surges; soak testing looks for long-duration leaks and degradation; capacity testing estimates sustainable throughput. Use isolated environments and explicit authorization—not an unapproved live hospital system.</p></section>
+
+<section class="chapter"><p class="label">15 · SECURITY TESTING</p><h2>TEST EVERY TRUST BOUNDARY</h2><p>Test authentication, authorization, input validation, SQL injection defenses, XSS, CSRF where relevant, rate limits, session expiration, upload restrictions, secret handling, audit trails and dependency vulnerabilities.</p><pre><code>function canAccess(user, permission) {
+  return user.permissions.includes(permission);
+}
+
+const staff = {
+  role: "staff",
+  permissions: ["appointments:read"]
+};
+
+console.log(canAccess(staff, "appointments:read")); // true
+console.log(canAccess(staff, "admin:write")); // false</code></pre><p>This helper illustrates a policy decision only. Production authorization must be enforced server-side on every protected operation and must also verify access to the specific record. Hiding a React button is not security.</p><ul><li>Unauthenticated requests cannot access protected APIs.</li><li>Users cannot read another user's restricted records.</li><li>Invalid and oversized inputs are rejected safely.</li><li>SQL uses parameterized queries.</li><li>Secrets and sensitive patient details are not exposed in logs or bundles.</li><li>Recovery, rate limiting, backups and restore procedures are tested.</li></ul></section>
+
+<section class="chapter"><p class="label">16 · CI/CD</p><h2>AUTOMATE THE QUALITY GATES</h2><p>Continuous Integration automatically validates changes. Continuous Delivery keeps validated changes ready for release. Continuous Deployment automatically releases qualifying changes to production.</p><ol><li>Push code or open a pull request.</li><li>Install locked dependencies.</li><li>Run lint, formatting and type checks.</li><li>Run unit and integration tests.</li><li>Build the application.</li><li>Scan dependencies and artifacts.</li><li>Require approvals or deploy according to policy.</li><li>Run post-deployment health checks.</li></ol><h3>GitHub Actions starting template</h3><pre><code>name: Application CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build</code></pre><p>This is a starting point. Real repositories may need linting, type checks, separate frontend/backend jobs, service containers, security scans and deployment stages. Pin third-party actions to reviewed commit SHAs for stronger supply-chain security.</p></section>
+
+<section class="chapter"><p class="label">17 · CODE REVIEW AND VERSION CONTROL</p><h2>MAKE CHANGES REVIEWABLE</h2><pre><code>git switch -c feature/patient-registration
+git add .
+git commit -m "Add patient registration"
+git push -u origin feature/patient-registration</code></pre><p>A useful pull request explains what changed, why, how it was tested, whether migrations or environment variables are needed, and any security or compatibility implications. Review correctness, readability, performance, tests and migration safety.</p><p>Semantic versioning uses MAJOR.MINOR.PATCH. For example, 2.4.1: MAJOR indicates incompatible changes, MINOR adds backward-compatible functionality, and PATCH contains backward-compatible fixes.</p></section>
+
+<section class="chapter"><p class="label">18 · DATABASE MIGRATIONS</p><h2>CHANGE SCHEMAS WITHOUT SURPRISES</h2><p>Migrations should be version-controlled, reviewed, tested, safe for existing data and reversible where practical.</p><pre><code>ALTER TABLE patients
+ADD COLUMN email TEXT;</code></pre><h3>Expand and contract</h3><ol><li>Add the new nullable column or structure.</li><li>Deploy code that can read old and new formats.</li><li>Backfill existing records in controlled batches.</li><li>Switch reads and writes to the new field.</li><li>Verify correctness and monitor.</li><li>Remove the old field in a later release.</li></ol><p>Staging changes across releases reduces risk when old and new application instances overlap during deployment.</p></section>
+
+<section class="chapter"><p class="label">19 · OBSERVABILITY AND INCIDENTS</p><h2>UNDERSTAND WHAT THE RUNNING SYSTEM IS DOING</h2><div class="concept-grid"><article><b>Logs</b><p>What happened?</p></article><article><b>Metrics</b><p>How much or how often?</p></article><article><b>Traces</b><p>Where did time go across services?</p></article></div><pre><code>console.error({
+  level: "error",
+  event: "appointment_creation_failed",
+  requestId: "req-test-101",
+  timestamp: new Date().toISOString(),
+  errorCode: "DATABASE_UNAVAILABLE"
+});</code></pre><p>Never log passwords, authentication tokens or unnecessary patient-identifying information. An SLI is a measured indicator; an SLO is a target for it; an SLA is a formal service commitment, often contractual. These are related but not interchangeable.</p><h3>Error budget</h3><div class="formula">100% − 99.9% = 0.1% error budget<br>30 × 24 × 60 = 43,200 minutes<br>43,200 × 0.001 = 43.2 minutes</div><p>At a 99.9% monthly availability target, the simplified downtime budget is 43.2 minutes in a 30-day month. Real SLOs must define measurement windows, eligible requests and exclusions precisely.</p></section>
+
+<section class="chapter"><p class="label">20 · FEATURE FLAGS AND RELEASES</p><h2>REDUCE THE BLAST RADIUS</h2><pre><code>const featureFlags = { newBillingDashboard: false };
+
+function showBillingDashboard() {
+  return featureFlags.newBillingDashboard
+    ? "New billing dashboard"
+    : "Existing billing dashboard";
+}</code></pre><p>Feature flags support gradual rollout, experiments and emergency disabling. They do not replace authorization. A canary deployment sends a limited portion of traffic to a new version, monitors health and expands gradually if results remain acceptable. Stop rollout and roll back when predefined safety thresholds are breached.</p></section>
+
+<section class="chapter"><p class="label">21 · ACCESSIBILITY TESTING</p><h2>MAKE THE INTERFACE OPERABLE BY MORE PEOPLE</h2><p>Check keyboard navigation, screen-reader semantics, color contrast, visible focus, labels, useful errors, zoom and responsive text. Automated tools help but cannot identify every usability problem.</p><pre><code>&lt;label for="patient-name"&gt;Patient name&lt;/label&gt;
+&lt;input id="patient-name" name="patientName" type="text" required /&gt;
+
+&lt;button type="button" onclick="savePatient()"&gt;
+  Save Patient
+&lt;/button&gt;</code></pre><p>Prefer native semantic elements over clickable generic containers. Ensure every interactive control is keyboard accessible and has an accessible name.</p></section>
+
+<section class="chapter"><p class="label">22 · MATHEMATICS FOR ENGINEERS</p><h2>QUANTIFY QUALITY AND SYSTEM BEHAVIOR</h2><h3>Test pass rate</h3><div class="formula">Pass rate = passed / total × 100<br>485 / 500 × 100 = 97%</div><p>Fifteen tests failed. Investigate the failures; do not hide them to improve the percentage.</p><h3>Defect density</h3><div class="formula">Defect density = defects / software size<br>20 / 10,000 LOC = 0.002 defects per LOC<br>= 2 defects per 1,000 LOC</div><p>This metric is imperfect because line count is not a direct measure of complexity or quality.</p><h3>Availability</h3><div class="formula">Availability = uptime / (uptime + downtime)<br>999 / 1,000 = 99.9%</div><h3>Expected value of testing</h3><p>Assume a serious defect has a 10% chance, impact ₹100,000, and a test costing ₹1,000 catches 90% of such defects.</p><div class="formula">Expected avoided loss = 0.10 × ₹100,000 × 0.90 = ₹9,000<br>Expected net benefit = ₹9,000 − ₹1,000 = ₹8,000</div><p>This simplified model illustrates preventive value; real decisions include uncertainty, indirect costs and test maintenance.</p><h3>Little's Law</h3><div class="formula">L = λW = 50 requests/second × 0.2 seconds = 10 requests</div><p>L is average work in the system, λ is throughput/arrival rate and W is average time in the system. The system must be stable and measurement boundaries consistent.</p><h3>Speedup</h3><div class="formula">Speedup = old time / new time = 4 / 1 = 4×<br>Time reduction = (4 − 1) / 4 × 100 = 75%</div><h3>Amdahl's Law</h3><div class="formula">Speedup = 1 / ((1 − P) + P/S)<br>P = 0.8, S = 5<br>Speedup = 1 / (0.2 + 0.8/5) ≈ 2.78×</div><p>Optimizing 80% of execution time by five times makes the whole program about 2.78 times faster, not five times faster.</p></section>
+
+<section class="chapter"><p class="label">23 · INTERACTIVE ENGINEERING LAB</p><h2>CALCULATE TEST QUALITY</h2><div class="calculator-grid"><label>Total tests<input id="totalTests" type="number" min="1" max="1000000" value="500"></label><label>Passed tests<input id="passedTests" type="number" min="0" max="1000000" value="485"></label></div><div class="result-grid"><article><span>Pass rate</span><strong id="passRate">97.00%</strong></article><article><span>Failed tests</span><strong id="failedTests">15</strong></article></div><p id="testCalcMessage" class="feedback" aria-live="polite">A high pass rate is useful, but it does not prove requirements are fully tested.</p><button class="secondary-button" id="resetTestCalc" type="button">Reset example</button><h3>Architecture decision</h3><p>A billing service must calculate invoices. Which design makes its business logic easiest to test without connecting to PostgreSQL?</p><div class="challenge-options"><label><input type="radio" name="architectureChoice" value="a"> Create a PostgreSQL connection inside the billing service.</label><label><input type="radio" name="architectureChoice" value="b"> Inject a repository dependency into the billing service.</label><label><input type="radio" name="architectureChoice" value="c"> Use a global database variable.</label><label><input type="radio" name="architectureChoice" value="d"> Move all billing logic into the React component.</label></div><button class="primary-button" id="checkArchitecture" type="button">Check answer</button><p id="architectureFeedback" class="feedback" aria-live="polite"></p></section>
+
+<section class="chapter assignment"><p class="label">24 · PRACTICAL ASSIGNMENT</p><h2>BUILD A PRODUCTION TESTING AND QUALITY FRAMEWORK</h2><p>Use your hospital management application and synthetic records only.</p><ol><li><b>Architecture:</b> separate presentation, business logic and infrastructure; use dependency injection and clear API contracts.</li><li><b>TypeScript:</b> define patient, doctor and appointment types; add runtime validation for untrusted data.</li><li><b>Unit tests:</b> invoice calculations, appointment validation, permissions, patient search and date/time rules.</li><li><b>Integration tests:</b> registration API, appointment creation, database persistence and authentication middleware.</li><li><b>E2E tests:</b> staff login, patient registration, appointment booking and invoice generation.</li><li><b>Security:</b> unauthorized access, cross-user restrictions, invalid requests and rate limits.</li><li><b>Performance:</b> latency, p95/p99, throughput, query performance and memory use.</li><li><b>CI/CD:</b> automate tests and build checks before release.</li><li><b>Documentation:</b> architecture overview, testing strategy and deployment checklist.</li></ol><pre><code>tests/
+├── unit/
+├── integration/
+├── e2e/
+├── security/
+└── performance/
+
+.github/workflows/ci.yml
+docs/
+├── architecture.md
+├── testing-strategy.md
+└── deployment.md</code></pre></section>
+
+<section class="chapter"><p class="label">25 · FINAL KNOWLEDGE EXAMINATION</p><h2>LESSON 098 EXAMINATION</h2><p>10 questions · Pass mark: 7 / 10</p><form id="examForm">
+<div class="question" data-answer="a"><h3>1. What does the Single Responsibility Principle recommend?</h3><label><input type="radio" name="q1" value="a"> One module should have one primary reason to change</label><label><input type="radio" name="q1" value="b"> One function must contain every business rule</label><label><input type="radio" name="q1" value="c"> Every application must use microservices</label><label><input type="radio" name="q1" value="d"> All code should be placed in one file</label></div>
+<div class="question" data-answer="b"><h3>2. What is dependency injection?</h3><label><input type="radio" name="q2" value="a"> Hardcoding database credentials</label><label><input type="radio" name="q2" value="b"> Providing dependencies from outside a component</label><label><input type="radio" name="q2" value="c"> Removing all dependencies</label><label><input type="radio" name="q2" value="d"> Writing SQL inside React</label></div>
+<div class="question" data-answer="c"><h3>3. Which testing level checks an individual function?</h3><label><input type="radio" name="q3" value="a"> End-to-end</label><label><input type="radio" name="q3" value="b"> Load</label><label><input type="radio" name="q3" value="c"> Unit</label><label><input type="radio" name="q3" value="d"> Disaster recovery</label></div>
+<div class="question" data-answer="b"><h3>4. What is the main purpose of integration testing?</h3><label><input type="radio" name="q4" value="a"> Measure color contrast</label><label><input type="radio" name="q4" value="b"> Verify components work together</label><label><input type="radio" name="q4" value="c"> Generate a production domain</label><label><input type="radio" name="q4" value="d"> Compress images</label></div>
+<div class="question" data-answer="a"><h3>5. What does TDD stand for?</h3><label><input type="radio" name="q5" value="a"> Test-Driven Development</label><label><input type="radio" name="q5" value="b"> Total Data Deployment</label><label><input type="radio" name="q5" value="c"> Type Definition Design</label><label><input type="radio" name="q5" value="d"> Technical Debugging Database</label></div>
+<div class="question" data-answer="b"><h3>6. What does p95 latency represent?</h3><label><input type="radio" name="q6" value="a"> The fastest 95% of requests</label><label><input type="radio" name="q6" value="b"> A latency threshold at or below which approximately 95% of observations fall</label><label><input type="radio" name="q6" value="c"> The average of the slowest 95%</label><label><input type="radio" name="q6" value="d"> The number of failed requests</label></div>
+<div class="question" data-answer="a"><h3>7. What does CI stand for?</h3><label><input type="radio" name="q7" value="a"> Continuous Integration</label><label><input type="radio" name="q7" value="b"> Code Inheritance</label><label><input type="radio" name="q7" value="c"> Central Infrastructure</label><label><input type="radio" name="q7" value="d"> Component Inspection</label></div>
+<div class="question" data-answer="b"><h3>8. Does 100% line coverage prove software is correct?</h3><label><input type="radio" name="q8" value="a"> Yes, always</label><label><input type="radio" name="q8" value="b"> No</label><label><input type="radio" name="q8" value="c"> Only for React</label><label><input type="radio" name="q8" value="d"> Only when using TypeScript</label></div>
+<div class="question" data-answer="b"><h3>9. What is the purpose of observability?</h3><label><input type="radio" name="q9" value="a"> Make code longer</label><label><input type="radio" name="q9" value="b"> Understand system behavior from logs, metrics and traces</label><label><input type="radio" name="q9" value="c"> Replace all tests</label><label><input type="radio" name="q9" value="d"> Remove database indexes</label></div>
+<div class="question" data-answer="a"><h3>10. What does Amdahl's Law help estimate?</h3><label><input type="radio" name="q10" value="a"> Maximum system speedup from optimizing part of a workload</label><label><input type="radio" name="q10" value="b"> Database password length</label><label><input type="radio" name="q10" value="c"> Number of React components</label><label><input type="radio" name="q10" value="d"> Number of Git branches</label></div>
+<button class="primary-button" type="submit">Submit examination</button><p id="examResult" class="feedback" aria-live="polite">Answered: 0 / 10</p></form></section>
+
+<section class="chapter"><p class="label">LESSON 098 · WHAT YOU HAVE MASTERED</p><h2>YOUR ENGINEERING TOOLKIT</h2><ul><li>Clean code, DRY, KISS and YAGNI.</li><li>SOLID and dependency injection.</li><li>Factory, Strategy, Observer, Adapter and Repository patterns.</li><li>Clean Architecture and TypeScript contracts.</li><li>Unit, integration, E2E, TDD and property-based testing.</li><li>Coverage, security, performance and accessibility testing.</li><li>CI/CD, code review, versioning and safe database migrations.</li><li>Observability, SLOs, error budgets, feature flags and canary releases.</li><li>Mathematics for reliability, expected value, throughput and optimization.</li></ul></section>
+
+<section class="next-lesson"><p class="eyebrow">YOUR FINAL TWO LESSONS</p><h2>LESSON 099 — COMPLETE REAL-WORLD PROJECT INTEGRATION</h2><p>Bring React, JavaScript, Node.js, Express, PostgreSQL, Redis, authentication, authorization, APIs, security, testing, deployment and monitoring together into one complete hospital management system.</p><h2>LESSON 100 — FINAL CAPSTONE: BUILD, DEPLOY &amp; MASTER A COMPLETE PRODUCTION APPLICATION</h2><p>Integrate everything, deploy the application, verify reliability, measure performance, secure the system and complete your engineering journey.</p><p><b>Only two lessons remain. The course ends at exactly 100 lessons. No Lesson 101.</b></p><a href="lesson-099.html">Continue to Lesson 099 →</a></section>
+</main>
+<footer class="lesson-footer"><a href="../campus.html">← Back to Campus</a><span>JAVASCRIPT UNIVERSITY · 98 / 100</span><a href="lesson-099.html">Lesson 099 →</a></footer>
+</body></html>
