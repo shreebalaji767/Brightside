@@ -28,3 +28,15 @@ footer{width:min(1100px,calc(100% - 48px));min-height:88px;margin:48px auto 0;di
 footer span{font-size:.8rem;font-weight:700;letter-spacing:-.02em}
 @media(max-width:620px){.site-header{height:68px;width:calc(100% - 32px)}.site-header nav{gap:14px}.site-header nav a{font-size:.73rem}main{width:calc(100% - 36px)}.intro{margin:88px auto 76px}.path{grid-template-columns:1fr;padding:10px 0}.path>div,.path>div:first-child{padding:18px 4px;border-right:0;border-bottom:1px solid var(--line)}.path>div:last-child{border-bottom:0}.path p{max-width:none}footer{width:calc(100% - 36px);min-height:78px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+
+/* 60–30–10 palette for the standalone welcome page. */
+:root{--ink:#172B43;--muted:#526477;--gold:#243B53;--line:#D4DEE8;--paper:#F7F8FA}
+body{background:linear-gradient(145deg,#F7F8FA,#E8EEF4)!important;color:#172B43!important}
+.site-header{background:rgba(232,238,244,.92);border-color:#D4DEE8}
+.site-header nav a,footer a{color:#243B53}
+.site-header nav a:hover,footer a:hover{color:#705900}
+.button-primary{background:#F7DF1E!important;border-color:rgba(23,43,67,.18)!important;color:#172B43!important;box-shadow:0 7px 18px rgba(23,43,67,.10)!important}
+.button-secondary{background:#E8EEF4!important;border-color:#D4DEE8!important;color:#243B53!important}
+footer{border-color:#D4DEE8;color:#526477}
+a:focus-visible,button:focus-visible{outline:3px solid #F7DF1E;outline-offset:3px}
