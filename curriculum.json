@@ -73,7 +73,7 @@
     {
       "id": "module-10",
       "title": "Integrated Engineering & Final Capstone",
-      "description": "Bring the course together through architecture, full-stack projects, deployment, and a final capstone.",
+      "description": "Apply advanced knowledge systems, full-stack architecture, production security, cloud infrastructure and mathematical reasoning, then integrate the course through a guided hospital platform build and an independently assessed final capstone.",
       "lessonStart": 91,
       "lessonEnd": 100
     }
@@ -842,7 +842,8 @@
       "title": "Advanced Search Engines, Embeddings & Retrieval-Augmented Generation (RAG): Vector Databases, Semantic Search, Chunking, Hybrid Search & Reranking",
       "path": "lessons/lesson-091.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Build secure semantic and hybrid retrieval with embeddings, chunking, vector search, reranking, source-linked RAG, retrieval evaluation and permission-aware knowledge access."
     },
     {
       "number": 92,
@@ -850,7 +851,8 @@
       "title": "Advanced Full-Stack System Architecture: Clean Architecture, SOLID, Domain-Driven Design, CQRS, Microservices & Distributed Systems",
       "path": "lessons/lesson-092.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Design maintainable full-stack boundaries with Clean Architecture, SOLID, domain-driven design, CQRS, modular monoliths, service contracts and distributed-workflow trade-offs."
     },
     {
       "number": 93,
@@ -858,7 +860,8 @@
       "title": "Advanced Production Security & Reliability Engineering: Zero Trust, Threat Modeling, Encryption, Circuit Breakers & Disaster Recovery",
       "path": "lessons/lesson-093.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Engineer production trust and recovery through threat modelling, least privilege, encryption, fault isolation, bounded retries, idempotency, backups, RTO/RPO and SLOs."
     },
     {
       "number": 94,
@@ -866,7 +869,8 @@
       "title": "Advanced Cloud Infrastructure & Scaling Engineering: Docker, Kubernetes, Load Balancing, Auto-Scaling, CDN, Edge Computing, Multi-Region Architecture & Infrastructure as Code",
       "path": "lessons/lesson-094.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Package and scale applications with containers, orchestration, health checks, load balancing, infrastructure as code, safe releases, capacity planning and cost controls."
     },
     {
       "number": 95,
@@ -874,7 +878,8 @@
       "title": "Complete Hospital Management System Engineering: React, Node.js, Express, PostgreSQL, Patient Records, Appointments, Billing, Pharmacy, Laboratory & Security",
       "path": "lessons/lesson-095.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Create the hospital platform blueprint: domain entities, integrity rules, clinical and operational workflows, API boundaries, transactions, audit history and role-aware workspaces."
     },
     {
       "number": 96,
@@ -882,7 +887,8 @@
       "title": "Advanced Mathematics & Computer Science for Software Engineers",
       "path": "lessons/lesson-096.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Use discrete mathematics, logic, probability, statistics, vectors, optimization, graph theory and algorithmic growth to reason about real software systems."
     },
     {
       "number": 97,
@@ -890,7 +896,8 @@
       "title": "Advanced Algorithms & Data Structures Mastery",
       "path": "lessons/lesson-097.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Choose and analyze data structures and algorithms using Big-O, arrays, maps, trees, heaps, sorting, searching, graph traversal and practical problem-solving patterns."
     },
     {
       "number": 98,
@@ -898,7 +905,8 @@
       "title": "Advanced Software Engineering & Production Testing",
       "path": "lessons/lesson-098.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Build a sustainable engineering quality system with clean design, TypeScript contracts, layered testing, CI quality gates, migration review, performance checks and reversible releases."
     },
     {
       "number": 99,
@@ -906,7 +914,8 @@
       "title": "Complete Real-World Project Integration: Build a Hospital Management System",
       "path": "lessons/lesson-099.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Integrate the hospital platform as a working modular application with React, authenticated APIs, PostgreSQL workflows, safe transactions, tests and controlled deployment."
     },
     {
       "number": 100,
@@ -914,7 +923,8 @@
       "title": "The Final Capstone: Build, Deploy & Master a Complete Production Application",
       "path": "lessons/lesson-100.html",
       "moduleId": "module-10",
-      "status": "available"
+      "status": "available",
+      "description": "Complete an independent production-minded capstone with architecture, security, data integrity, testing, deployment, observability, recovery evidence and engineering trade-off defense."
     }
   ]
 }
