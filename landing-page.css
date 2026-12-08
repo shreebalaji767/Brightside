@@ -409,3 +409,21 @@ body.landing-page .hero-minimal .hero-actions .btn-primary{
 }
 body.landing-page .hero-minimal .hero-actions .btn-primary span{color:#382f19!important}
 body.landing-page .hero-minimal .hero-actions .btn-primary:hover{background:#ffefad!important}
+
+
+/* 60–30–10 palette overrides for the minimal landing page, loaded after shared styles. */
+:root{--landing-ink:#172B43;--landing-muted:#526477;--landing-gold:#243B53;--landing-gold-soft:#FFF6B8}
+html body.landing-page{background:#F7F8FA!important;color:#172B43!important}
+html body.landing-page .landing-topbar{background:rgba(232,238,244,.96)!important;border-bottom:1px solid #D4DEE8!important;box-shadow:0 5px 22px rgba(23,43,67,.055)!important}
+html body.landing-page .landing-topbar :is(.brand,.brand span,.brand b,.topbar nav a){color:#243B53!important}
+html body.landing-page main#top,html body.landing-page .hero-minimal{background:linear-gradient(145deg,#F7F8FA 0%,#E8EEF4 100%)!important;color:#172B43!important}
+html body.landing-page .hero-minimal h1,html body.landing-page .hero-minimal h1 em{color:#172B43!important;text-shadow:none!important}
+html body.landing-page .hero-minimal .hero-lead{color:#526477!important}
+html body.landing-page .hero-minimal .hero-actions .btn-primary{background:#F7DF1E!important;color:#172B43!important;border:1px solid rgba(23,43,67,.18)!important;box-shadow:0 7px 18px rgba(23,43,67,.10)!important}
+html body.landing-page .hero-minimal .hero-actions .btn-primary span{color:#172B43!important}
+html body.landing-page .hero-minimal .hero-actions .btn-primary:hover{background:#FFE94A!important}
+html body.landing-page .hero-panel,html body.landing-page .final-cta{background:linear-gradient(145deg,#243B53,#172B43)!important;color:#F7F8FA!important;border:1px solid rgba(255,255,255,.16)!important}
+html body.landing-page .lesson-card,html body.landing-page .practice-section,html body.landing-page .how-grid article{background:#E8EEF4!important;border-color:#D4DEE8!important;color:#172B43!important}
+html body.landing-page .lesson-card.latest{background:#FFF6B8!important}
+html body.landing-page footer{background:#E8EEF4!important;color:#526477!important;border-color:#D4DEE8!important}
+html body.landing-page a:focus-visible,html body.landing-page button:focus-visible{outline:3px solid #F7DF1E!important;outline-offset:3px!important}
