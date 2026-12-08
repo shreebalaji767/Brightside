@@ -59,7 +59,7 @@
     {
       "id": "module-08",
       "title": "Advanced Frontend & User Experience",
-      "description": "Design scalable, accessible, responsive, performant, and reliable frontend applications.",
+      "description": "Progress from browser security and scalable React architecture through offline-first foundations, synchronization correctness, frontend testing, accessibility, runtime performance, micro-frontend architecture, state consistency and internationalized user experience.",
       "lessonStart": 71,
       "lessonEnd": 80
     },
@@ -662,7 +662,8 @@
       "title": "Advanced Frontend Security & Browser Engineering",
       "path": "lessons/lesson-071.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Secure browser execution with same-origin boundaries, safe DOM rendering, XSS defenses, CSP, secure storage, WebSocket controls and privacy-aware caching."
     },
     {
       "number": 72,
@@ -670,7 +671,8 @@
       "title": "Advanced Frontend Architecture & Scalable React Engineering",
       "path": "lessons/lesson-072.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Design scalable React applications with component boundaries, hooks, state ownership, server-data fetching, error handling, code splitting and measured optimization."
     },
     {
       "number": 73,
@@ -678,7 +680,8 @@
       "title": "Advanced Frontend Data Engineering & Offline-First Applications",
       "path": "lessons/lesson-073.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Build offline-first browser workflows with IndexedDB drafts, service-worker app shells, bounded queues, idempotent operations, retry policies and honest pending states."
     },
     {
       "number": 74,
@@ -686,7 +689,8 @@
       "title": "Advanced Frontend Testing, Automation & Quality Engineering",
       "path": "lessons/lesson-074.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Test frontend behavior with Vitest, Testing Library, MSW, Playwright, accessibility checks, visual regression, Core Web Vitals and deterministic CI automation."
     },
     {
       "number": 75,
@@ -694,15 +698,17 @@
       "title": "Advanced Frontend Accessibility, Design Systems & Universal Responsive Engineering",
       "path": "lessons/lesson-075.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Build accessible responsive interfaces using semantic HTML, keyboard and focus management, assistive-technology feedback, contrast, reduced motion and inclusive forms."
     },
     {
       "number": 76,
       "id": "lesson-076",
-      "title": "Advanced Frontend Data Engineering, State Synchronization & Offline-First Applications",
+      "title": "Advanced Frontend Data Synchronization & Conflict Resolution",
       "path": "lessons/lesson-076.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Keep frontend data consistent with optimistic updates, rollback, stale-response protection, ETags, version checks, conflict policies and real-time cache reconciliation."
     },
     {
       "number": 77,
@@ -710,7 +716,8 @@
       "title": "Advanced Frontend Performance Engineering, Web Workers, Memory Management & Browser Runtime Optimization",
       "path": "lessons/lesson-077.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Optimize browser runtime through profiling, Web Workers, transferable buffers, memory lifecycle management, virtualization, code splitting and field-performance measurement."
     },
     {
       "number": 78,
@@ -718,7 +725,8 @@
       "title": "Advanced Frontend Architecture: Modular Applications, Micro-Frontends, Module Federation & Large-Scale Engineering",
       "path": "lessons/lesson-078.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Scale frontend teams and applications with modular boundaries, acyclic dependencies, micro-frontends, Module Federation, runtime contracts and independent failure handling."
     },
     {
       "number": 79,
@@ -726,7 +734,8 @@
       "title": "Advanced Frontend State Management, Server State, Caching, Data Synchronization & Real-Time Applications",
       "path": "lessons/lesson-079.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Engineer client and server state with stable query identity, cache invalidation, optimistic writes, real-time events, stale-response guards and freshness policies."
     },
     {
       "number": 80,
@@ -734,7 +743,8 @@
       "title": "Advanced Frontend Accessibility, Internationalization, Responsive Design & Universal User Experience",
       "path": "lessons/lesson-080.html",
       "moduleId": "module-08",
-      "status": "available"
+      "status": "available",
+      "description": "Extend accessibility into localization with Intl APIs, locale-aware dates and numbers, translated-content resilience, right-to-left layouts and responsive universal UX."
     },
     {
       "number": 81,
