@@ -102,3 +102,13 @@ body.cq-page-body{
 #campusQuest.cq-page .cq-quiz-actions [hidden]{display:none!important}
 #campusQuest.cq-page .cq-settings{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#5e4a18;font-size:13px;font-weight:750}
 @media(max-width:560px){#campusQuest.cq-page .cq-daily{align-items:stretch;flex-direction:column}#campusQuest.cq-page .cq-daily button{width:100%}#campusQuest.cq-page .cq-answers{grid-template-columns:1fr}#campusQuest.cq-page .cq-extra-heading{align-items:flex-start;flex-direction:column}#campusQuest.cq-page .cq-quiz-actions{align-items:stretch;flex-direction:column}#campusQuest.cq-page .cq-quiz-actions button{width:100%}}
+
+
+/* 60–30–10 palette for the standalone Campus Quest game. */
+body.cq-page-body{background:linear-gradient(145deg,#F7F8FA,#E8EEF4)!important;color:#172B43!important}
+#campusQuest.cq-page .cq-panel,#campusQuest.cq-page .cq-daily,#campusQuest.cq-page .cq-achievements,#campusQuest.cq-page .cq-extra{background:#E8EEF4!important;border-color:#D4DEE8!important;color:#172B43!important}
+#campusQuest.cq-page :is(.cq-head,.cq-footer,.cq-settings,.cq-feedback){color:#526477!important}
+#campusQuest.cq-page :is(.cq-daily button,.cq-quiz-actions button,#cqGo){background:#F7DF1E!important;color:#172B43!important;border-color:rgba(23,43,67,.18)!important}
+#campusQuest.cq-page .cq-badge>span{background:#FFF6B8!important;color:#243B53!important}
+#campusQuest.cq-page .cq-answer.selected,#campusQuest.cq-page .cq-answer-result.correct{background:#FFF6B8!important;border-color:#243B53!important;color:#172B43!important}
+#campusQuest.cq-page :is(button,a):focus-visible{outline:3px solid #F7DF1E!important;outline-offset:3px!important}
