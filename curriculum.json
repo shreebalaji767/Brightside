@@ -52,7 +52,7 @@
     {
       "id": "module-07",
       "title": "Cloud, DevOps, Security & Reliability",
-      "description": "Explore deployment, infrastructure, security engineering, testing, observability, and dependable operations.",
+      "description": "Progress from durable event-driven workflows and containerized deployment into secure CI/CD, cross-stack quality engineering, production observability, measured performance, distributed-systems design, PostgreSQL internals, database governance and application/API security.",
       "lessonStart": 61,
       "lessonEnd": 70
     },
@@ -572,7 +572,8 @@
       "title": "Advanced Event-Driven Architecture",
       "path": "lessons/lesson-061.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Design durable event workflows with RabbitMQ, Kafka and Redis Streams, transactional outbox, idempotent consumers, Sagas, retries and dead-letter recovery."
     },
     {
       "number": 62,
@@ -580,7 +581,8 @@
       "title": "Advanced Cloud-Native Engineering",
       "path": "lessons/lesson-062.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Package Node.js services with Docker and deploy them through Kubernetes resources, health probes, persistent volumes, Secrets, networking and autoscaling."
     },
     {
       "number": 63,
@@ -588,7 +590,8 @@
       "title": "Advanced CI/CD & DevOps Engineering",
       "path": "lessons/lesson-063.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Build secure GitHub Actions pipelines with automated test gates, immutable container images, OIDC, Terraform/GitOps concepts, staged releases and rollback strategies."
     },
     {
       "number": 64,
@@ -596,7 +599,8 @@
       "title": "Advanced Software Testing & Quality Engineering",
       "path": "lessons/lesson-064.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Engineer cross-stack quality with unit, integration, contract, browser, accessibility, concurrency, load and mutation testing using isolated test data."
     },
     {
       "number": 65,
@@ -604,7 +608,8 @@
       "title": "Advanced Observability & Production Monitoring",
       "path": "lessons/lesson-065.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Diagnose production behavior through structured logs, metrics, distributed traces, Prometheus, Grafana, OpenTelemetry, SLOs and incident response."
     },
     {
       "number": 66,
@@ -612,7 +617,8 @@
       "title": "Advanced Performance Engineering & Optimization",
       "path": "lessons/lesson-066.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Measure and improve latency, throughput and capacity through V8 profiling, event-loop analysis, PostgreSQL query plans, caching, React performance and load tests."
     },
     {
       "number": 67,
@@ -620,7 +626,8 @@
       "title": "Advanced System Design & High-Scale Software Architecture",
       "path": "lessons/lesson-067.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Design distributed systems that tolerate partitions and partial failure using consistency models, replication, sharding, quorum, fault isolation and multi-region recovery."
     },
     {
       "number": 68,
@@ -628,7 +635,8 @@
       "title": "Advanced Database Engineering: PostgreSQL Internals & Operations",
       "path": "lessons/lesson-068.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Understand PostgreSQL internals including MVCC, VACUUM, WAL, checkpoints, locks, connection pooling, query plans, backups and point-in-time recovery."
     },
     {
       "number": 69,
@@ -636,7 +644,8 @@
       "title": "Advanced Database Security & Data Governance",
       "path": "lessons/lesson-069.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Secure PostgreSQL data with least-privilege roles, row-level security, encryption and key management, audit trails, privacy, minimization and retention."
     },
     {
       "number": 70,
@@ -644,7 +653,8 @@
       "title": "Advanced Application & API Security Engineering",
       "path": "lessons/lesson-070.html",
       "moduleId": "module-07",
-      "status": "available"
+      "status": "available",
+      "description": "Harden Express APIs against token and session abuse, XSS, CSRF, SSRF, unsafe uploads, automated abuse, secret exposure and dependency supply-chain risks."
     },
     {
       "number": 71,
