@@ -45,7 +45,7 @@
     {
       "id": "module-06",
       "title": "Professional Backend & Database Engineering",
-      "description": "Develop production-minded APIs, data models, transactions, performance, and backend architecture.",
+      "description": "Progress from analytical SQL and safe concurrent transactions through database security, professional HTTP API contracts, background jobs, system-design foundations, PostgreSQL performance, Redis caching and coordination, API security, and maintainable application architecture. Later modules deepen distributed systems, database tuning, event streaming, and production-wide architecture.",
       "lessonStart": 51,
       "lessonEnd": 60
     },
@@ -529,7 +529,7 @@
     {
       "number": 56,
       "id": "lesson-056",
-      "title": "System Design From Zero to Advanced: Build a Hospital System That Can Scale",
+      "title": "System Design Foundations: Scaling a Hospital Application",
       "path": "lessons/lesson-056.html",
       "moduleId": "module-06",
       "status": "available"
@@ -537,7 +537,7 @@
     {
       "number": 57,
       "id": "lesson-057",
-      "title": "Advanced Database Engineering: PostgreSQL Performance Optimization",
+      "title": "PostgreSQL Indexing & Query Performance",
       "path": "lessons/lesson-057.html",
       "moduleId": "module-06",
       "status": "available"
@@ -545,7 +545,7 @@
     {
       "number": 58,
       "id": "lesson-058",
-      "title": "Advanced Backend Architecture: Caching, Queues & Real-Time Systems",
+      "title": "Advanced Caching & Distributed Coordination",
       "path": "lessons/lesson-058.html",
       "moduleId": "module-06",
       "status": "available"
@@ -561,7 +561,7 @@
     {
       "number": 60,
       "id": "lesson-060",
-      "title": "Advanced Software Architecture & Design Patterns",
+      "title": "Application Architecture & Design Patterns",
       "path": "lessons/lesson-060.html",
       "moduleId": "module-06",
       "status": "available"
