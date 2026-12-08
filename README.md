@@ -13,7 +13,7 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 ## What is included
 
-- **56 published lessons**, numbered 001–056, with a guided path from programming fundamentals through React, TypeScript, advanced type architecture and automated software testing.
+- **100 lesson pages**, numbered 001–100, organized into 10 modules from programming foundations through full-stack engineering, data, AI and a final capstone.
 - **Practical JavaScript:** browser interfaces, APIs, Node.js, Express, SQL, PostgreSQL, authentication, and React.
 - **Mathematics alongside coding:** arithmetic, percentages, precision, calculations, and applied problem-solving.
 - **Interactive Practice Lab:** edit JavaScript, run it in a restricted browser frame, inspect output, complete challenges, and save exercises in the current browser.
@@ -23,29 +23,22 @@ Learn the concepts, practise in an in-browser coding lab, track your progress, a
 
 ## Curriculum
 
-The current published sequence is:
+The course contains **exactly 100 numbered lessons in 10 modules**, with 10 lessons per module. The machine-readable source of truth is [`curriculum.json`](curriculum.json); it records each lesson's number, title, page path and module assignment. The campus catalogue and progress tracker are checked against the complete 001–100 sequence by the repository validator.
 
-| Lessons | Topics |
-| --- | --- |
-| 001–009 | Programming foundations, variables, data types, operators, conditionals, loops, functions, arrays, and objects |
-| 010–020 | DOM, events, strings, numbers and mathematics, type conversion, debugging, scope, closures, callbacks, and higher-order functions |
-| 021–031 | Asynchronous JavaScript, promises, async/await, modules, object-oriented JavaScript, prototypes, `this`, browser storage, Fetch, and REST APIs |
-| 032–038 | Node.js, Express, databases, SQL, PostgreSQL, database design, transactions, authentication, and authorization |
-| 039–041 | Frontend development, React fundamentals, and React Router with a multi-page hospital application |
-| 042–044 | React forms, validation, patient registration, state management, Redux Toolkit, RTK Query, Zustand, API caching, performance optimization, memoization and virtualization |
-| 045–046 | TypeScript fundamentals, interfaces, unions, narrowing, generics, utility types, mapped and conditional types, infer, satisfies, React types and Zod runtime validation |
-| 047 | Unit, integration and end-to-end testing, Vitest, React Testing Library, mocking, coverage, Playwright and continuous integration |
-| 048 | Advanced Express.js + TypeScript backend development, middleware, Zod validation, security, logging, rate limiting, uploads, pagination and API testing |
-| 049 | Prisma ORM + PostgreSQL + TypeScript: relational models, migrations, typed queries, relationships, transactions, indexes, pagination and database integration tests |
-| 050 | Advanced relational database design: normalization, keys, constraints, hospital relationships, indexes, query plans, billing and concurrency |
-| 051 | Advanced SQL: JOINs, aggregation, subqueries, CTEs, window functions, reporting and query optimization |
-| 052 | Database transactions, ACID, concurrency, locks, isolation, deadlocks, optimistic locking and idempotent payments |
-| 053 | Database security: authentication, authorization, RLS, SQL injection defense, encryption, audit logs, backups and disaster recovery |
-| 054 | REST APIs, HTTP methods and status codes, Express architecture, Zod validation, pagination, filtering, sorting, versioning, API security and hospital backend design |
-| 055 | Asynchronous API engineering, BullMQ, Redis queues, workers, retries, caching, webhooks, WebSockets, event-driven workflows and the transactional outbox |
-| 056 | System design, vertical/horizontal scaling, load balancing, reverse proxies, stateless backends, PostgreSQL replication, sharding, CDNs, microservices, availability and capacity planning |
+| Lessons | Module | Focus |
+| --- | --- | --- |
+| 001–010 | Programming & Web Foundations | Programming concepts, JavaScript basics, data structures, and the browser |
+| 011–020 | JavaScript Core & Problem Solving | Language fundamentals, debugging, functions, and problem-solving patterns |
+| 021–030 | Modern JavaScript & Browser Engineering | Async JavaScript, modules, browser APIs, storage, and web requests |
+| 031–040 | APIs, Backend & Database Foundations | Node.js, Express, APIs, SQL, PostgreSQL, authentication, and application foundations |
+| 041–050 | React, TypeScript & Full-Stack Development | React, routing, forms, state, TypeScript, testing, and full-stack integration |
+| 051–060 | Professional Backend & Database Engineering | Advanced SQL, transactions, security, API engineering, system design, and backend operations |
+| 061–070 | Cloud, DevOps, Security & Reliability | Cloud infrastructure, delivery pipelines, production security, testing, and reliability |
+| 071–080 | Advanced Frontend & User Experience | Frontend architecture, state, performance, accessibility, and responsive experience |
+| 081–090 | Computer Science, Data & AI Engineering | Forms, analytics, data engineering, machine learning, LLMs, and agent workflows |
+| 091–100 | Integrated Engineering & Final Capstone | Search and RAG, system architecture, cloud, hospital projects, computer science, and the final capstone |
 
-Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), or browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/campus.html#curriculum).
+Start at [Lesson 001](https://shreebalaji767.github.io/Brightside/lessons/lesson-001.html), browse the [complete curriculum](https://shreebalaji767.github.io/Brightside/campus.html#curriculum), or inspect the [curriculum registry](curriculum.json).
 
 ## Run locally
 
