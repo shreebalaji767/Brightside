@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lesson 094: Docker, Kubernetes, cloud networking, load balancing, autoscaling, CDN, Terraform, multi-region systems and cloud engineering mathematics.">
+<title>Lesson 094 — Cloud Infrastructure & Scaling Engineering | JavaScript University</title>
+<link rel="stylesheet" href="../lesson.css"><link rel="stylesheet" href="../academy.css"><link rel="stylesheet" href="lesson-094.css"><link rel="stylesheet" href="../design-system.css"><link rel="stylesheet" href="../lesson-platform.css"><link rel="stylesheet" href="../glass-system.css?v=gold-glass-v115"><link rel="icon" href="../javascript-logo.png?v=logo-20261204"><meta name="theme-color" content="#F7DF1E">
+<script src="lesson-094.js" defer></script><script src="../academy.js" defer></script><script src="../pwa.js" defer></script>
+</head><body><header class="lesson-header"><a href="../campus.html" class="back-link">← Campus</a><span>JAVASCRIPT UNIVERSITY</span><a href="lesson-093.html" class="back-link">← Lesson 093</a></header>
+<main class="lesson-shell">
+<section class="lesson-hero"><p class="eyebrow">ADVANCED LEVEL · LESSON 094 OF 100</p><h1>Advanced Cloud Infrastructure & Scaling Engineering</h1><p>Docker, Kubernetes, load balancing, auto-scaling, CDN, edge computing, multi-region architecture and Infrastructure as Code.</p><div class="lesson-meta"><span>JavaScript</span><span>Node.js</span><span>Docker</span><span>Kubernetes</span><span>Cloud Computing</span><span>Mathematics</span><span>Distributed Systems</span></div><div class="course-progress"><strong>94 / 100 lessons</strong><span>94% complete · 6 lessons remain · Lesson 100 is the final lesson</span><div class="course-track"><i style="width:94%"></i></div></div></section>
+<section class="chapter"><p class="label">01 · CLOUD COMPUTING FOUNDATIONS</p><h2>FROM ONE COMPUTER TO GLOBAL INFRASTRUCTURE</h2><p>Cloud computing means renting computing, storage and networking resources over a network instead of owning and maintaining every physical server. We will use a fictional hospital application with synthetic data.</p><div class="diagram">USERS → DNS + CDN + LOAD BALANCER → NODE.JS REPLICAS → POSTGRESQL + REDIS</div><div class="table-wrap"><table><thead><tr><th>Model</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>IaaS</td><td>You manage operating systems, applications and much of the infrastructure</td><td>Virtual machines</td></tr><tr><td>PaaS</td><td>Provider manages more of the platform; you focus on application code</td><td>Managed application hosting</td></tr><tr><td>SaaS</td><td>Complete software delivered to end users</td><td>Ready-to-use hospital software</td></tr></tbody></table></div><p>Deployment models include public cloud, private cloud, hybrid cloud and multi-cloud. A <b>region</b> is a geographic area; an <b>availability zone</b> is an isolated infrastructure location within a region. Multiple servers do not guarantee high availability if they share a failing database, network or storage dependency.</p><div class="diagram">REGION: ASIA<br>ZONE A: APP + DATABASE REPLICA<br>ZONE B: APP + DATABASE REPLICA<br>ZONE C: APP CAPACITY</div></section>
+<section class="chapter"><p class="label">02 · VIRTUAL MACHINES AND CONTAINERS</p><h2>PACKAGE THE RUNTIME, NOT AN ENTIRE MACHINE</h2><p>A virtual machine runs a guest operating system on virtualized hardware. A container isolates application processes while sharing the host operating-system kernel. Containers are usually lighter and faster to start, while VMs provide a separate guest OS boundary.</p><div class="table-wrap"><table><thead><tr><th>Feature</th><th>Virtual machine</th><th>Container</th></tr></thead><tbody><tr><td>Operating system</td><td>Own guest OS</td><td>Shares host kernel</td></tr><tr><td>Startup</td><td>Usually slower</td><td>Usually faster</td></tr><tr><td>Resource use</td><td>Generally higher</td><td>Generally lower</td></tr><tr><td>Typical use</td><td>Full OS workloads</td><td>Application deployment</td></tr></tbody></table></div><p>Docker concepts: an <b>image</b> is a packaged template; a <b>container</b> is a running instance; a <b>registry</b> stores images; a <b>volume</b> provides persistent storage independent of a replaceable container.</p></section>
+<section class="chapter"><p class="label">03 · PRODUCTION DOCKERFILE</p><h2>BUILD A REPEATABLE NODE.JS IMAGE</h2><pre><code>FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY src ./src
+USER node
+EXPOSE 3000
+CMD ["node", "src/server.js"]</code></pre><p><code>FROM</code> selects the base image; <code>WORKDIR</code> sets the working directory; <code>COPY</code> copies files; <code>RUN</code> executes at build time; <code>USER</code> avoids running as root; <code>EXPOSE</code> documents the intended port; <code>CMD</code> defines the default process.</p><p>Copy dependency manifests before source so Docker can reuse the dependency layer when source changes. Create a <code>.dockerignore</code>:</p><pre><code>node_modules
+.git
+.env
+.env.*
+npm-debug.log
+coverage
+dist</code></pre><p>Build and run:</p><pre><code>docker build -t hospital-api:1.0 .
+docker run -d --name hospital-api -p 3000:3000 hospital-api:1.0
+docker ps
+docker logs hospital-api
+docker stop hospital-api</code></pre><p>Pin base images and dependencies deliberately, scan images, use trusted registries and rebuild for security updates. For stronger reproducibility, pin image digests. Never bake secrets into images.</p></section>
+<section class="chapter"><p class="label">04 · DOCKER COMPOSE</p><h2>RUN THE API, DATABASE AND CACHE TOGETHER</h2><pre><code>services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://app:local-only@db:5432/hospital
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: hospital
+    volumes:
+      - hospital_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d hospital"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  hospital_data:</code></pre><pre><code>docker compose up -d --build
+docker compose down</code></pre><p>The named database volume survives container replacement. The example credential is local-learning-only. Production secrets must be injected securely, rotated and excluded from source control. Compose dependency ordering is not a substitute for application-level retry and connection handling.</p></section>
+<section class="chapter"><p class="label">05 · KUBERNETES ORCHESTRATION</p><h2>DECLARE THE DESIRED STATE</h2><p>Docker builds and runs containers. Kubernetes orchestrates workloads across a cluster. A cluster contains <b>nodes</b>; a <b>Pod</b> is the smallest deployable workload unit; a <b>Deployment</b> manages replicated pods; a <b>Service</b> provides a stable network endpoint; <b>Ingress</b> routes HTTP(S) into the cluster; ConfigMaps hold non-secret configuration; Secrets hold sensitive configuration; Namespaces separate resources logically.</p><p>You declare three replicas. Kubernetes continuously reconciles actual state toward desired state. If a pod disappears, the controller can create a replacement.</p><pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hospital-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hospital-api
+  template:
+    metadata:
+      labels:
+        app: hospital-api
+    spec:
+      containers:
+        - name: api
+          image: hospital-api:1.0
+          ports:
+            - containerPort: 3000
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 3000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: 3000
+            periodSeconds: 15</code></pre><p>Readiness determines whether a pod should receive traffic. Liveness determines whether Kubernetes should restart a stuck container. Poorly designed probes can cause restart loops or overload dependencies.</p><pre><code>apiVersion: v1
+kind: Service
+metadata:
+  name: hospital-api-service
+spec:
+  selector:
+    app: hospital-api
+  ports:
+    - port: 80
+      targetPort: 3000
+  type: ClusterIP</code></pre><pre><code>kubectl get nodes
+kubectl get pods
+kubectl get deployments
+kubectl get services
+kubectl describe pod POD_NAME
+kubectl logs POD_NAME
+kubectl apply -f deployment.yaml
+kubectl rollout status deployment/hospital-api</code></pre><p>Kubernetes Secrets are not automatically encrypted merely because they are named Secrets. Configure encryption at rest, strict RBAC, least-privilege access and prevent secret values from entering logs.</p></section>
+<section class="chapter"><p class="label">06 · LOAD BALANCING</p><h2>SPREAD TRAFFIC ACROSS HEALTHY INSTANCES</h2><p>At 9,000 requests per minute, a single server may be overloaded. A load balancer distributes incoming requests across healthy servers. Layer 4 balances using transport-level information such as IP and port. Layer 7 can route using HTTP hostnames, paths and headers.</p><div class="diagram">9,000 REQUESTS / MINUTE<br>LOAD BALANCER<br>APP 1: 3,000 · APP 2: 3,000 · APP 3: 3,000</div><p>Algorithms include round robin, least connections, weighted round robin and IP hash. Nginx example:</p><pre><code>upstream hospital_backend {
+    least_conn;
+    server api1:3000;
+    server api2:3000;
+    server api3:3000;
+}
+server {
+    listen 80;
+    location / {
+        proxy_pass http://hospital_backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</code></pre><p>Configure health checks and remove unhealthy instances. Trust forwarded headers only from known proxies; otherwise clients may spoof apparent source addresses.</p></section>
+<section class="chapter"><p class="label">07 · HORIZONTAL AND VERTICAL SCALING</p><h2>ADD MACHINES OR MAKE ONE MACHINE BIGGER</h2><p><b>Vertical scaling</b> increases resources on one server, for example 2 CPU cores to 8. It is initially simpler but has hardware limits and may preserve a single point of failure. <b>Horizontal scaling</b> adds machines, for example 2 replicas to 8. It can improve fault tolerance but introduces distributed-system complexity.</p><p>Stateless application instances do not keep essential user session state only in local memory. If a login session exists only on Server A, a later request routed to Server B may fail. Use a shared session store such as Redis or another well-designed shared mechanism.</p><pre><code>app.post("/login", async (req, res) => {
+  const user = await authenticate(req.body);
+  if (!user) return res.status(401).json({ error: "Invalid credentials" });
+  req.session.userId = user.id;
+  res.json({ message: "Login successful" });
+});</code></pre><p>In production, configure a shared session store and secure cookie settings. The default in-memory session store is not suitable for a horizontally scaled production service.</p></section>
+<section class="chapter"><p class="label">08 · AUTO-SCALING</p><h2>ADJUST REPLICAS TO WORKLOAD</h2><p>Scaling can respond to CPU, memory, requests per second, queue length, latency or custom application metrics. Example: normal traffic uses 3 replicas, rising traffic 5, heavy traffic 10, then scale back down when demand falls.</p><pre><code>apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: hospital-api-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: hospital-api
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70</code></pre><p>This targets average CPU utilization at 70% of requested CPU. Scaling app pods does not automatically scale PostgreSQL, Redis, network bandwidth or external dependencies. Monitor bottlenecks, set sensible minimum/maximum limits and avoid rapid oscillation with stabilization policies.</p></section>
+<section class="chapter"><p class="label">09 · CDN AND EDGE COMPUTING</p><h2>SERVE CACHEABLE CONTENT CLOSE TO USERS</h2><p>A Content Delivery Network caches content at geographically distributed edge locations. A nearby edge cache can reduce latency and origin workload.</p><div class="diagram">USER → NEARBY CDN EDGE → CACHED ASSET<br>EDGE CACHE MISS → ORIGIN SERVER → CACHE FILL</div><p>Usually suitable: versioned JavaScript, CSS, public images, fonts and public downloads. Dangerous to cache publicly: patient records, private invoices, personal reports and authenticated API responses. For sensitive content use carefully designed private policies or <code>Cache-Control: no-store</code> when appropriate.</p><div class="formula">Cache hit ratio = cache hits ÷ total requests × 100%</div><p>85,000 hits out of 100,000 requests gives 85%. Cache invalidation strategies include versioned filenames, TTL, explicit purging and ETag revalidation. Edge computing can execute selected logic close to users, but data residency, execution limits and consistency still matter.</p></section>
+<section class="chapter"><p class="label">10 · OBJECT STORAGE AND SECURE UPLOADS</p><h2>KEEP LARGE FILES OUT OF EPHEMERAL CONTAINERS</h2><p>Reports, scanned prescriptions and billing documents belong in durable object storage rather than a container's writable filesystem. Object storage commonly provides buckets, objects, versioning, encryption, lifecycle policies, access controls and signed URLs.</p><p>Signed upload flow: client requests permission; backend authenticates and authorizes; backend creates a short-lived signed URL; client uploads directly; backend verifies the object and records metadata. Validate file size, actual file content, ownership and access rights. Do not trust browser-supplied filenames or MIME types.</p></section>
+<section class="chapter"><p class="label">11 · CLOUD NETWORKING</p><h2>KEEP INTERNAL SERVICES OFF THE PUBLIC INTERNET</h2><p>A Virtual Private Cloud (VPC) is a logically isolated network environment. It can contain public and private subnets, route tables, security groups/firewalls and NAT gateways.</p><div class="diagram">INTERNET<br>↓<br>PUBLIC SUBNET: LOAD BALANCER<br>↓<br>PRIVATE SUBNET: NODE.JS SERVICES<br>↓<br>PRIVATE DATABASE SUBNET: POSTGRESQL</div><div class="table-wrap"><table><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody><tr><td>DNS</td><td>Resolves domain names</td></tr><tr><td>TLS</td><td>Encrypts network connections</td></tr><tr><td>Firewall/security group</td><td>Controls allowed traffic</td></tr><tr><td>NAT</td><td>Allows private resources selected outbound access</td></tr><tr><td>Route table</td><td>Controls network routing</td></tr><tr><td>VPC</td><td>Isolated network environment</td></tr></tbody></table></div><p>Databases should not normally be directly reachable from the public internet. Restrict ingress to the application layer and use encrypted connections.</p></section>
+<section class="chapter"><p class="label">12 · INFRASTRUCTURE AS CODE</p><h2>DEFINE INFRASTRUCTURE IN VERSIONED FILES</h2><p>Infrastructure as Code (IaC) makes environments reproducible and reviewable. Terraform is one widely used tool. This is illustrative HCL; actual resource types and attributes depend on the selected provider.</p><pre><code>resource "example_compute_instance" "hospital_api" {
+  name         = "hospital-api"
+  machine_type = "standard-small"
+  region       = "asia-region"
+
+  tags = {
+    application = "hospital"
+    environment = "production"
+  }
+}</code></pre><pre><code>terraform init
+terraform validate
+terraform plan
+terraform apply</code></pre><p>State records Terraform's view of managed infrastructure. Drift is a difference between declared and actual infrastructure. Modules are reusable definitions. Plan previews changes; apply executes approved changes. Protect remote state with encryption, access controls and locking: state can contain sensitive information.</p></section>
+<section class="chapter"><p class="label">13 · DEPLOYMENT STRATEGIES</p><h2>RELEASE WITHOUT UNNECESSARY INTERRUPTION</h2><ul><li><b>Rolling:</b> gradually replace old instances with new ones.</li><li><b>Blue-green:</b> keep current Blue and candidate Green environments, test Green, then switch traffic.</li><li><b>Canary:</b> send a small share of traffic to the new version, observe, then increase gradually.</li></ul><div class="diagram">CANARY EXAMPLE: 95% OLD VERSION · 5% NEW VERSION</div><p>Database rollback is not automatically safe. Use backward-compatible expand-and-contract migrations so old and new application versions can coexist during rollout. Test rollback and recovery procedures before an incident.</p></section>
+<section class="chapter"><p class="label">14 · MULTI-REGION ARCHITECTURE</p><h2>GEOGRAPHIC RESILIENCE HAS TRADE-OFFS</h2><p>Active-passive uses one primary region and a standby region ready to take over. Active-active allows multiple regions to serve traffic simultaneously. Challenges include replication lag, conflicting writes, consistency, failover detection, DNS changes, data residency, cost and operational complexity.</p><p>Multi-region is not automatically better. It should be justified by availability, latency and legal requirements. Define recovery point objective (RPO: acceptable data-loss window) and recovery time objective (RTO: target restoration time), then test the design.</p></section>
+<section class="chapter"><p class="label">15 · OBSERVABILITY AND COST</p><h2>SEE THE SYSTEM AND UNDERSTAND ITS BILL</h2><p>Logs describe events; metrics quantify behavior; distributed traces show where a request spent time. Correlate them with request IDs and avoid putting patient-sensitive data or secrets in telemetry.</p><div class="diagram">BROWSER 12 ms → LOAD BALANCER 4 ms → NODE API 25 ms<br>REDIS 3 ms → POSTGRESQL 40 ms<br>APPROXIMATE TOTAL: 84 ms</div><p>Cloud costs include compute hours, storage, database capacity, network egress, CDN requests, backups, logging and managed-service fees. Optimize for appropriate capacity and reliability, not merely the cheapest instance. Set budgets, alerts, ownership tags and retention limits.</p></section>
+<section class="chapter"><p class="label">16 · MATHEMATICS FOR CLOUD ENGINEERING</p><h2>CAPACITY, QUEUES, BANDWIDTH AND AVAILABILITY</h2><h3>A. Request distribution</h3><p>12,000 requests/minute ÷ 60 = <b>200 requests/second</b>. Across four identical servers with equal distribution: 200 ÷ 4 = <b>50 requests/second per server</b>.</p><h3>B. CPU utilization</h3><p>3 used cores ÷ 4 available cores × 100 = <b>75%</b>.</p><h3>C. Capacity planning</h3><p>If one server reliably handles 80 requests/second and demand is 500 requests/second: 500 ÷ 80 = 6.25, so round up to <b>7 servers</b>. Add spare capacity for failure and traffic spikes.</p><h3>D. Little's Law</h3><div class="formula">L = λW</div><p>L is average requests in the system, λ is arrival rate and W is average time in the system. At 100 requests/second and 0.2 seconds: L = 100 × 0.2 = <b>20 requests</b> on average.</p><h3>E. Cache hit ratio</h3><p>200,000 requests × 90% = 180,000 cache hits; 20,000 misses may need further processing.</p><h3>F. Storage growth</h3><p>25 GB/day × 365 = 9,125 GB, approximately <b>9.125 TB/year</b> before compression, deletion, replication and backups.</p><h3>G. Network bandwidth</h3><p>500 MB ÷ 10 seconds = 50 MB/s. Multiply by 8 bits per byte = <b>400 Mbps</b> (using decimal MB).</p><h3>H. Availability</h3><div class="formula">A(system) = A₁ × A₂  (for two required independent services)</div><p>0.999 × 0.999 = 0.998001, or <b>99.8001%</b>. Dependencies can make the whole system less available than either component. Independence is an assumption, not a guarantee.</p><h3>I. Monthly cost</h3><p>Four servers at ₹2,000 each + database ₹5,000 + storage ₹1,000 + network ₹1,500 = <b>₹15,500/month</b>. This is illustrative, not a provider quote.</p></section>
+<section class="chapter"><p class="label">17 · INTERACTIVE CAPACITY CALCULATOR</p><h2>ESTIMATE SAFE APPLICATION REPLICAS</h2><div class="calculator"><label for="traffic">Incoming traffic <output id="trafficValue">600 req/s</output></label><input id="traffic" type="range" min="50" max="3000" step="50" value="600"><label for="replicaCapacity">Capacity per replica <output id="capacityValue">100 req/s</output></label><input id="replicaCapacity" type="range" min="25" max="500" step="25" value="100"><label for="targetUtilization">Target utilization <output id="utilizationValue">70%</output></label><input id="targetUtilization" type="range" min="40" max="90" step="5" value="70"><div class="result-panel"><div><strong id="replicaCount">9</strong><span>Required replicas</span></div><div><strong id="safeCapacity">70</strong><span>Safe capacity per replica</span></div></div><p class="note">Formula: ceiling(traffic ÷ (replica capacity × target utilization)). Simplified planning only; workload, bottlenecks, failover and load distribution affect real capacity.</p><button type="button" class="action-button secondary" id="resetCalculator">Reset calculator</button></div></section>
+<section class="chapter"><p class="label">18 · NODE.JS HEALTH CHECKS AND GRACEFUL SHUTDOWN</p><h2>HELP ORCHESTRATORS DRAIN AND REPLACE INSTANCES SAFELY</h2><pre><code>import express from "express";
+
+const app = express();
+let isShuttingDown = false;
+
+app.get("/live", (req, res) => {
+  res.status(200).json({ status: "alive" });
+});
+
+app.get("/ready", async (req, res) => {
+  if (isShuttingDown) {
+    return res.status(503).json({ status: "not_ready" });
+  }
+  try {
+    // Check required dependencies with bounded timeouts.
+    res.status(200).json({ status: "ready" });
+  } catch {
+    res.status(503).json({ status: "not_ready" });
+  }
+});
+
+const server = app.listen(3000);
+async function shutdown() {
+  isShuttingDown = true;
+  server.close(async () => {
+    // Close database and Redis pools here.
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);</code></pre><p><code>/live</code> answers whether the process is functioning. <code>/ready</code> answers whether it can receive new traffic. Real readiness checks should verify essential dependencies with bounded timeouts and avoid excessive probe load. Configure server and pool shutdown timeouts so in-flight work can finish.</p></section>
+<section class="chapter"><p class="label">19 · PRACTICAL ASSIGNMENT</p><h2>BUILD A CONTAINERIZED HOSPITAL BACKEND</h2><ol><li>Create a Node.js API and containerize it with Docker.</li><li>Run PostgreSQL and Redis with Docker Compose.</li><li>Implement readiness and liveness endpoints.</li><li>Deploy at least three replicas in a Kubernetes development cluster.</li><li>Configure a Kubernetes Service, CPU-based autoscaling and an ingress or reverse proxy.</li><li>Keep the database private; implement structured logs and request IDs.</li><li>Design backup/recovery, rolling deployment and rollback procedures.</li><li>Estimate monthly infrastructure cost using synthetic data only.</li></ol><pre><code>hospital-cloud-project/
+├── src/
+├── Dockerfile
+├── .dockerignore
+├── docker-compose.yml
+├── kubernetes/
+│   ├── deployment.yaml
+│   ├── service.yaml
+│   └── autoscaler.yaml
+├── nginx/
+│   └── nginx.conf
+└── README.md</code></pre></section>
+<section class="chapter"><p class="label">20 · KNOWLEDGE TEST</p><h2>LESSON 094 QUIZ</h2><p id="quizProgress">0 / 8 answered</p><form id="lessonQuiz">
+<div class="question" data-answer="b"><b>1. What is a Docker image?</b><label><input type="radio" name="q1" value="a"> A running virtual machine</label><label><input type="radio" name="q1" value="b"> A packaged application template</label><label><input type="radio" name="q1" value="c"> A database table</label></div>
+<div class="question" data-answer="c"><b>2. What is the smallest deployable Kubernetes workload unit?</b><label><input type="radio" name="q2" value="a"> Node</label><label><input type="radio" name="q2" value="b"> Cluster</label><label><input type="radio" name="q2" value="c"> Pod</label></div>
+<div class="question" data-answer="a"><b>3. What does a readiness probe determine?</b><label><input type="radio" name="q3" value="a"> Whether the pod should receive traffic</label><label><input type="radio" name="q3" value="b"> Whether source code compiles</label><label><input type="radio" name="q3" value="c"> Whether the node has a public IP</label></div>
+<div class="question" data-answer="b"><b>4. Which scaling approach adds more machines?</b><label><input type="radio" name="q4" value="a"> Vertical scaling</label><label><input type="radio" name="q4" value="b"> Horizontal scaling</label><label><input type="radio" name="q4" value="c"> Manual caching</label></div>
+<div class="question" data-answer="a"><b>5. What does a CDN primarily help with?</b><label><input type="radio" name="q5" value="a"> Delivering cached content closer to users</label><label><input type="radio" name="q5" value="b"> Replacing every database</label><label><input type="radio" name="q5" value="c"> Writing JavaScript automatically</label></div>
+<div class="question" data-answer="a"><b>6. What does Little's Law express?</b><label><input type="radio" name="q6" value="a"> L = λW</label><label><input type="radio" name="q6" value="b"> E = mc²</label><label><input type="radio" name="q6" value="c"> A = πr²</label></div>
+<div class="question" data-answer="b"><b>7. What is Terraform used for?</b><label><input type="radio" name="q7" value="a"> Frontend styling</label><label><input type="radio" name="q7" value="b"> Infrastructure as Code</label><label><input type="radio" name="q7" value="c"> Image compression</label></div>
+<div class="question" data-answer="a"><b>8. Why should a production database generally be private?</b><label><input type="radio" name="q8" value="a"> To reduce unauthorized network exposure</label><label><input type="radio" name="q8" value="b"> To make SQL slower</label><label><input type="radio" name="q8" value="c"> To prevent all backups</label></div>
+<button class="action-button" type="submit">Submit answers</button><p id="quizResult" class="quiz-result" aria-live="polite"></p></form></section>
+<section class="chapter"><p class="label">21 · FINAL REVISION</p><h2>THE COMPLETE CLOUD ENGINEERING TOOLKIT</h2><ul><li>Cloud service/deployment models, regions and availability zones.</li><li>VMs, containers, Dockerfiles and Compose.</li><li>Kubernetes clusters, pods, deployments, services and probes.</li><li>Load balancing, stateless services and horizontal/vertical scaling.</li><li>Autoscaling, CDN, edge computing and object storage.</li><li>VPC networking, Terraform and deployment strategies.</li><li>Multi-region trade-offs, observability and cost control.</li><li>Capacity, queueing, bandwidth, storage and availability mathematics.</li><li>Health checks and graceful shutdown.</li></ul><p><b>The central engineering lesson:</b> production software is not just code. It is code, infrastructure, networking, storage, security, monitoring, deployment and recovery working together.</p><div class="diagram">NEXT: LESSON 095 — COMPLETE HOSPITAL MANAGEMENT SYSTEM ENGINEERING<br>FULL-STACK DEVELOPMENT · 6 LESSONS REMAIN · LESSON 100 IS FINAL</div></section>
+</main><footer class="lesson-footer"><a href="lesson-093.html">← Previous lesson</a><a href="../campus.html">Return to campus</a><a href="lesson-095.html">Next lesson →</a></footer></body></html>
