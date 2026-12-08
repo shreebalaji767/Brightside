@@ -202,7 +202,7 @@
     {
       "number": 16,
       "id": "lesson-016",
-      "title": "Numbers & the Math Object: calculate without chaos",
+      "title": "Financial Calculations & Currency Precision",
       "path": "lessons/lesson-016.html",
       "moduleId": "module-02",
       "status": "available"
@@ -210,7 +210,7 @@
     {
       "number": 17,
       "id": "lesson-017",
-      "title": "Strings & Text Processing: teach JavaScript to read words",
+      "title": "Advanced Text Processing & Unicode",
       "path": "lessons/lesson-017.html",
       "moduleId": "module-02",
       "status": "available"
@@ -274,7 +274,7 @@
     {
       "number": 25,
       "id": "lesson-025",
-      "title": "Error Handling & Debugging: find and fix bugs",
+      "title": "Advanced JavaScript Error Types & Async Debugging",
       "path": "lessons/lesson-025.html",
       "moduleId": "module-03",
       "status": "available"
@@ -306,7 +306,7 @@
     {
       "number": 29,
       "id": "lesson-029",
-      "title": "Error Handling & Debugging: stop JavaScript from collapsing",
+      "title": "Application Error Architecture & Domain Recovery",
       "path": "lessons/lesson-029.html",
       "moduleId": "module-03",
       "status": "available"
